@@ -6,7 +6,7 @@
   <title>Double Layer Tic-Tac-Toe</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- PeerJS: direct browser-to-browser connection for online rooms -->
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -1137,6 +1137,54 @@
     const isOnline = () => !!(net.conn && net.conn.open && net.myPlayer);
     const isMyTurn = () => !isOnline() || state.currentTurn === net.myPlayer;
 
+
+    // Servers that help two devices find each other.
+    // STUN: lets each device learn its public address. TURN: relays the game data when the
+    // two networks won't allow a direct link (common on mobile data and some home routers).
+    // For the most reliable play, create a free account at https://www.metered.ca/ (TURN Server),
+    // then paste the TURN entries it gives you into EXTRA_TURN_SERVERS, e.g.
+    //   { urls: 'turn:standard.relay.metered.ca:80', username: 'xxx', credential: 'yyy' },
+    const EXTRA_TURN_SERVERS = [];
+    const PEER_OPTIONS = {
+      debug: 1,
+      config: {
+        iceServers: [
+          { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] },
+          { urls: 'stun:stun.cloudflare.com:3478' },
+          { urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp' },
+          ...EXTRA_TURN_SERVERS
+        ]
+      }
+    };
+    const SERVER_TIMEOUT_MS = 12000;   // max wait to reach the PeerJS server
+    const CONNECT_TIMEOUT_MS = 20000;  // max wait for the two devices to link up
+    const LINK_FAILED_TIP = "Couldn't link the two devices — one of the networks is blocking a direct connection. " +
+      'Try a different network (e.g. switch one device to mobile data or another Wi-Fi) and turn off any VPN.';
+
+    const isHostRole = () => String(net.role).toUpperCase() === 'HOST';
+
+    // If the PeerJS server can't be reached, say so instead of waiting forever
+    function watchServer(peer) {
+      setTimeout(() => {
+        if (net.peer !== peer || peer.open) return;
+        leaveRoom();
+        setOnlineMsg("Can't reach the online server. Check your internet connection and try again.", 'text-rose-400');
+      }, SERVER_TIMEOUT_MS);
+    }
+
+    // The two devices found each other but could not open a direct link
+    function connectionFailed(conn) {
+      if (net.conn !== conn) return;
+      net.conn = null;
+      try { conn.close(); } catch (e) {}
+      if (isHostRole()) {
+        setOnlineMsg('A friend tried to join but the link failed. ' + LINK_FAILED_TIP + ' The room is still open — they can try again.', 'text-rose-400');
+      } else {
+        leaveRoom();
+        setOnlineMsg(LINK_FAILED_TIP, 'text-rose-400');
+      }
+    }
+
     function makeRoomCode() {
       const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I mix-ups
       return Array.from({ length: 5 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
@@ -1202,19 +1250,28 @@
       if (!peerLibraryReady()) return;
       leaveRoom();
       const code = makeRoomCode();
-      const peer = new Peer(NET_PREFIX + code);
+      const peer = new Peer(NET_PREFIX + code, PEER_OPTIONS);
       Object.assign(net, { peer, role: 'host', code });
       renderOnlineUI();
       setOnlineMsg('Creating room…');
 
       peer.on('open', () => setOnlineMsg('Room ready! Send the code or link to your friend. Waiting for them to join…', 'text-amber-300'));
       peer.on('connection', conn => {
-        if (net.conn) { // room already has 2 players
+        if (net.conn && net.conn.open) { // room already has 2 players
           conn.on('open', () => { conn.send({ type: 'full' }); setTimeout(() => conn.close(), 500); });
           return;
         }
+        if (net.conn) { // an earlier attempt that never connected – drop it
+          const stale = net.conn;
+          net.conn = null;
+          try { stale.close(); } catch (e) {}
+        }
+        setOnlineMsg('Friend found — linking the two devices…', 'text-amber-300');
         attachConnection(conn);
       });
+      // Stay reachable if the link to the PeerJS server drops while waiting
+      peer.on('disconnected', () => { if (net.peer === peer && !peer.destroyed) peer.reconnect(); });
+      watchServer(peer);
       peer.on('error', err => {
         if (net.peer !== peer) return;
         if (err.type === 'unavailable-id') return createRoom(); // code taken – try another
@@ -1228,12 +1285,16 @@
       const code = (codeArg || $('joinCodeInput').value).trim().toUpperCase();
       if (!code) return setOnlineMsg('Enter a room code first.', 'text-rose-400');
       leaveRoom();
-      const peer = new Peer();
+      const peer = new Peer(PEER_OPTIONS);
       Object.assign(net, { peer, role: 'guest', code });
       renderOnlineUI();
       setOnlineMsg(`Connecting to room ${code}…`);
 
-      peer.on('open', () => attachConnection(peer.connect(NET_PREFIX + code, { reliable: true })));
+      peer.on('open', () => {
+        setOnlineMsg(`Reaching your friend in room ${code}…`);
+        attachConnection(peer.connect(NET_PREFIX + code, { reliable: true }));
+      });
+      watchServer(peer);
       peer.on('error', err => {
         if (net.peer !== peer) return;
         leaveRoom();
@@ -1246,7 +1307,18 @@
     function attachConnection(conn) {
       net.conn = conn;
 
+      const timer = setTimeout(() => { if (!conn.open) connectionFailed(conn); }, CONNECT_TIMEOUT_MS);
+      const poll = setInterval(() => {
+        const ice = conn.peerConnection && conn.peerConnection.iceConnectionState;
+        if (ice === 'failed' && !conn.open) connectionFailed(conn);
+        if (net.conn !== conn || conn.open) clearInterval(poll);
+      }, 1000);
+      const stopWatching = () => { clearTimeout(timer); clearInterval(poll); };
+      let opened = false;
+
       conn.on('open', () => {
+        stopWatching();
+        opened = true;
         net.myPlayer = net.role === 'host' ? 'P1' : 'P2';
         renderOnlineUI();
         setOnlineMsg(`Connected! You are ${getTheme(net.myPlayer).name}.`, 'text-emerald-300');
@@ -1262,7 +1334,9 @@
       conn.on('data', handleNetMessage);
 
       const onLost = () => {
-        if (net.conn !== conn) return; // we left on purpose
+        stopWatching();
+        if (net.conn !== conn) return; // we left on purpose, or a failed attempt was already handled
+        if (!opened) return connectionFailed(conn); // never linked up – host keeps the room open
         leaveRoom();
         setOnlineMsg('Opponent disconnected. You can keep playing on this device, or create a new room.', 'text-rose-400');
         showModal('onlineModal');
