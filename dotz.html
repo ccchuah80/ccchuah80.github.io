@@ -1,0 +1,2082 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dots (Tochki) — Classic Territory Capture</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- PeerJS for Direct Browser-to-Browser WebRTC DataChannel -->
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <!-- Google Fonts: Fredoka & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-canvas: #0f172a;
+      --board-wood: #1e293b;
+      --cell-surface: #0f172a;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: radial-gradient(circle at 50% 0%, #1e293b 0%, #090d16 100%);
+      color: #f8fafc;
+      min-height: 100vh;
+      overflow-x: hidden;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .font-game {
+      font-family: 'Fredoka', sans-serif;
+    }
+
+    /* Board Frame */
+    .dots-board-wrapper {
+      width: min(88vw, 440px);
+      height: min(88vw, 440px);
+    }
+
+    @media (min-width: 640px) {
+      .dots-board-wrapper {
+        width: 475px;
+        height: 475px;
+      }
+    }
+
+    @media (min-width: 1024px) {
+      .dots-board-wrapper {
+        width: 495px;
+        height: 495px;
+      }
+    }
+
+    /* Animations */
+    @keyframes popMark {
+      0% {
+        transform: scale(0.2);
+        opacity: 0;
+      }
+      70% {
+        transform: scale(1.22);
+        opacity: 1;
+      }
+      100% {
+        transform: scale(1);
+        opacity: 1;
+      }
+    }
+
+    @keyframes pulseRing {
+      0%, 100% {
+        opacity: 0.9;
+      }
+      50% {
+        opacity: 0.35;
+      }
+    }
+
+    .animate-pop-mark {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: popMark 0.26s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    .last-move-ring {
+      animation: pulseRing 1.5s infinite ease-in-out;
+    }
+
+    .intersection-hit {
+      cursor: pointer;
+    }
+
+    .intersection-hit:hover .hover-ghost {
+      opacity: 0.55;
+    }
+
+    .invalid-shake {
+      animation: shake 0.32s ease-in-out;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-between p-3 sm:p-6">
+
+  <!-- Header & Top Controls -->
+  <header class="w-full max-w-5xl flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-800/80">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-rose-500 via-amber-400 to-blue-600 p-0.5 shadow-lg shrink-0">
+        <div class="w-full h-full bg-slate-900 rounded-[10px] flex items-center justify-center">
+          <span class="font-game text-base bg-gradient-to-r from-rose-400 to-blue-400 bg-clip-text text-transparent font-bold">X·O</span>
+        </div>
+      </div>
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
+          <h1 class="text-lg sm:text-2xl font-extrabold tracking-tight text-white leading-tight">
+            Dots (Tochki)
+          </h1>
+          <span id="headerGridBadge" class="text-[10px] sm:text-xs font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+            14×14
+          </span>
+          <span id="headerNetBadge" class="text-[10px] sm:text-xs font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-800/90 text-slate-400 border border-slate-700/80">
+            Local 2P
+          </span>
+        </div>
+        <p class="text-xs text-slate-400 hidden sm:block">
+          Connect marks on intersections to encircle &amp; capture territory • &gt;50% control wins
+        </p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <!-- Online Room Button -->
+      <button id="onlineBtn" onclick="showModal('onlineModal')" title="Play online with a friend"
+        class="px-3 py-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700/80 text-xs sm:text-sm font-semibold text-slate-200 transition active:scale-95">
+        🌐<span class="hidden sm:inline"> Online</span>
+      </button>
+
+      <!-- Marker Style Switcher (X/O vs Dots) -->
+      <div class="flex items-center bg-slate-900/90 border border-slate-700/80 p-1 rounded-xl text-xs" title="Switch between classroom X/O marks or 3D colored dots">
+        <button id="styleXOBtn" onclick="setMarkerStyle('XO')"
+          class="px-2.5 py-1.5 rounded-lg font-bold transition">
+          X / O
+        </button>
+        <button id="styleDotsBtn" onclick="setMarkerStyle('DOTS')"
+          class="px-2.5 py-1.5 rounded-lg font-bold transition">
+          ● Dots
+        </button>
+      </div>
+
+      <!-- Sound Toggle -->
+      <button id="soundToggleBtn" onclick="toggleSound()" title="Toggle Sound Effects"
+        class="p-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700/80 text-slate-200 transition active:scale-95">
+        <svg id="soundOnIcon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+        </svg>
+        <svg id="soundOffIcon" class="w-5 h-5 hidden text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zM17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+        </svg>
+      </button>
+
+      <!-- Customize Colors Button -->
+      <button onclick="openColorModal()"
+        class="px-3 py-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700/80 text-xs sm:text-sm font-semibold text-slate-200 transition active:scale-95 flex items-center gap-1.5">
+        <span id="headerColorDots" class="flex items-center -space-x-1">
+          <span class="w-3 h-3 rounded-full ring-1 ring-slate-900" style="background:#ef4444"></span>
+          <span class="w-3 h-3 rounded-full ring-1 ring-slate-900" style="background:#3b82f6"></span>
+        </span>
+        <span class="hidden sm:inline">Colors</span>
+      </button>
+
+      <!-- Rules Button -->
+      <button onclick="toggleRulesModal(true)"
+        class="px-3 py-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700/80 text-xs sm:text-sm font-semibold text-slate-200 transition active:scale-95 flex items-center gap-1.5">
+        <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        <span class="hidden sm:inline">Rules</span>
+      </button>
+
+      <!-- New Game Button -->
+      <button onclick="openSetupModal()"
+        class="px-3.5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs sm:text-sm font-bold text-white shadow-lg shadow-indigo-600/25 transition active:scale-95 flex items-center gap-1.5">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+        </svg>
+        <span>New Game</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Status Banner & Match Scoreboard -->
+  <section class="w-full max-w-5xl my-3 sm:my-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+    <!-- Match Wins Pill -->
+    <div class="flex items-center gap-2 bg-slate-900/90 border border-slate-800 px-3.5 py-2 rounded-2xl shadow-inner shrink-0">
+      <div class="flex items-center gap-2 pr-3 border-r border-slate-800">
+        <span id="p1ScoreDot" class="w-3 h-3 rounded-full"></span>
+        <span id="p1ScoreLabel" class="text-xs font-bold uppercase tracking-wider">Red (X)</span>
+        <span id="p1WinsCount" class="font-game text-base font-bold text-white ml-1">0</span>
+      </div>
+      <div class="flex items-center gap-2 pl-1">
+        <span id="p2ScoreDot" class="w-3 h-3 rounded-full"></span>
+        <span id="p2ScoreLabel" class="text-xs font-bold uppercase tracking-wider">Blue (O)</span>
+        <span id="p2WinsCount" class="font-game text-base font-bold text-white ml-1">0</span>
+      </div>
+    </div>
+
+    <!-- Active Turn Banner -->
+    <div id="turnBanner" class="flex-1 w-full sm:w-auto flex items-center justify-center gap-3 px-5 py-2.5 rounded-2xl border transition-all duration-300 bg-slate-900/90 border-slate-700/80 shadow-lg">
+      <span id="turnIndicatorDot" class="w-3.5 h-3.5 rounded-full animate-pulse shrink-0"></span>
+      <span id="turnStatusText" class="text-sm sm:text-base font-bold tracking-wide text-white text-center">
+        Red (X)'s Turn — Tap an intersection
+      </span>
+    </div>
+
+    <!-- Territory Majority Target Pill -->
+    <div class="hidden lg:flex items-center gap-2 bg-slate-900/90 border border-slate-800 px-3.5 py-2 rounded-2xl text-xs shrink-0">
+      <span class="text-slate-400 font-medium">Win Goal:</span>
+      <span id="winTargetBadge" class="font-game font-bold text-amber-400 text-sm">99 / 196 (&gt;50%)</span>
+    </div>
+  </section>
+
+  <!-- Main Play Arena: P1 Panel | Center Grid | P2 Panel -->
+  <main class="w-full max-w-5xl flex-1 grid grid-cols-1 lg:grid-cols-[245px_auto_245px] items-center justify-items-center justify-center gap-4 sm:gap-6 lg:gap-7 my-auto">
+
+    <!-- PLAYER 1 PANEL (X) -->
+    <div id="p1Panel" class="w-full max-w-md lg:w-60 rounded-3xl p-4 sm:p-5 border transition-all duration-300 bg-slate-900/75 border-slate-800/90 shadow-xl order-2 lg:order-1">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2">
+          <div id="p1PanelDot" class="w-3.5 h-3.5 rounded-full"></div>
+          <h2 id="p1PanelTitle" class="font-extrabold text-sm sm:text-base tracking-wide uppercase">Red • X</h2>
+        </div>
+        <span id="p1ActiveTag" class="text-[11px] font-bold uppercase px-2.5 py-0.5 rounded-full border">
+          Your Turn
+        </span>
+      </div>
+
+      <!-- Territory Control Progress Bar -->
+      <div class="mb-3.5">
+        <div class="flex items-baseline justify-between mb-1">
+          <span class="text-xs font-semibold text-slate-400">Territory Control</span>
+          <span id="p1ControlPct" class="font-game text-lg font-bold text-white">0.9%</span>
+        </div>
+        <div class="w-full h-2.5 rounded-full bg-slate-800 overflow-hidden p-0.5">
+          <div id="p1ControlBar" class="h-full rounded-full transition-all duration-300" style="width: 2%;"></div>
+        </div>
+        <div class="flex justify-between text-[11px] text-slate-400 mt-1">
+          <span id="p1ControlCount">2 / 225 pts</span>
+          <span id="p1TargetHint">Need 113</span>
+        </div>
+      </div>
+
+      <!-- Breakdown Stats -->
+      <div class="grid grid-cols-3 gap-1.5 text-center pt-2.5 border-t border-slate-800/80">
+        <div class="p-2 rounded-xl bg-slate-800/50">
+          <div id="p1ActiveStat" class="font-game text-base font-bold text-white">2</div>
+          <div class="text-[10px] font-semibold uppercase text-slate-400">Active</div>
+        </div>
+        <div class="p-2 rounded-xl bg-slate-800/50">
+          <div id="p1CapturedStat" class="font-game text-base font-bold text-amber-300">0</div>
+          <div class="text-[10px] font-semibold uppercase text-slate-400">Captured</div>
+        </div>
+        <div class="p-2 rounded-xl bg-slate-800/50">
+          <div id="p1LockedStat" class="font-game text-base font-bold text-slate-200">0</div>
+          <div class="text-[10px] font-semibold uppercase text-slate-400">Locked</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CENTER INTERSECTION BOARD -->
+    <div class="flex flex-col items-center justify-center shrink-0 order-1 lg:order-2">
+      <div id="boardOuterFrame" class="dots-board-wrapper p-2.5 sm:p-3.5 rounded-[2rem] bg-gradient-to-b from-slate-800 to-slate-900 border border-slate-700/80 shadow-[0_24px_60px_rgba(0,0,0,0.65)] shrink-0 flex items-center justify-center">
+        <svg id="dotsSvgBoard" viewBox="0 0 500 500" class="w-full h-full rounded-2xl bg-slate-950/95 border border-slate-800/90 overflow-visible">
+          <!-- Populated dynamically by renderBoard() -->
+        </svg>
+      </div>
+
+      <!-- Fixed-height Helper Hint Below Board -->
+      <div class="h-10 mt-3 flex items-center justify-center max-w-[440px]">
+        <p id="helperHint" class="text-xs sm:text-sm text-slate-400 text-center font-medium leading-snug">
+          Center 2×2 cross opening ready. Surround opponent marks in a closed loop!
+        </p>
+      </div>
+    </div>
+
+    <!-- PLAYER 2 PANEL (O) -->
+    <div id="p2Panel" class="w-full max-w-md lg:w-60 rounded-3xl p-4 sm:p-5 border transition-all duration-300 bg-slate-900/75 border-slate-800/90 shadow-xl order-3">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2">
+          <div id="p2PanelDot" class="w-3.5 h-3.5 rounded-full"></div>
+          <h2 id="p2PanelTitle" class="font-extrabold text-sm sm:text-base tracking-wide uppercase">Blue • O</h2>
+        </div>
+        <span id="p2ActiveTag" class="text-[11px] font-bold uppercase px-2.5 py-0.5 rounded-full border hidden">
+          Your Turn
+        </span>
+      </div>
+
+      <!-- Territory Control Progress Bar -->
+      <div class="mb-3.5">
+        <div class="flex items-baseline justify-between mb-1">
+          <span class="text-xs font-semibold text-slate-400">Territory Control</span>
+          <span id="p2ControlPct" class="font-game text-lg font-bold text-white">0.9%</span>
+        </div>
+        <div class="w-full h-2.5 rounded-full bg-slate-800 overflow-hidden p-0.5">
+          <div id="p2ControlBar" class="h-full rounded-full transition-all duration-300" style="width: 2%;"></div>
+        </div>
+        <div class="flex justify-between text-[11px] text-slate-400 mt-1">
+          <span id="p2ControlCount">2 / 225 pts</span>
+          <span id="p2TargetHint">Need 113</span>
+        </div>
+      </div>
+
+      <!-- Breakdown Stats -->
+      <div class="grid grid-cols-3 gap-1.5 text-center pt-2.5 border-t border-slate-800/80">
+        <div class="p-2 rounded-xl bg-slate-800/50">
+          <div id="p2ActiveStat" class="font-game text-base font-bold text-white">2</div>
+          <div class="text-[10px] font-semibold uppercase text-slate-400">Active</div>
+        </div>
+        <div class="p-2 rounded-xl bg-slate-800/50">
+          <div id="p2CapturedStat" class="font-game text-base font-bold text-amber-300">0</div>
+          <div class="text-[10px] font-semibold uppercase text-slate-400">Captured</div>
+        </div>
+        <div class="p-2 rounded-xl bg-slate-800/50">
+          <div id="p2LockedStat" class="font-game text-base font-bold text-slate-200">0</div>
+          <div class="text-[10px] font-semibold uppercase text-slate-400">Locked</div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="w-full max-w-5xl pt-4 mt-4 border-t border-slate-800/60 flex flex-wrap items-center justify-between text-xs text-slate-500 gap-2">
+    <span>Play on <strong class="text-slate-300">Line Intersections</strong> • Connect 8-way (orthogonal + diagonal) to form closed loops</span>
+    <span id="footerModeInfo">Classroom Majority Rule: First to 99 points (&gt;50%) wins</span>
+  </footer>
+
+  <!-- ONLINE ROOM MODAL -->
+  <div id="onlineModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md rounded-3xl bg-slate-900 border border-slate-700/90 p-6 sm:p-7 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h2 class="font-game text-xl sm:text-2xl font-bold text-white">🌐 Play Online</h2>
+          <p class="text-xs text-slate-400">Room creator plays X, friend plays O</p>
+        </div>
+        <button onclick="hideModal('onlineModal')" class="p-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+
+      <!-- Not in a room -->
+      <div id="onlineLobby" class="space-y-3">
+        <button onclick="createRoom()" class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm transition active:scale-95">
+          ➕ Create Room
+        </button>
+        <div class="flex items-center gap-3 text-[11px] uppercase tracking-wider text-slate-500">
+          <span class="flex-1 h-px bg-slate-800"></span>or join a friend<span class="flex-1 h-px bg-slate-800"></span>
+        </div>
+        <div class="flex gap-2">
+          <input id="joinCodeInput" maxlength="5" placeholder="ROOM CODE" autocomplete="off"
+            onkeydown="if(event.key==='Enter') joinRoom()"
+            class="flex-1 min-w-0 px-4 py-3 rounded-2xl bg-slate-800 border border-slate-700 text-white font-game text-lg tracking-[0.3em] uppercase text-center outline-none focus:border-emerald-400">
+          <button onclick="joinRoom()" class="px-5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm transition active:scale-95">Join</button>
+        </div>
+      </div>
+
+      <!-- In a room -->
+      <div id="onlineRoom" class="hidden space-y-3 text-center">
+        <div class="text-xs uppercase tracking-wider font-bold text-slate-400">Room Code</div>
+        <div id="roomCodeText" class="font-game text-4xl font-bold tracking-[0.3em] text-amber-300"></div>
+        <div id="inviteBox" class="flex gap-2">
+          <input id="inviteLinkInput" readonly onclick="this.select()"
+            class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 text-xs outline-none">
+          <button id="copyLinkBtn" onclick="copyInviteLink()" class="px-3 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold transition">Copy link</button>
+        </div>
+        <button onclick="leaveRoom(); setOnlineMsg('You left the room.')" class="w-full py-2.5 rounded-xl bg-rose-600/20 hover:bg-rose-600/30 border border-rose-500/40 text-rose-300 text-xs font-bold transition">
+          Leave Room
+        </button>
+      </div>
+
+      <p id="onlineMsg" class="text-xs mt-3 min-h-[1rem] text-slate-300 text-center"></p>
+    </div>
+  </div>
+
+  <!-- VICTORY / DRAW OVERLAY MODAL -->
+  <div id="gameOverModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md rounded-3xl bg-slate-900 border border-slate-700/90 p-6 sm:p-8 text-center shadow-2xl">
+      <div id="winnerBadgeIcon" class="w-16 h-16 mx-auto mb-4 rounded-2xl flex items-center justify-center text-3xl shadow-lg bg-amber-500/20 border border-amber-400/40">
+        🏆
+      </div>
+      <h2 id="gameOverTitle" class="font-game text-2xl sm:text-3xl font-bold text-white mb-2">
+        Red (X) Wins!
+      </h2>
+      <p id="gameOverSubtitle" class="text-sm text-slate-300 mb-6">
+        Captured majority control of the board!
+      </p>
+
+      <div class="space-y-2.5">
+        <p class="text-xs uppercase tracking-wider font-bold text-slate-400">Play Again — Choose Who Starts</p>
+        <div class="grid grid-cols-3 gap-2">
+          <button id="modalStartP1Btn" onclick="startNewGame('P1')" class="py-3 px-2 rounded-xl text-white font-bold text-xs sm:text-sm shadow-lg transition active:scale-95">
+            Red Starts
+          </button>
+          <button onclick="startNewGame('RANDOM')" class="py-3 px-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg shadow-amber-500/25 transition active:scale-95">
+            🎲 Random
+          </button>
+          <button id="modalStartP2Btn" onclick="startNewGame('P2')" class="py-3 px-2 rounded-xl text-white font-bold text-xs sm:text-sm shadow-lg transition active:scale-95">
+            Blue Starts
+          </button>
+        </div>
+        <button onclick="closeGameOverModal()" class="w-full mt-2 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition">
+          Inspect Final Territory
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- START / NEW GAME SETUP MODAL -->
+  <div id="setupModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div class="w-full max-w-lg rounded-3xl bg-slate-900 border border-slate-700/90 p-6 sm:p-7 text-center shadow-2xl max-h-[92vh] overflow-y-auto">
+      <h2 class="font-game text-2xl font-bold text-white mb-1">New Dots Match</h2>
+      <p class="text-xs sm:text-sm text-slate-400 mb-4">Configure even grid dimensions, opening pattern, win condition &amp; colors</p>
+
+      <!-- Grid Size (Odd Presets + Custom a × b Odd) & Opening -->
+      <div class="p-3.5 rounded-2xl bg-slate-800/70 border border-slate-700/70 mb-3.5 text-left">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Grid Size (Even Numbers Only)</span>
+          <span id="pendingGridPreview" class="font-game text-xs font-bold text-indigo-300">14 × 14</span>
+        </div>
+
+        <div class="grid grid-cols-4 gap-1.5 mb-3">
+          <button type="button" id="setupPreset10" onclick="selectGridPreset(10)" class="py-1.5 rounded-xl text-xs font-bold border transition">10×10</button>
+          <button type="button" id="setupPreset14" onclick="selectGridPreset(14)" class="py-1.5 rounded-xl text-xs font-bold border transition">14×14</button>
+          <button type="button" id="setupPreset18" onclick="selectGridPreset(18)" class="py-1.5 rounded-xl text-xs font-bold border transition">18×18</button>
+          <button type="button" id="setupPresetCustom" onclick="selectCustomGridMode()" class="py-1.5 rounded-xl text-xs font-bold border transition">Custom a×b</button>
+        </div>
+
+        <!-- Custom a × b Odd Inputs -->
+        <div id="customOddBox" class="hidden pt-2 border-t border-slate-700/70">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 flex-1">
+              <label for="customRowsInput" class="text-xs font-bold text-slate-300">a:</label>
+              <input id="customRowsInput" type="number" min="6" max="30" step="2" value="14"
+                oninput="handleCustomOddInput()"
+                class="w-full px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-600 text-white font-game text-sm text-center focus:outline-none focus:border-indigo-400" />
+            </div>
+            <span class="text-slate-400 font-extrabold text-sm">×</span>
+            <div class="flex items-center gap-1.5 flex-1">
+              <label for="customColsInput" class="text-xs font-bold text-slate-300">b:</label>
+              <input id="customColsInput" type="number" min="6" max="30" step="2" value="14"
+                oninput="handleCustomOddInput()"
+                class="w-full px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-600 text-white font-game text-sm text-center focus:outline-none focus:border-indigo-400" />
+            </div>
+          </div>
+          <p class="text-[10px] text-amber-300/90 mt-1.5">
+            Even values between 6 and 30 (odd numbers auto-adjust to the nearest even number).
+          </p>
+        </div>
+      </div>
+
+      <!-- Opening Setup & Win Condition -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4 text-left">
+        <div class="p-3 rounded-2xl bg-slate-800/70 border border-slate-700/70">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Opening Setup</div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button type="button" id="setupOpenCross" onclick="setPendingOption('crossOpening', true)" class="py-1.5 px-2 rounded-xl text-xs font-bold border transition">2×2 Cross</button>
+            <button type="button" id="setupOpenEmpty" onclick="setPendingOption('crossOpening', false)" class="py-1.5 px-2 rounded-xl text-xs font-bold border transition">Empty</button>
+          </div>
+        </div>
+
+        <div class="p-3 rounded-2xl bg-slate-800/70 border border-slate-700/70">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Win Condition</div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button type="button" id="setupWinMajority" onclick="setPendingOption('majorityWin', true)" class="py-1.5 px-2 rounded-xl text-xs font-bold border transition">&gt;50% Win</button>
+            <button type="button" id="setupWinFull" onclick="setPendingOption('majorityWin', false)" class="py-1.5 px-2 rounded-xl text-xs font-bold border transition">Full Board</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Color Selectors -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5 text-left">
+        <div class="p-3.5 rounded-2xl bg-slate-800/70 border border-slate-700/70">
+          <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Player 1 (X) Color</div>
+          <div id="setupP1Swatches" class="flex flex-wrap gap-2"></div>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-slate-800/70 border border-slate-700/70">
+          <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Player 2 (O) Color</div>
+          <div id="setupP2Swatches" class="flex flex-wrap gap-2"></div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 gap-3 mb-4">
+        <button onclick="startNewGame('RANDOM')" class="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-extrabold text-sm sm:text-base shadow-lg hover:opacity-95 transition active:scale-98 flex items-center justify-center gap-2">
+          <span>🎲 Random First Turn</span>
+        </button>
+
+        <div class="grid grid-cols-2 gap-3">
+          <button id="setupStartP1Btn" onclick="startNewGame('P1')" class="py-3.5 px-4 rounded-2xl border font-bold text-sm transition active:scale-98 flex items-center justify-center gap-2">
+            <span id="setupStartP1Dot" class="w-3 h-3 rounded-full"></span>
+            <span id="setupStartP1Text">Red (X) Starts</span>
+          </button>
+          <button id="setupStartP2Btn" onclick="startNewGame('P2')" class="py-3.5 px-4 rounded-2xl border font-bold text-sm transition active:scale-98 flex items-center justify-center gap-2">
+            <span id="setupStartP2Dot" class="w-3 h-3 rounded-full"></span>
+            <span id="setupStartP2Text">Blue (O) Starts</span>
+          </button>
+        </div>
+      </div>
+
+      <button onclick="closeSetupModal()" class="text-xs text-slate-400 hover:text-slate-200 font-semibold py-1.5 px-4">
+        Cancel
+      </button>
+    </div>
+  </div>
+
+  <!-- LIVE COLOR CUSTOMIZER MODAL -->
+  <div id="colorModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md rounded-3xl bg-slate-900 border border-slate-700/90 p-6 sm:p-7 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h2 class="font-game text-xl sm:text-2xl font-bold text-white">Player Colors</h2>
+          <p class="text-xs text-slate-400">Changes apply immediately to all marks &amp; loops</p>
+        </div>
+        <button onclick="closeColorModal()" class="p-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="space-y-4">
+        <div class="p-4 rounded-2xl bg-slate-800/70 border border-slate-700/70">
+          <div class="flex items-center justify-between mb-2.5">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-300">Player 1 (X) Color</span>
+            <span id="colorModalP1Name" class="text-xs font-extrabold">Red</span>
+          </div>
+          <div id="liveP1Swatches" class="flex flex-wrap gap-2.5"></div>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-slate-800/70 border border-slate-700/70">
+          <div class="flex items-center justify-between mb-2.5">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-300">Player 2 (O) Color</span>
+            <span id="colorModalP2Name" class="text-xs font-extrabold">Blue</span>
+          </div>
+          <div id="liveP2Swatches" class="flex flex-wrap gap-2.5"></div>
+        </div>
+      </div>
+
+      <button onclick="closeColorModal()" class="w-full mt-5 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm transition">
+        Done
+      </button>
+    </div>
+  </div>
+
+  <!-- HOW TO PLAY RULES MODAL -->
+  <div id="rulesModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div class="w-full max-w-lg rounded-3xl bg-slate-900 border border-slate-700/90 p-6 sm:p-7 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="font-game text-xl sm:text-2xl font-bold text-white">How to Play Dots (Tochki)</h2>
+        <button onclick="toggleRulesModal(false)" class="p-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="space-y-3 text-xs sm:text-sm text-slate-300 leading-relaxed">
+        <div class="p-3.5 rounded-2xl bg-slate-800/70 border border-slate-700/60 flex gap-3 items-start">
+          <span class="font-game text-lg font-bold text-amber-400">1.</span>
+          <div>
+            <strong class="text-white">Grid Intersections:</strong> Like Go (Weiqi), place your <strong class="text-white">X</strong> or <strong class="text-white">O</strong> (or colored dot) directly onto open line intersections across <strong class="text-white">14×14</strong> (default), <strong class="text-white">10×10</strong>, <strong class="text-white">18×18</strong>, or custom even <strong class="text-white">a×b</strong> grids.
+          </div>
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-slate-800/70 border border-slate-700/60 flex gap-3 items-start">
+          <span class="font-game text-lg font-bold text-amber-400">2.</span>
+          <div>
+            <strong class="text-white">Center 2×2 Cross Opening:</strong> Games begin with an alternating diagonal pattern (<strong class="text-white">O, X</strong> over <strong class="text-white">X, O</strong>) in the center to immediately spark tactical encirclement.
+          </div>
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-slate-800/70 border border-slate-700/60 flex gap-3 items-start">
+          <span class="font-game text-lg font-bold text-emerald-400">3.</span>
+          <div>
+            <strong class="text-white">Loop Encirclement &amp; Capture:</strong> Your marks connect <strong class="text-emerald-300">horizontally, vertically, or diagonally</strong> (8 directions). When you complete a closed loop that traps at least one active opponent mark inside:
+            <ul class="list-disc list-inside mt-1 space-y-1 text-slate-200">
+              <li>All trapped enemy marks are <strong class="text-amber-300">captured</strong> and neutralized.</li>
+              <li>All interior intersections inside your loop are <strong class="text-sky-300">locked down</strong> so neither player can play inside them.</li>
+              <li>Empty loops (with no enemy inside) do not lock territory until an opponent plays inside or you capture an enemy within it.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-slate-800/70 border border-slate-700/60 flex gap-3 items-start">
+          <span class="font-game text-lg font-bold text-indigo-400">4.</span>
+          <div>
+            <strong class="text-white">Majority Win (&gt;50%):</strong> Your territory control equals your <strong class="text-white">active marks + captured enemy marks + locked interior points</strong>. The first side to control strictly more than <strong class="text-amber-300">50%</strong> of all <strong class="text-white">a×b</strong> intersections wins immediately!
+          </div>
+        </div>
+      </div>
+
+      <button onclick="toggleRulesModal(false)" class="w-full mt-5 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm transition">
+        Got It, Let's Play!
+      </button>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * DOTS (TOCHKI) — Classic Classroom Territory Encirclement Game
+     * Local pass-and-play, or online with a friend via a room code (PeerJS).
+     */
+
+    const COLOR_THEMES = {
+      RED: {
+        id: 'RED',
+        name: 'Red',
+        swatch: '#ef4444',
+        text: '#fca5a5',
+        title: '#f87171',
+        border: 'rgba(239, 68, 68, 0.65)',
+        bgTint: 'rgba(127, 29, 29, 0.35)',
+        polyFill: 'rgba(239, 68, 68, 0.22)',
+        btnBg: '#dc2626',
+        light: '#ff7b7b',
+        main: '#ef4444',
+        dark: '#b91c1c',
+        glow: 'rgba(185, 28, 28, 0.55)'
+      },
+      BLUE: {
+        id: 'BLUE',
+        name: 'Blue',
+        swatch: '#3b82f6',
+        text: '#93c5fd',
+        title: '#60a5fa',
+        border: 'rgba(59, 130, 246, 0.65)',
+        bgTint: 'rgba(30, 58, 138, 0.35)',
+        polyFill: 'rgba(59, 130, 246, 0.22)',
+        btnBg: '#2563eb',
+        light: '#60a5fa',
+        main: '#3b82f6',
+        dark: '#1d4ed8',
+        glow: 'rgba(29, 78, 216, 0.55)'
+      },
+      YELLOW: {
+        id: 'YELLOW',
+        name: 'Yellow',
+        swatch: '#eab308',
+        text: '#fde047',
+        title: '#facc15',
+        border: 'rgba(234, 179, 8, 0.65)',
+        bgTint: 'rgba(113, 63, 18, 0.35)',
+        polyFill: 'rgba(234, 179, 8, 0.22)',
+        btnBg: '#ca8a04',
+        light: '#fef08a',
+        main: '#eab308',
+        dark: '#a16207',
+        glow: 'rgba(161, 98, 7, 0.55)'
+      },
+      GREEN: {
+        id: 'GREEN',
+        name: 'Green',
+        swatch: '#22c55e',
+        text: '#86efac',
+        title: '#4ade80',
+        border: 'rgba(34, 197, 94, 0.65)',
+        bgTint: 'rgba(20, 83, 45, 0.35)',
+        polyFill: 'rgba(34, 197, 94, 0.22)',
+        btnBg: '#16a34a',
+        light: '#86efac',
+        main: '#22c55e',
+        dark: '#15803d',
+        glow: 'rgba(21, 128, 61, 0.55)'
+      },
+      PURPLE: {
+        id: 'PURPLE',
+        name: 'Purple',
+        swatch: '#a855f7',
+        text: '#d8b4fe',
+        title: '#c084fc',
+        border: 'rgba(168, 85, 247, 0.65)',
+        bgTint: 'rgba(88, 28, 135, 0.35)',
+        polyFill: 'rgba(168, 85, 247, 0.22)',
+        btnBg: '#9333ea',
+        light: '#d8b4fe',
+        main: '#a855f7',
+        dark: '#7e22ce',
+        glow: 'rgba(126, 34, 206, 0.55)'
+      },
+      PINK: {
+        id: 'PINK',
+        name: 'Pink',
+        swatch: '#ec4899',
+        text: '#f9a8d4',
+        title: '#f472b6',
+        border: 'rgba(236, 72, 153, 0.65)',
+        bgTint: 'rgba(131, 24, 67, 0.35)',
+        polyFill: 'rgba(236, 72, 153, 0.22)',
+        btnBg: '#db2777',
+        light: '#f9a8d4',
+        main: '#ec4899',
+        dark: '#be185d',
+        glow: 'rgba(190, 24, 93, 0.55)'
+      },
+      ORANGE: {
+        id: 'ORANGE',
+        name: 'Orange',
+        swatch: '#f97316',
+        text: '#fdba74',
+        title: '#fb923c',
+        border: 'rgba(249, 115, 22, 0.65)',
+        bgTint: 'rgba(124, 45, 18, 0.35)',
+        polyFill: 'rgba(249, 115, 22, 0.22)',
+        btnBg: '#ea580c',
+        light: '#fdba74',
+        main: '#f97316',
+        dark: '#c2410c',
+        glow: 'rgba(194, 65, 12, 0.55)'
+      },
+      CYAN: {
+        id: 'CYAN',
+        name: 'Cyan',
+        swatch: '#06b6d4',
+        text: '#67e8f9',
+        title: '#22d3ee',
+        border: 'rgba(6, 182, 212, 0.65)',
+        bgTint: 'rgba(22, 78, 99, 0.35)',
+        polyFill: 'rgba(6, 182, 212, 0.22)',
+        btnBg: '#0891b2',
+        light: '#67e8f9',
+        main: '#06b6d4',
+        dark: '#0e7490',
+        glow: 'rgba(14, 116, 144, 0.55)'
+      }
+    };
+
+    // --- Sound Synthesizer ---
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function initAudio() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function playSound(type) {
+      if (!soundEnabled) return;
+      try {
+        initAudio();
+        if (!audioCtx) return;
+
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === 'select') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(540, now);
+          osc.frequency.exponentialRampToValueAtTime(700, now + 0.08);
+          gain.gain.setValueAtTime(0.11, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+          osc.start(now);
+          osc.stop(now + 0.09);
+        } else if (type === 'place') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(340, now);
+          osc.frequency.exponentialRampToValueAtTime(190, now + 0.12);
+          gain.gain.setValueAtTime(0.2, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+          osc.start(now);
+          osc.stop(now + 0.13);
+        } else if (type === 'capture') {
+          const notes = [392.0, 523.25, 659.25];
+          notes.forEach((freq, idx) => {
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = 'triangle';
+            o.connect(g);
+            g.connect(audioCtx.destination);
+            const t = now + idx * 0.065;
+            o.frequency.setValueAtTime(freq, t);
+            g.gain.setValueAtTime(0.18, t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+            o.start(t);
+            o.stop(t + 0.25);
+          });
+        } else if (type === 'invalid') {
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(150, now);
+          osc.frequency.linearRampToValueAtTime(115, now + 0.14);
+          gain.gain.setValueAtTime(0.1, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+          osc.start(now);
+          osc.stop(now + 0.15);
+        } else if (type === 'win') {
+          const notes = [523.25, 659.25, 783.99, 1046.50];
+          notes.forEach((freq, idx) => {
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = 'triangle';
+            o.connect(g);
+            g.connect(audioCtx.destination);
+            const t = now + idx * 0.09;
+            o.frequency.setValueAtTime(freq, t);
+            g.gain.setValueAtTime(0.18, t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+            o.start(t);
+            o.stop(t + 0.35);
+          });
+        }
+      } catch (e) {}
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('soundOnIcon').classList.toggle('hidden', !soundEnabled);
+      document.getElementById('soundOffIcon').classList.toggle('hidden', soundEnabled);
+    }
+
+    // --- Even Dimension Helpers ---
+    function clampEven(rawVal, minEven = 6, maxEven = 30, fallbackEven = 14) {
+      let num = parseInt(rawVal, 10);
+      if (Number.isNaN(num)) num = fallbackEven;
+      if (num < minEven) num = minEven;
+      if (num > maxEven) num = maxEven;
+      if (num % 2 !== 0) {
+        num = num < maxEven ? num + 1 : num - 1;
+      }
+      return num;
+    }
+
+    // --- Game & Network State ---
+    let state = {
+      rows: 14,
+      cols: 14,
+      isCustomGrid: false,
+      crossOpening: true,
+      majorityWin: true,
+      markerStyle: 'XO',
+      pendingSetup: {
+        rows: 14,
+        cols: 14,
+        isCustomGrid: false,
+        crossOpening: true,
+        majorityWin: true
+      },
+      board: [],
+      loops: [],
+      playerColors: {
+        P1: 'RED',
+        P2: 'BLUE'
+      },
+      currentTurn: 'P1',
+      lastMove: null,
+      moveSeq: 0,
+      winner: null,
+      scores: {
+        P1: 0,
+        P2: 0
+      }
+    };
+
+    // --- Online play (PeerJS) ---
+    // Room creator = P1 (X), friend = P2 (O).
+    // After every change, the player who made it sends the whole game state to the other.
+    const NET_PREFIX = 'ccc-dots-';  // keeps our room ids apart from other PeerJS apps
+    const SYNC_KEYS = ['rows', 'cols', 'isCustomGrid', 'crossOpening', 'majorityWin', 'board', 'loops',
+                       'playerColors', 'currentTurn', 'lastMove', 'moveSeq', 'winner', 'scores'];
+    const net = { peer: null, conn: null, role: null, roomCode: '', localSeat: null, connected: false };
+
+    const $ = (id) => document.getElementById(id);
+    function showModal(id) { $(id).classList.remove('hidden'); $(id).classList.add('flex'); }
+    function hideModal(id) { $(id).classList.add('hidden'); $(id).classList.remove('flex'); }
+
+    function isOnlineMatch() {
+      return net.connected;
+    }
+
+    function canLocalPlayerAct() {
+      if (state.winner) return false;
+      return !isOnlineMatch() || state.currentTurn === net.localSeat;
+    }
+
+    function makeRoomCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I mix-ups
+      return Array.from({ length: 5 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+    }
+
+    function setOnlineMsg(text, colorClass = 'text-slate-300') {
+      $('onlineMsg').textContent = text;
+      $('onlineMsg').className = `text-xs mt-3 min-h-[1rem] text-center ${colorClass}`;
+    }
+
+    function inviteLink() {
+      return `${location.origin}${location.pathname}?room=${net.roomCode}`;
+    }
+
+    function copyInviteLink() {
+      const input = $('inviteLinkInput');
+      input.select();
+      (navigator.clipboard?.writeText(input.value) ?? Promise.reject())
+        .catch(() => document.execCommand('copy'))
+        .finally(() => {
+          $('copyLinkBtn').textContent = 'Copied!';
+          setTimeout(() => { $('copyLinkBtn').textContent = 'Copy link'; }, 1500);
+        });
+    }
+
+    function renderOnlineUI() {
+      const inRoom = !!net.peer;
+      $('onlineLobby').classList.toggle('hidden', inRoom);
+      $('onlineRoom').classList.toggle('hidden', !inRoom);
+      $('roomCodeText').textContent = net.roomCode;
+      $('inviteBox').classList.toggle('hidden', net.role !== 'HOST');
+      if (net.role === 'HOST') $('inviteLinkInput').value = inviteLink();
+
+      const btn = $('onlineBtn');
+      const badge = $('headerNetBadge');
+      const badgeBase = 'text-[10px] sm:text-xs font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full border ';
+      if (isOnlineMatch()) {
+        const sym = net.localSeat === 'P1' ? 'X' : 'O';
+        btn.innerHTML = `🟢<span class="hidden sm:inline"> ${net.roomCode} • You are ${sym}</span>`;
+        btn.className = 'px-3 py-2.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/50 text-xs sm:text-sm font-bold text-emerald-300 transition active:scale-95';
+        badge.textContent = `Online • You are ${sym}`;
+        badge.className = badgeBase + 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40';
+      } else if (inRoom) {
+        btn.innerHTML = `🟡<span class="hidden sm:inline"> ${net.roomCode || '…'}</span>`;
+        btn.className = 'px-3 py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/50 text-xs sm:text-sm font-bold text-amber-300 transition active:scale-95';
+        badge.textContent = 'Online • Waiting';
+        badge.className = badgeBase + 'bg-amber-500/20 text-amber-300 border-amber-500/40';
+      } else {
+        btn.innerHTML = '🌐<span class="hidden sm:inline"> Online</span>';
+        btn.className = 'px-3 py-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700/80 text-xs sm:text-sm font-semibold text-slate-200 transition active:scale-95';
+        badge.textContent = 'Local 2P';
+        badge.className = badgeBase + 'bg-slate-800/90 text-slate-400 border-slate-700/80';
+      }
+    }
+
+    function leaveRoom() {
+      const { peer, conn } = net;
+      Object.assign(net, { peer: null, conn: null, role: null, roomCode: '', localSeat: null, connected: false });
+      try { conn?.close(); } catch (e) {}
+      try { peer?.destroy(); } catch (e) {}
+      renderOnlineUI();
+      renderAll();
+    }
+
+    function peerLibraryReady() {
+      if (typeof Peer !== 'undefined') return true;
+      setOnlineMsg('Could not load the online library. Check your internet connection and refresh.', 'text-rose-400');
+      return false;
+    }
+
+    function createRoom() {
+      if (!peerLibraryReady()) return;
+      leaveRoom();
+      const code = makeRoomCode();
+      const peer = new Peer(NET_PREFIX + code, { debug: 0 });
+      Object.assign(net, { peer, role: 'HOST', roomCode: code });
+      renderOnlineUI();
+      setOnlineMsg('Creating room…');
+
+      peer.on('open', () => setOnlineMsg('Room ready! Send the code or link to your friend. Waiting for them to join…', 'text-amber-300'));
+      peer.on('connection', conn => {
+        if (net.conn) { // room already has 2 players
+          conn.on('open', () => { conn.send({ type: 'full' }); setTimeout(() => conn.close(), 500); });
+          return;
+        }
+        attachConnection(conn);
+      });
+      peer.on('error', err => {
+        if (net.peer !== peer) return;
+        if (err.type === 'unavailable-id') return createRoom(); // code taken – try another
+        leaveRoom();
+        setOnlineMsg(`Connection error (${err.type}). Please try again.`, 'text-rose-400');
+      });
+    }
+
+    function joinRoom(codeArg) {
+      if (!peerLibraryReady()) return;
+      const code = (codeArg || $('joinCodeInput').value).trim().toUpperCase();
+      if (!code) return setOnlineMsg('Enter a room code first.', 'text-rose-400');
+      leaveRoom();
+      const peer = new Peer(undefined, { debug: 0 });
+      Object.assign(net, { peer, role: 'GUEST', roomCode: code });
+      renderOnlineUI();
+      setOnlineMsg(`Connecting to room ${code}…`);
+
+      peer.on('open', () => attachConnection(peer.connect(NET_PREFIX + code, { reliable: true })));
+      peer.on('error', err => {
+        if (net.peer !== peer) return;
+        leaveRoom();
+        setOnlineMsg(err.type === 'peer-unavailable'
+          ? `Room ${code} not found. Check the code, or ask your friend to create a new room.`
+          : `Connection error (${err.type}). Please try again.`, 'text-rose-400');
+      });
+    }
+
+    function attachConnection(conn) {
+      net.conn = conn;
+
+      conn.on('open', () => {
+        net.localSeat = net.role === 'HOST' ? 'P1' : 'P2';
+        net.connected = true;
+        renderOnlineUI();
+        setOnlineMsg(`Connected! You play ${net.localSeat === 'P1' ? 'X' : 'O'}.`, 'text-emerald-300');
+        if (net.role === 'HOST') {
+          state.scores = { P1: 0, P2: 0 };
+          startNewGame('RANDOM'); // uses the host's current grid settings and sends it to the friend
+        } else {
+          renderAll();
+        }
+        setTimeout(() => hideModal('onlineModal'), 1000);
+      });
+
+      conn.on('data', handleNetMessage);
+
+      const onLost = () => {
+        if (net.conn !== conn) return; // we left on purpose
+        leaveRoom();
+        setOnlineMsg('Opponent disconnected. You can keep playing on this device, or create a new room.', 'text-rose-400');
+        showModal('onlineModal');
+      };
+      conn.on('close', onLost);
+      conn.on('error', onLost);
+    }
+
+    function broadcastState(note = '', captured = 0) {
+      if (!isOnlineMatch() || !net.conn?.open) return;
+      const snapshot = { type: 'state', note, captured };
+      SYNC_KEYS.forEach(k => { snapshot[k] = state[k]; });
+      net.conn.send(JSON.parse(JSON.stringify(snapshot)));
+    }
+
+    function handleNetMessage(msg) {
+      if (!msg || typeof msg !== 'object') return;
+
+      if (msg.type === 'full') {
+        leaveRoom();
+        setOnlineMsg('That room already has 2 players.', 'text-rose-400');
+        return;
+      }
+      if (msg.type !== 'state') return;
+
+      const prevSeq = state.moveSeq;
+      const hadWinner = state.winner;
+      SYNC_KEYS.forEach(k => { if (k in msg) state[k] = msg[k]; });
+
+      closeSetupModal();
+      if (!state.winner) closeGameOverModal();
+      renderColorSwatches();
+      renderOnlineUI();
+      renderAll();
+      if (msg.note) $('turnStatusText').textContent = msg.note;
+
+      const isNewMove = state.moveSeq > prevSeq && state.lastMove;
+      if (isNewMove) {
+        playSound(msg.captured > 0 ? 'capture' : 'place');
+        if (msg.captured > 0) {
+          const mover = state.lastMove.player;
+          const hint = $('helperHint');
+          hint.textContent = `🎯 ${getTheme(mover).name} (${mover === 'P1' ? 'X' : 'O'}) encircled and captured ${msg.captured} enemy mark${msg.captured > 1 ? 's' : ''}!`;
+          hint.classList.add('text-emerald-400');
+          setTimeout(() => hint.classList.remove('text-emerald-400'), 2400);
+        }
+      } else if (state.moveSeq === 0) {
+        playSound('select'); // new game
+      }
+
+      if (state.winner && !hadWinner) {
+        if (state.winner !== 'DRAW') playSound('win');
+        setTimeout(() => showGameOverModal(state.winner, computeTerritoryStats()), 550);
+      }
+    }
+
+    function getTheme(player) {
+      return COLOR_THEMES[state.playerColors[player]] || COLOR_THEMES.RED;
+    }
+
+    function setPlayerColor(player, colorId) {
+      if (!COLOR_THEMES[colorId]) return;
+      const otherPlayer = player === 'P1' ? 'P2' : 'P1';
+      if (state.playerColors[otherPlayer] === colorId) {
+        state.playerColors[otherPlayer] = state.playerColors[player];
+      }
+      state.playerColors[player] = colorId;
+      playSound('select');
+      renderColorSwatches();
+      renderAll();
+      broadcastState();
+    }
+
+    function setMarkerStyle(style) {
+      if (state.markerStyle === style) return;
+      state.markerStyle = style;
+      playSound('select');
+      renderAll();
+    }
+
+    function setPendingOption(key, value) {
+      state.pendingSetup[key] = value;
+      playSound('select');
+      renderSetupOptionsUI();
+    }
+
+    function selectGridPreset(size) {
+      const oddSize = clampEven(size, 6, 30, 14);
+      state.pendingSetup.rows = oddSize;
+      state.pendingSetup.cols = oddSize;
+      state.pendingSetup.isCustomGrid = false;
+      playSound('select');
+      renderSetupOptionsUI();
+    }
+
+    function selectCustomGridMode() {
+      state.pendingSetup.isCustomGrid = true;
+      const rInput = document.getElementById('customRowsInput');
+      const cInput = document.getElementById('customColsInput');
+      const rOdd = clampEven(rInput.value, 6, 30, state.pendingSetup.rows);
+      const cOdd = clampEven(cInput.value, 6, 30, state.pendingSetup.cols);
+      rInput.value = rOdd;
+      cInput.value = cOdd;
+      state.pendingSetup.rows = rOdd;
+      state.pendingSetup.cols = cOdd;
+      playSound('select');
+      renderSetupOptionsUI();
+    }
+
+    function handleCustomOddInput() {
+      const rInput = document.getElementById('customRowsInput');
+      const cInput = document.getElementById('customColsInput');
+      const rOdd = clampEven(rInput.value, 6, 30, 14);
+      const cOdd = clampEven(cInput.value, 6, 30, 14);
+      state.pendingSetup.rows = rOdd;
+      state.pendingSetup.cols = cOdd;
+      state.pendingSetup.isCustomGrid = true;
+      document.getElementById('pendingGridPreview').textContent = `${rOdd} × ${cOdd}`;
+    }
+
+    function renderSetupOptionsUI() {
+      const { rows, cols, isCustomGrid, crossOpening, majorityWin } = state.pendingSetup;
+      const activeCls = 'border-2 border-indigo-400 bg-indigo-950/50 text-white shadow';
+      const inactiveCls = 'border border-slate-700/70 bg-slate-900/60 text-slate-400 hover:text-white';
+
+      [10, 14, 18].forEach(sz => {
+        const el = document.getElementById(`setupPreset${sz}`);
+        const isActive = !isCustomGrid && rows === sz && cols === sz;
+        if (el) el.className = `py-1.5 rounded-xl text-xs font-bold transition ${isActive ? activeCls : inactiveCls}`;
+      });
+
+      const customBtn = document.getElementById('setupPresetCustom');
+      customBtn.className = `py-1.5 rounded-xl text-xs font-bold transition ${isCustomGrid ? activeCls : inactiveCls}`;
+
+      const customBox = document.getElementById('customOddBox');
+      customBox.classList.toggle('hidden', !isCustomGrid);
+
+      const rInput = document.getElementById('customRowsInput');
+      const cInput = document.getElementById('customColsInput');
+      rInput.value = rows;
+      cInput.value = cols;
+
+      document.getElementById('pendingGridPreview').textContent = `${rows} × ${cols}`;
+
+      document.getElementById('setupOpenCross').className =
+        `py-1.5 px-2 rounded-xl text-xs font-bold transition ${crossOpening ? activeCls : inactiveCls}`;
+      document.getElementById('setupOpenEmpty').className =
+        `py-1.5 px-2 rounded-xl text-xs font-bold transition ${!crossOpening ? activeCls : inactiveCls}`;
+
+      document.getElementById('setupWinMajority').className =
+        `py-1.5 px-2 rounded-xl text-xs font-bold transition ${majorityWin ? activeCls : inactiveCls}`;
+      document.getElementById('setupWinFull').className =
+        `py-1.5 px-2 rounded-xl text-xs font-bold transition ${!majorityWin ? activeCls : inactiveCls}`;
+    }
+
+    // --- Game Initialization ---
+    function initFreshMatchState(startingPlayer, config) {
+      state.rows = clampEven(config.rows, 6, 30, 14);
+      state.cols = clampEven(config.cols, 6, 30, 14);
+      state.isCustomGrid = Boolean(config.isCustomGrid);
+      state.crossOpening = Boolean(config.crossOpening);
+      state.majorityWin = Boolean(config.majorityWin);
+
+      const R = state.rows;
+      const C = state.cols;
+      state.board = Array.from({ length: R }, () =>
+        Array.from({ length: C }, () => ({
+          owner: null,
+          capturedBy: null,
+          lockedBy: null
+        }))
+      );
+      state.loops = [];
+      state.currentTurn = startingPlayer;
+      state.lastMove = null;
+      state.moveSeq = 0;
+      state.winner = null;
+
+      if (state.crossOpening) {
+        const midR = Math.floor(R / 2);
+        const midC = Math.floor(C / 2);
+        state.board[midR - 1][midC - 1].owner = 'P2';
+        state.board[midR - 1][midC].owner = 'P1';
+        state.board[midR][midC - 1].owner = 'P1';
+        state.board[midR][midC].owner = 'P2';
+      }
+    }
+
+    function startNewGame(starterChoice = 'RANDOM') {
+      const setupModal = document.getElementById('setupModal');
+      if (!setupModal.classList.contains('hidden')) {
+        const rInput = document.getElementById('customRowsInput');
+        const cInput = document.getElementById('customColsInput');
+        if (state.pendingSetup.isCustomGrid && rInput && cInput) {
+          state.pendingSetup.rows = clampEven(rInput.value, 6, 30, 14);
+          state.pendingSetup.cols = clampEven(cInput.value, 6, 30, 14);
+        }
+        state.rows = clampEven(state.pendingSetup.rows, 6, 30, 14);
+        state.cols = clampEven(state.pendingSetup.cols, 6, 30, 14);
+        state.isCustomGrid = state.pendingSetup.isCustomGrid;
+        state.crossOpening = state.pendingSetup.crossOpening;
+        state.majorityWin = state.pendingSetup.majorityWin;
+      }
+
+      let startingPlayer = starterChoice;
+      if (starterChoice === 'RANDOM') {
+        startingPlayer = Math.random() < 0.5 ? 'P1' : 'P2';
+      }
+
+      const activeConfig = {
+        rows: state.rows,
+        cols: state.cols,
+        isCustomGrid: state.isCustomGrid,
+        crossOpening: state.crossOpening,
+        majorityWin: state.majorityWin
+      };
+
+      initFreshMatchState(startingPlayer, activeConfig);
+
+      closeGameOverModal();
+      closeSetupModal();
+      playSound('select');
+      renderAll();
+
+      let note = '';
+      if (starterChoice === 'RANDOM') {
+        const theme = getTheme(startingPlayer);
+        const sym = startingPlayer === 'P1' ? 'X' : 'O';
+        note = `🎲 Coin Toss: ${theme.name} (${sym}) Starts!`;
+        document.getElementById('turnStatusText').textContent = note;
+      }
+      broadcastState(note);
+    }
+
+    // --- Encirclement & Territory Detection Engine ---
+    function isPlayable(r, c) {
+      const cell = state.board[r][c];
+      return cell.owner === null && cell.lockedBy === null;
+    }
+
+    function processEncirclement(player) {
+      const R = state.rows;
+      const C = state.cols;
+      const opponent = player === 'P1' ? 'P2' : 'P1';
+
+      const isWall = (r, c) => {
+        const cell = state.board[r][c];
+        return cell.owner === player && cell.capturedBy === null;
+      };
+
+      const exterior = Array.from({ length: R }, () => Array(C).fill(false));
+      const queue = [];
+
+      for (let r = 0; r < R; r++) {
+        for (const bc of [0, C - 1]) {
+          if (!isWall(r, bc) && !exterior[r][bc]) {
+            exterior[r][bc] = true;
+            queue.push([r, bc]);
+          }
+        }
+      }
+      for (let c = 0; c < C; c++) {
+        for (const br of [0, R - 1]) {
+          if (!isWall(br, c) && !exterior[br][c]) {
+            exterior[br][c] = true;
+            queue.push([br, c]);
+          }
+        }
+      }
+
+      const orthoDirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+      let head = 0;
+      while (head < queue.length) {
+        const [r, c] = queue[head++];
+        for (const [dr, dc] of orthoDirs) {
+          const nr = r + dr;
+          const nc = c + dc;
+          if (nr >= 0 && nr < R && nc >= 0 && nc < C && !exterior[nr][nc] && !isWall(nr, nc)) {
+            exterior[nr][nc] = true;
+            queue.push([nr, nc]);
+          }
+        }
+      }
+
+      const visitedEnclosed = Array.from({ length: R }, () => Array(C).fill(false));
+      let totalNewCaptures = 0;
+
+      for (let r = 0; r < R; r++) {
+        for (let c = 0; c < C; c++) {
+          if (!exterior[r][c] && !isWall(r, c) && !visitedEnclosed[r][c]) {
+            const region = [];
+            const regQueue = [[r, c]];
+            visitedEnclosed[r][c] = true;
+            let hasActiveEnemy = false;
+
+            let qIdx = 0;
+            while (qIdx < regQueue.length) {
+              const [cr, cc] = regQueue[qIdx++];
+              region.push([cr, cc]);
+
+              const cell = state.board[cr][cc];
+              if (cell.owner === opponent && cell.capturedBy === null) {
+                hasActiveEnemy = true;
+              }
+
+              for (const [dr, dc] of orthoDirs) {
+                const nr = cr + dr;
+                const nc = cc + dc;
+                if (
+                  nr >= 0 && nr < R && nc >= 0 && nc < C &&
+                  !exterior[nr][nc] && !isWall(nr, nc) && !visitedEnclosed[nr][nc]
+                ) {
+                  visitedEnclosed[nr][nc] = true;
+                  regQueue.push([nr, nc]);
+                }
+              }
+            }
+
+            if (hasActiveEnemy) {
+              for (const [ir, ic] of region) {
+                const cell = state.board[ir][ic];
+                if (cell.owner === opponent && cell.capturedBy === null) {
+                  cell.capturedBy = player;
+                  cell.lockedBy = player;
+                  totalNewCaptures++;
+                } else if (cell.owner === null) {
+                  cell.lockedBy = player;
+                } else if (cell.owner === player && cell.capturedBy === opponent) {
+                  cell.capturedBy = null;
+                  cell.lockedBy = null;
+                }
+              }
+
+              const boundaryLoop = traceRegionBoundary(region, isWall);
+              if (boundaryLoop.length >= 3) {
+                state.loops.push({
+                  player,
+                  boundary: boundaryLoop
+                });
+              }
+            }
+          }
+        }
+      }
+
+      return totalNewCaptures;
+    }
+
+    function traceRegionBoundary(region, isWall) {
+      const R = state.rows;
+      const C = state.cols;
+      const wallSet = new Set();
+      const wallList = [];
+      const orthoDirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+
+      for (const [r, c] of region) {
+        for (const [dr, dc] of orthoDirs) {
+          const nr = r + dr;
+          const nc = c + dc;
+          if (nr >= 0 && nr < R && nc >= 0 && nc < C && isWall(nr, nc)) {
+            const key = `${nr},${nc}`;
+            if (!wallSet.has(key)) {
+              wallSet.add(key);
+              wallList.push({ r: nr, c: nc, key });
+            }
+          }
+        }
+      }
+
+      if (wallList.length < 3) return wallList;
+
+      let sumR = 0, sumC = 0;
+      for (const [r, c] of region) {
+        sumR += r;
+        sumC += c;
+      }
+      const centerR = sumR / region.length;
+      const centerC = sumC / region.length;
+
+      wallList.sort((a, b) => (a.r - b.r) || (a.c - b.c));
+      const start = wallList[0];
+      const ordered = [start];
+      const used = new Set([start.key]);
+
+      const cwDirs = [
+        [0, 1], [1, 1], [1, 0], [1, -1],
+        [0, -1], [-1, -1], [-1, 0], [-1, 1]
+      ];
+
+      let curr = start;
+      let prevDirIdx = 6;
+
+      for (let step = 0; step < wallList.length * 2; step++) {
+        let foundNext = null;
+        let foundDir = 0;
+
+        for (let offset = 6; offset < 14; offset++) {
+          const dirIdx = (prevDirIdx + offset) % 8;
+          const nr = curr.r + cwDirs[dirIdx][0];
+          const nc = curr.c + cwDirs[dirIdx][1];
+          const nKey = `${nr},${nc}`;
+
+          if (nr === start.r && nc === start.c && ordered.length >= 3) {
+            return ordered;
+          }
+
+          if (wallSet.has(nKey) && !used.has(nKey)) {
+            foundNext = { r: nr, c: nc, key: nKey };
+            foundDir = dirIdx;
+            break;
+          }
+        }
+
+        if (!foundNext) break;
+        ordered.push(foundNext);
+        used.add(foundNext.key);
+        curr = foundNext;
+        prevDirIdx = foundDir;
+      }
+
+      if (ordered.length < wallList.length * 0.7) {
+        return wallList.sort(
+          (a, b) => Math.atan2(a.r - centerR, a.c - centerC) - Math.atan2(b.r - centerR, b.c - centerC)
+        );
+      }
+
+      return ordered;
+    }
+
+    // --- Territory & Score Calculation ---
+    function computeTerritoryStats() {
+      const R = state.rows;
+      const C = state.cols;
+      const totalPoints = R * C;
+
+      let p1Active = 0, p1Captured = 0, p1Locked = 0;
+      let p2Active = 0, p2Captured = 0, p2Locked = 0;
+      let openCount = 0;
+
+      for (let r = 0; r < R; r++) {
+        for (let c = 0; c < C; c++) {
+          const cell = state.board[r][c];
+          if (cell.owner === 'P1') {
+            if (cell.capturedBy === 'P2') {
+              p2Captured++;
+            } else {
+              p1Active++;
+            }
+          } else if (cell.owner === 'P2') {
+            if (cell.capturedBy === 'P1') {
+              p1Captured++;
+            } else {
+              p2Active++;
+            }
+          } else {
+            if (cell.lockedBy === 'P1') {
+              p1Locked++;
+            } else if (cell.lockedBy === 'P2') {
+              p2Locked++;
+            } else {
+              openCount++;
+            }
+          }
+        }
+      }
+
+      const p1Total = p1Active + p1Captured + p1Locked;
+      const p2Total = p2Active + p2Captured + p2Locked;
+      const majorityThreshold = Math.floor(totalPoints / 2) + 1;
+
+      return {
+        totalPoints,
+        majorityThreshold,
+        openCount,
+        P1: { active: p1Active, captured: p1Captured, locked: p1Locked, total: p1Total },
+        P2: { active: p2Active, captured: p2Captured, locked: p2Locked, total: p2Total }
+      };
+    }
+
+    // --- Player Move Handler ---
+    function applyMoveInternal(r, c, player, isLocalMove) {
+      if (state.winner || !isPlayable(r, c)) return false;
+
+      state.moveSeq += 1;
+      state.board[r][c].owner = player;
+      state.lastMove = { r, c, player };
+
+      const capturedCount = processEncirclement(player);
+      state.lastCaptureCount = capturedCount;
+      playSound(capturedCount > 0 ? 'capture' : 'place');
+
+      const stats = computeTerritoryStats();
+
+      if (state.majorityWin) {
+        if (stats.P1.total >= stats.majorityThreshold || stats.P2.total >= stats.majorityThreshold) {
+          const winPlayer = stats.P1.total >= stats.majorityThreshold ? 'P1' : 'P2';
+          finishMatch(winPlayer, stats);
+          return true;
+        }
+      }
+
+      if (stats.openCount === 0) {
+        if (stats.P1.total > stats.P2.total) {
+          finishMatch('P1', stats);
+        } else if (stats.P2.total > stats.P1.total) {
+          finishMatch('P2', stats);
+        } else {
+          state.winner = 'DRAW';
+          renderAll();
+          setTimeout(() => showGameOverModal('DRAW', stats), 450);
+        }
+        return true;
+      }
+
+      state.currentTurn = player === 'P1' ? 'P2' : 'P1';
+      renderAll();
+
+      if (capturedCount > 0) {
+        const theme = getTheme(player);
+        const sym = player === 'P1' ? 'X' : 'O';
+        const hint = document.getElementById('helperHint');
+        hint.textContent = `🎯 ${theme.name} (${sym}) encircled and captured ${capturedCount} enemy mark${capturedCount > 1 ? 's' : ''}!`;
+        hint.classList.add('text-emerald-400');
+        setTimeout(() => hint.classList.remove('text-emerald-400'), 2400);
+      }
+
+      return true;
+    }
+
+    function handleIntersectionClick(r, c) {
+      if (state.winner) return;
+
+      if (isOnlineMatch() && state.currentTurn !== net.localSeat) {
+        playSound('invalid');
+        const hint = document.getElementById('helperHint');
+        const oppTheme = getTheme(state.currentTurn);
+        hint.textContent = `⏳ Not your turn — waiting for ${oppTheme.name} (${state.currentTurn === 'P1' ? 'X' : 'O'}) to move.`;
+        hint.classList.add('text-amber-400');
+        setTimeout(() => hint.classList.remove('text-amber-400'), 1400);
+        return;
+      }
+
+      if (!isPlayable(r, c)) {
+        playSound('invalid');
+        const frame = document.getElementById('boardOuterFrame');
+        frame.classList.remove('invalid-shake');
+        void frame.offsetWidth;
+        frame.classList.add('invalid-shake');
+
+        const cell = state.board[r][c];
+        const hint = document.getElementById('helperHint');
+        if (cell.lockedBy) {
+          const lockName = getTheme(cell.lockedBy).name;
+          hint.textContent = `🔒 Locked inside ${lockName}'s encircled territory!`;
+        } else {
+          hint.textContent = `⚠️ That intersection is already occupied!`;
+        }
+        hint.classList.add('text-amber-400');
+        setTimeout(() => hint.classList.remove('text-amber-400'), 1500);
+        return;
+      }
+
+      const movingPlayer = state.currentTurn;
+      const applied = applyMoveInternal(r, c, movingPlayer, true);
+
+      if (applied) broadcastState('', state.lastCaptureCount);
+    }
+
+    function finishMatch(winPlayer, stats) {
+      state.winner = winPlayer;
+      state.scores[winPlayer] += 1;
+      renderAll();
+      playSound('win');
+      setTimeout(() => showGameOverModal(winPlayer, stats), 550);
+    }
+
+    // --- Board & UI Rendering ---
+    function renderBoard() {
+      const svg = document.getElementById('dotsSvgBoard');
+      const R = state.rows;
+      const C = state.cols;
+      const maxDim = Math.max(R, C);
+      const padding = 32;
+      const usable = 500 - padding * 2;
+      const step = usable / (maxDim - 1);
+
+      const gridWidth = (C - 1) * step;
+      const gridHeight = (R - 1) * step;
+      const offsetX = (500 - gridWidth) / 2;
+      const offsetY = (500 - gridHeight) / 2;
+
+      const coordX = (c) => offsetX + c * step;
+      const coordY = (r) => offsetY + r * step;
+
+      const activeTheme = getTheme(state.currentTurn);
+      const interactiveTurn = canLocalPlayerAct();
+
+      let out = '';
+
+      const lineStroke = maxDim >= 19 ? 1.05 : maxDim >= 15 ? 1.3 : 1.6;
+      out += `<g stroke="#1e293b" stroke-width="${lineStroke}">`;
+      for (let r = 0; r < R; r++) {
+        const y = coordY(r);
+        out += `<line x1="${offsetX}" y1="${y}" x2="${offsetX + gridWidth}" y2="${y}" />`;
+      }
+      for (let c = 0; c < C; c++) {
+        const x = coordX(c);
+        out += `<line x1="${x}" y1="${offsetY}" x2="${x}" y2="${offsetY + gridHeight}" />`;
+      }
+      out += `</g>`;
+
+      const midR = Math.floor(R / 2);
+      const midC = Math.floor(C / 2);
+      const starCoords = [];
+      if (R >= 9 && C >= 9) {
+        const rOff = R >= 15 ? 3 : 2;
+        const cOff = C >= 15 ? 3 : 2;
+        starCoords.push(
+          [rOff, cOff],
+          [rOff, C - 1 - cOff],
+          [R - 1 - rOff, cOff],
+          [R - 1 - rOff, C - 1 - cOff]
+        );
+      }
+      // Even grids have no single centre point, so the centre star is only drawn on odd grids
+      if (R % 2 === 1 && C % 2 === 1) starCoords.push([midR, midC]);
+
+      out += `<g fill="#334155">`;
+      for (const [sr, sc] of starCoords) {
+        out += `<circle cx="${coordX(sc)}" cy="${coordY(sr)}" r="${Math.max(2, step * 0.11)}" />`;
+      }
+      out += `</g>`;
+
+      for (const loop of state.loops) {
+        const lTheme = getTheme(loop.player);
+        const pointsStr = loop.boundary.map(pt => `${coordX(pt.c)},${coordY(pt.r)}`).join(' ');
+        out += `
+          <polygon
+            points="${pointsStr}"
+            fill="${lTheme.polyFill}"
+            stroke="${lTheme.swatch}"
+            stroke-width="${maxDim >= 19 ? 2.0 : maxDim >= 15 ? 2.5 : 3.2}"
+            stroke-linejoin="round"
+            stroke-linecap="round"
+          />
+        `;
+      }
+
+      const markRadius = Math.max(5.5, step * 0.28);
+      const xHalf = markRadius * 0.85;
+      const strokeW = Math.max(1.8, step * 0.088);
+
+      for (let r = 0; r < R; r++) {
+        for (let c = 0; c < C; c++) {
+          const cx = coordX(c);
+          const cy = coordY(r);
+          const cell = state.board[r][c];
+          const isLast = state.lastMove && state.lastMove.r === r && state.lastMove.c === c;
+          const animCls = isLast ? 'animate-pop-mark' : '';
+
+          if (cell.owner === null && cell.lockedBy !== null) {
+            const lockTheme = getTheme(cell.lockedBy);
+            out += `
+              <circle cx="${cx}" cy="${cy}" r="${Math.max(2.3, step * 0.1)}"
+                fill="${lockTheme.swatch}" opacity="0.55" />
+            `;
+          }
+
+          if (cell.owner !== null) {
+            const mTheme = getTheme(cell.owner);
+            const isCaptured = cell.capturedBy !== null;
+            const opacityAttr = isCaptured ? 'opacity="0.45"' : 'opacity="1"';
+
+            if (isLast) {
+              out += `
+                <circle cx="${cx}" cy="${cy}" r="${markRadius * 1.45}"
+                  fill="none" stroke="#facc15" stroke-width="1.6" class="last-move-ring" />
+              `;
+            }
+
+            if (state.markerStyle === 'XO') {
+              if (cell.owner === 'P1') {
+                out += `
+                  <g class="${animCls}" ${opacityAttr}>
+                    <line x1="${cx - xHalf}" y1="${cy - xHalf}" x2="${cx + xHalf}" y2="${cy + xHalf}"
+                      stroke="${mTheme.swatch}" stroke-width="${strokeW}" stroke-linecap="round" />
+                    <line x1="${cx + xHalf}" y1="${cy - xHalf}" x2="${cx - xHalf}" y2="${cy + xHalf}"
+                      stroke="${mTheme.swatch}" stroke-width="${strokeW}" stroke-linecap="round" />
+                  </g>
+                `;
+              } else {
+                out += `
+                  <circle cx="${cx}" cy="${cy}" r="${markRadius * 0.86}"
+                    fill="rgba(15, 23, 42, 0.85)"
+                    stroke="${mTheme.swatch}"
+                    stroke-width="${strokeW}"
+                    class="${animCls}" ${opacityAttr} />
+                `;
+              }
+            } else {
+              out += `
+                <g class="${animCls}" ${opacityAttr}>
+                  <circle cx="${cx}" cy="${cy}" r="${markRadius}"
+                    fill="${mTheme.main}" stroke="${mTheme.light}" stroke-width="1.3" />
+                  <circle cx="${cx - markRadius * 0.28}" cy="${cy - markRadius * 0.28}" r="${markRadius * 0.28}"
+                    fill="#ffffff" opacity="0.5" />
+                </g>
+              `;
+            }
+
+            if (isCaptured) {
+              const capTheme = getTheme(cell.capturedBy);
+              out += `
+                <circle cx="${cx}" cy="${cy}" r="${markRadius * 1.15}"
+                  fill="none" stroke="${capTheme.swatch}" stroke-width="1.3" stroke-dasharray="2.5 2" opacity="0.85" />
+              `;
+            }
+          } else if (cell.lockedBy === null && !state.winner) {
+            const hitR = Math.max(6, step * 0.46);
+            out += `
+              <g class="intersection-hit" onclick="handleIntersectionClick(${r}, ${c})">
+                <circle cx="${cx}" cy="${cy}" r="${hitR}" fill="transparent" />
+                ${
+                  interactiveTurn
+                    ? `<g class="hover-ghost opacity-0 transition-opacity duration-150 pointer-events-none">
+                        ${
+                          state.markerStyle === 'XO'
+                            ? state.currentTurn === 'P1'
+                              ? `<line x1="${cx - xHalf}" y1="${cy - xHalf}" x2="${cx + xHalf}" y2="${cy + xHalf}" stroke="${activeTheme.swatch}" stroke-width="${strokeW}" stroke-linecap="round" />
+                                 <line x1="${cx + xHalf}" y1="${cy - xHalf}" x2="${cx - xHalf}" y2="${cy + xHalf}" stroke="${activeTheme.swatch}" stroke-width="${strokeW}" stroke-linecap="round" />`
+                              : `<circle cx="${cx}" cy="${cy}" r="${markRadius * 0.86}" fill="none" stroke="${activeTheme.swatch}" stroke-width="${strokeW}" />`
+                            : `<circle cx="${cx}" cy="${cy}" r="${markRadius * 0.9}" fill="${activeTheme.swatch}" />`
+                        }
+                      </g>`
+                    : ''
+                }
+              </g>
+            `;
+          }
+        }
+      }
+
+      svg.innerHTML = out;
+    }
+
+    function renderPanelsAndStatus() {
+      const t1 = getTheme('P1');
+      const t2 = getTheme('P2');
+      const stats = computeTerritoryStats();
+
+      document.getElementById('headerGridBadge').textContent = `${state.rows}×${state.cols}`;
+      document.getElementById('winTargetBadge').textContent = state.majorityWin
+        ? `${stats.majorityThreshold} / ${stats.totalPoints} (>50%)`
+        : `Full Board (${stats.totalPoints} pts)`;
+      document.getElementById('footerModeInfo').textContent = state.majorityWin
+        ? `Classroom Majority Rule: First to ${stats.majorityThreshold} points (>50%) wins`
+        : `Full Board Rule: Most controlled territory when board fills wins`;
+
+      const xoBtn = document.getElementById('styleXOBtn');
+      const dotsBtn = document.getElementById('styleDotsBtn');
+      if (state.markerStyle === 'XO') {
+        xoBtn.className = 'px-2.5 py-1.5 rounded-lg font-bold bg-indigo-600 text-white shadow transition';
+        dotsBtn.className = 'px-2.5 py-1.5 rounded-lg font-bold text-slate-400 hover:text-white transition';
+      } else {
+        dotsBtn.className = 'px-2.5 py-1.5 rounded-lg font-bold bg-indigo-600 text-white shadow transition';
+        xoBtn.className = 'px-2.5 py-1.5 rounded-lg font-bold text-slate-400 hover:text-white transition';
+      }
+
+      document.getElementById('headerColorDots').innerHTML = `
+        <span class="w-3 h-3 rounded-full ring-1 ring-slate-900" style="background:${t1.swatch}"></span>
+        <span class="w-3 h-3 rounded-full ring-1 ring-slate-900" style="background:${t2.swatch}"></span>
+      `;
+
+      document.getElementById('p1ScoreDot').style.backgroundColor = t1.swatch;
+      document.getElementById('p1ScoreDot').style.boxShadow = `0 0 8px ${t1.swatch}`;
+      document.getElementById('p1ScoreLabel').textContent = `${t1.name} (X)`;
+      document.getElementById('p1ScoreLabel').style.color = t1.text;
+      document.getElementById('p1WinsCount').textContent = state.scores.P1;
+
+      document.getElementById('p2ScoreDot').style.backgroundColor = t2.swatch;
+      document.getElementById('p2ScoreDot').style.boxShadow = `0 0 8px ${t2.swatch}`;
+      document.getElementById('p2ScoreLabel').textContent = `${t2.name} (O)`;
+      document.getElementById('p2ScoreLabel').style.color = t2.text;
+      document.getElementById('p2WinsCount').textContent = state.scores.P2;
+
+      const s1Btn = document.getElementById('setupStartP1Btn');
+      const s2Btn = document.getElementById('setupStartP2Btn');
+      s1Btn.style.backgroundColor = t1.bgTint;
+      s1Btn.style.borderColor = t1.border;
+      s1Btn.style.color = t1.text;
+      document.getElementById('setupStartP1Dot').style.backgroundColor = t1.swatch;
+      document.getElementById('setupStartP1Text').textContent = `${t1.name} (X) Starts`;
+
+      s2Btn.style.backgroundColor = t2.bgTint;
+      s2Btn.style.borderColor = t2.border;
+      s2Btn.style.color = t2.text;
+      document.getElementById('setupStartP2Dot').style.backgroundColor = t2.swatch;
+      document.getElementById('setupStartP2Text').textContent = `${t2.name} (O) Starts`;
+
+      renderSinglePlayerPanel('P1', t1, stats);
+      renderSinglePlayerPanel('P2', t2, stats);
+
+      const dot = document.getElementById('turnIndicatorDot');
+      const text = document.getElementById('turnStatusText');
+      const banner = document.getElementById('turnBanner');
+
+      if (state.winner === 'DRAW') {
+        dot.className = 'w-3.5 h-3.5 rounded-full bg-amber-400 shrink-0';
+        dot.style.backgroundColor = '';
+        dot.style.boxShadow = '';
+        banner.style.backgroundColor = 'rgba(245, 158, 11, 0.15)';
+        banner.style.borderColor = 'rgba(251, 191, 36, 0.5)';
+        text.textContent = "Match Drawn — Equal territory controlled!";
+        return;
+      }
+
+      if (state.winner) {
+        const winTheme = getTheme(state.winner);
+        const sym = state.winner === 'P1' ? 'X' : 'O';
+        dot.className = 'w-3.5 h-3.5 rounded-full shrink-0';
+        dot.style.backgroundColor = winTheme.swatch;
+        dot.style.boxShadow = `0 0 10px ${winTheme.swatch}`;
+        banner.style.backgroundColor = winTheme.bgTint;
+        banner.style.borderColor = winTheme.border;
+        text.textContent = `🏆 ${winTheme.name} (${sym}) Wins Territory Control!`;
+        return;
+      }
+
+      const activeTheme = getTheme(state.currentTurn);
+      const activeSym = state.currentTurn === 'P1' ? 'X' : 'O';
+      dot.className = 'w-3.5 h-3.5 rounded-full animate-pulse shrink-0';
+      dot.style.backgroundColor = activeTheme.swatch;
+      dot.style.boxShadow = `0 0 10px ${activeTheme.swatch}`;
+      banner.style.backgroundColor = activeTheme.bgTint;
+      banner.style.borderColor = activeTheme.border;
+
+      if (isOnlineMatch() && state.currentTurn !== net.localSeat) {
+        text.textContent = `⏳ Waiting for ${activeTheme.name} (${activeSym}) — opponent's turn…`;
+      } else if (isOnlineMatch()) {
+        text.textContent = `Your Turn — ${activeTheme.name} (${activeSym})`;
+      } else {
+        text.textContent = `${activeTheme.name} (${activeSym})'s Turn — Place on an intersection`;
+      }
+    }
+
+    function renderSinglePlayerPanel(player, theme, stats) {
+      const isP1 = player === 'P1';
+      const prefix = isP1 ? 'p1' : 'p2';
+      const sym = isP1 ? 'X' : 'O';
+      const pStats = stats[player];
+      const isTurn = state.currentTurn === player && !state.winner;
+
+      const panel = document.getElementById(`${prefix}Panel`);
+      const activeTag = document.getElementById(`${prefix}ActiveTag`);
+      const dot = document.getElementById(`${prefix}PanelDot`);
+      const title = document.getElementById(`${prefix}PanelTitle`);
+
+      dot.style.backgroundColor = theme.swatch;
+      dot.style.boxShadow = `0 0 10px ${theme.swatch}`;
+      const seatTag = isOnlineMatch() && net.localSeat === player ? ' (You)' : '';
+      title.textContent = `${theme.name} • ${sym}${seatTag}`;
+      title.style.color = theme.title;
+
+      activeTag.style.backgroundColor = theme.bgTint;
+      activeTag.style.color = theme.text;
+      activeTag.style.borderColor = theme.border;
+      activeTag.textContent = isOnlineMatch() && net.localSeat === player ? 'Your Turn' : 'Active Turn';
+
+      if (isTurn) {
+        panel.style.borderColor = theme.border;
+        panel.classList.add('bg-slate-900');
+        panel.classList.remove('opacity-75');
+        activeTag.classList.remove('hidden');
+      } else {
+        panel.style.borderColor = 'rgba(30, 41, 59, 0.9)';
+        panel.classList.remove('bg-slate-900');
+        panel.classList.add('opacity-75');
+        activeTag.classList.add('hidden');
+      }
+
+      const pct = ((pStats.total / stats.totalPoints) * 100).toFixed(1);
+      const barWidth = Math.min(100, (pStats.total / (state.majorityWin ? stats.majorityThreshold : stats.totalPoints)) * 100);
+
+      document.getElementById(`${prefix}ControlPct`).textContent = `${pct}%`;
+      const bar = document.getElementById(`${prefix}ControlBar`);
+      bar.style.width = `${Math.max(2, barWidth)}%`;
+      bar.style.backgroundColor = theme.swatch;
+
+      document.getElementById(`${prefix}ControlCount`).textContent = `${pStats.total} / ${stats.totalPoints} pts`;
+      document.getElementById(`${prefix}TargetHint`).textContent = state.majorityWin
+        ? `Goal: ${stats.majorityThreshold}`
+        : `${stats.openCount} open`;
+
+      document.getElementById(`${prefix}ActiveStat`).textContent = pStats.active;
+      document.getElementById(`${prefix}CapturedStat`).textContent = pStats.captured;
+      document.getElementById(`${prefix}LockedStat`).textContent = pStats.locked;
+    }
+
+    function renderColorSwatches() {
+      const targets = [
+        { player: 'P1', elIds: ['setupP1Swatches', 'liveP1Swatches'] },
+        { player: 'P2', elIds: ['setupP2Swatches', 'liveP2Swatches'] }
+      ];
+
+      targets.forEach(({ player, elIds }) => {
+        const currentColor = state.playerColors[player];
+        const otherColor = state.playerColors[player === 'P1' ? 'P2' : 'P1'];
+
+        const swatchesHTML = Object.values(COLOR_THEMES).map(theme => {
+          const isSelected = currentColor === theme.id;
+          const isOtherPlayer = otherColor === theme.id;
+          return `
+            <button
+              type="button"
+              onclick="setPlayerColor('${player}', '${theme.id}')"
+              title="${theme.name}${isOtherPlayer ? ' (Swap with opponent)' : ''}"
+              class="relative w-8 h-8 rounded-full transition-transform active:scale-90 flex items-center justify-center ${
+                isSelected ? 'ring-2 ring-white scale-110 shadow-lg' : 'opacity-80 hover:opacity-100 hover:scale-105'
+              }"
+              style="background: radial-gradient(circle at 32% 28%, ${theme.light}, ${theme.main} 60%, ${theme.dark});"
+            >
+              ${isSelected ? `<span class="w-2.5 h-2.5 rounded-full bg-white shadow"></span>` : ''}
+              ${isOtherPlayer ? `<span class="text-[9px] font-black text-white/90 drop-shadow">⇄</span>` : ''}
+            </button>
+          `;
+        }).join('');
+
+        elIds.forEach(id => {
+          const container = document.getElementById(id);
+          if (container) container.innerHTML = swatchesHTML;
+        });
+      });
+
+      const t1 = getTheme('P1');
+      const t2 = getTheme('P2');
+      const m1 = document.getElementById('colorModalP1Name');
+      const m2 = document.getElementById('colorModalP2Name');
+      if (m1) { m1.textContent = t1.name; m1.style.color = t1.title; }
+      if (m2) { m2.textContent = t2.name; m2.style.color = t2.title; }
+    }
+
+    function renderAll() {
+      renderBoard();
+      renderPanelsAndStatus();
+    }
+
+    // --- Modal Controls ---
+    function showGameOverModal(winner, stats) {
+      const modal = document.getElementById('gameOverModal');
+      const title = document.getElementById('gameOverTitle');
+      const subtitle = document.getElementById('gameOverSubtitle');
+      const badge = document.getElementById('winnerBadgeIcon');
+
+      const t1 = getTheme('P1');
+      const t2 = getTheme('P2');
+      const btn1 = document.getElementById('modalStartP1Btn');
+      const btn2 = document.getElementById('modalStartP2Btn');
+      btn1.textContent = `${t1.name} (X) Starts`;
+      btn1.style.backgroundColor = t1.btnBg;
+      btn2.textContent = `${t2.name} (O) Starts`;
+      btn2.style.backgroundColor = t2.btnBg;
+
+      if (winner === 'DRAW') {
+        badge.textContent = '🤝';
+        title.textContent = "It's a Draw!";
+        title.style.color = '#fbbf24';
+        subtitle.textContent = `Both sides tied at ${stats.P1.total} intersections each.`;
+      } else {
+        const winTheme = getTheme(winner);
+        const sym = winner === 'P1' ? 'X' : 'O';
+        const winStats = stats[winner];
+        const pct = ((winStats.total / stats.totalPoints) * 100).toFixed(1);
+        badge.textContent = '🏆';
+        title.textContent = `${winTheme.name} (${sym}) Wins!`;
+        title.style.color = winTheme.title;
+        subtitle.textContent = `Controlled ${winStats.total}/${stats.totalPoints} intersections (${pct}%) with ${winStats.captured} enemy capture${winStats.captured === 1 ? '' : 's'}!`;
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeGameOverModal() {
+      const modal = document.getElementById('gameOverModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function openSetupModal() {
+      state.pendingSetup = {
+        rows: state.rows,
+        cols: state.cols,
+        isCustomGrid: state.isCustomGrid,
+        crossOpening: state.crossOpening,
+        majorityWin: state.majorityWin
+      };
+      renderSetupOptionsUI();
+      renderColorSwatches();
+      const modal = document.getElementById('setupModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeSetupModal() {
+      const modal = document.getElementById('setupModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function openColorModal() {
+      renderColorSwatches();
+      const modal = document.getElementById('colorModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeColorModal() {
+      const modal = document.getElementById('colorModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function toggleRulesModal(show) {
+      const modal = document.getElementById('rulesModal');
+      if (show) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      } else {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    // --- Boot Game on Load ---
+    window.onload = function () {
+      renderColorSwatches();
+      renderSetupOptionsUI();
+      renderOnlineUI();
+      startNewGame('RANDOM');
+
+      // Invite link: ?room=CODE joins automatically
+      const roomFromLink = new URLSearchParams(location.search).get('room');
+      if (roomFromLink) {
+        $('joinCodeInput').value = roomFromLink.toUpperCase();
+        showModal('onlineModal');
+        joinRoom(roomFromLink);
+      }
+    };
+  </script>
+</body>
+</html>
