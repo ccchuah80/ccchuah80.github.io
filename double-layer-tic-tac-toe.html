@@ -1,0 +1,1328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Double Layer Tic-Tac-Toe</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- PeerJS: direct browser-to-browser connection for online rooms -->
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: radial-gradient(circle at 50% 0%, #1e293b 0%, #090d16 100%);
+      color: #f8fafc;
+      min-height: 100vh;
+      overflow-x: hidden;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .font-game { font-family: 'Fredoka', sans-serif; }
+
+    /* Fixed square board so cells never stretch */
+    .strict-board-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-rows: repeat(3, minmax(0, 1fr));
+      /* Phones/tablets: as big as the screen allows while trays still fit */
+      --board: clamp(200px, min(92vw, calc(100dvh - 425px)), 440px);
+      width: var(--board);
+      height: var(--board);
+    }
+    @media (min-width: 1024px) {
+      .strict-board-grid { width: 390px; height: 390px; }
+    }
+    .board-cell { width: 100%; height: 100%; aspect-ratio: 1; overflow: hidden; }
+
+    /* 3D cups (colors come from --cup-* variables set per player) */
+    .cup-piece, .mini-layer-cup {
+      aspect-ratio: 1;
+      flex-shrink: 0;
+      border-radius: 9999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .cup-piece {
+      position: relative;
+      background: radial-gradient(circle at 32% 28%, var(--cup-light) 0%, var(--cup-main) 45%, var(--cup-dark) 88%, var(--cup-deep) 100%);
+      box-shadow:
+        0 8px 16px -4px var(--cup-glow),
+        0 4px 6px -2px rgba(0, 0, 0, 0.5),
+        inset 0 3px 6px rgba(255, 255, 255, 0.45),
+        inset 0 -4px 8px rgba(0, 0, 0, 0.45);
+      border: 2px solid var(--cup-border);
+      transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.22s ease, opacity 0.2s ease;
+    }
+    .mini-layer-cup {
+      background: radial-gradient(circle at 32% 28%, var(--cup-light) 0%, var(--cup-main) 50%, var(--cup-dark) 92%);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.85), inset 0 1.5px 3px rgba(255, 255, 255, 0.5);
+      border: 1.5px solid var(--cup-border);
+    }
+    .cup-inner-rim {
+      width: 68%;
+      height: 68%;
+      border-radius: 9999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 65% 65%, var(--cup-rim-light) 0%, var(--cup-rim-dark) 100%);
+      border: 1.5px solid var(--cup-border);
+      box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.45), 0 1px 2px rgba(255, 255, 255, 0.25);
+    }
+
+    /* Animations */
+    @keyframes cupDrop {
+      0%   { transform: scale(1.32) translateY(-12px); opacity: 0.4; }
+      65%  { transform: scale(0.94) translateY(2px);   opacity: 1; }
+      100% { transform: scale(1) translateY(0);        opacity: 1; }
+    }
+    @keyframes cupGobble {
+      0%   { transform: scale(1.38) translateY(-16px); }
+      50%  { transform: scale(0.9) translateY(3px); }
+      75%  { transform: scale(1.05) translateY(-2px); }
+      100% { transform: scale(1) translateY(0); }
+    }
+    @keyframes pulseRing {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.55); }
+      50%      { box-shadow: 0 0 0 6px rgba(250, 204, 21, 0); }
+    }
+    @keyframes winPulse {
+      0%, 100% { transform: scale(1); }
+      50%      { transform: scale(1.07); }
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+
+    .animate-drop   { animation: cupDrop 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .animate-gobble { animation: cupGobble 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .invalid-cell-shake { animation: shake 0.32s ease-in-out; }
+
+    .selected-cup {
+      transform: translateY(-4px) scale(1.08);
+      box-shadow: 0 0 0 3px #facc15, 0 12px 20px -4px rgba(250, 204, 21, 0.45) !important;
+    }
+    .selected-board-cup {
+      transform: translateY(-3px) scale(1.06);
+      box-shadow: 0 0 0 3.5px #38bdf8, 0 0 22px rgba(56, 189, 248, 0.75) !important;
+    }
+    .valid-cell-target {
+      cursor: pointer;
+      border-color: rgba(250, 204, 21, 0.75) !important;
+      background: rgba(250, 204, 21, 0.08) !important;
+      animation: pulseRing 1.8s infinite;
+    }
+    .valid-cell-target:hover { background: rgba(250, 204, 21, 0.16) !important; }
+    .movable-board-cell { cursor: pointer; }
+    .movable-board-cell:hover .top-cup { transform: scale(1.05); }
+
+    .winning-cell {
+      background: linear-gradient(145deg, rgba(250, 204, 21, 0.24), rgba(245, 158, 11, 0.12)) !important;
+      border-color: #facc15 !important;
+      box-shadow: 0 0 24px rgba(250, 204, 21, 0.35);
+    }
+    .winning-cell .top-cup { animation: winPulse 1.2s infinite ease-in-out; }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-between min-h-[100dvh] p-2 sm:p-4 lg:p-6">
+
+  <!-- ============ HEADER ============ -->
+  <header class="w-full max-w-5xl flex flex-wrap items-center justify-between gap-2 lg:gap-3 pb-2 lg:pb-4 border-b border-slate-800/80">
+    <div class="flex items-center gap-2 lg:gap-3 min-w-0">
+      <div class="w-8 h-8 lg:w-10 lg:h-10 rounded-xl bg-gradient-to-br from-rose-500 via-amber-400 to-blue-600 p-0.5 shadow-lg shrink-0">
+        <div class="w-full h-full bg-slate-900 rounded-[10px] flex items-center justify-center">
+          <span class="font-game text-xs lg:text-lg bg-gradient-to-r from-rose-400 to-blue-400 bg-clip-text text-transparent font-bold">1·2·3</span>
+        </div>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="text-base sm:text-xl lg:text-2xl font-extrabold tracking-tight text-white leading-tight">Double Layer Tic-Tac-Toe</h1>
+          <span id="headerModeBadge"></span>
+        </div>
+        <p id="headerModeSubtitle" class="text-xs text-slate-400 hidden lg:block"></p>
+      </div>
+    </div>
+
+    <div class="flex flex-nowrap lg:flex-wrap items-center gap-1 sm:gap-1.5 lg:gap-2">
+      <div class="flex items-center bg-slate-900/90 border border-slate-700/80 p-1 rounded-xl text-xs">
+        <button id="headerClassicBtn" onclick="switchGameMode('CLASSIC')">Classic</button>
+        <button id="headerAliveBtn" onclick="switchGameMode('ALIVE')">⚡ Alive</button>
+      </div>
+
+      <button id="onlineBtn" onclick="showModal('onlineModal')" title="Play online with a friend"
+        class="px-2.5 py-2 lg:px-3 lg:py-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700/80 text-xs sm:text-sm font-semibold text-slate-200 transition active:scale-95">
+        🌐<span class="hidden sm:inline"> Online</span>
+      </button>
+
+      <button onclick="toggleSound()" title="Toggle Sound Effects"
+        class="p-2 lg:p-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700/80 text-slate-200 transition active:scale-95">
+        <svg id="soundOnIcon" class="w-4 h-4 lg:w-5 lg:h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+        </svg>
+        <svg id="soundOffIcon" class="w-4 h-4 lg:w-5 lg:h-5 hidden text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zM17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+        </svg>
+      </button>
+
+      <button onclick="openColorModal()"
+        class="px-2.5 py-2 lg:px-3 lg:py-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700/80 text-xs sm:text-sm font-semibold text-slate-200 transition active:scale-95 flex items-center gap-1.5">
+        <span id="headerColorDots" class="flex items-center -space-x-1"></span>
+        <span class="hidden sm:inline">Colors</span>
+      </button>
+
+      <button onclick="showModal('rulesModal')"
+        class="px-2.5 py-2 lg:px-3 lg:py-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700/80 text-xs sm:text-sm font-semibold text-slate-200 transition active:scale-95 flex items-center gap-1.5">
+        <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        <span class="hidden sm:inline">Rules</span>
+      </button>
+
+      <button onclick="openSetupModal()"
+        class="px-2.5 py-2 lg:px-3.5 lg:py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs sm:text-sm font-bold text-white shadow-lg shadow-indigo-600/25 transition active:scale-95 flex items-center gap-1.5">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+        </svg>
+        <span class="hidden sm:inline">New Game</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ============ SCORE + TURN BANNER ============ -->
+  <section class="w-full max-w-5xl my-2 lg:my-4 flex flex-row items-stretch justify-between gap-2 lg:gap-3">
+    <div class="flex items-center gap-2 bg-slate-900/90 border border-slate-800 px-2.5 lg:px-3.5 py-1.5 lg:py-2 rounded-2xl shadow-inner shrink-0">
+      <div class="flex items-center gap-1.5 lg:gap-2 pr-2 lg:pr-3 border-r border-slate-800">
+        <span id="p1ScoreDot" class="w-3 h-3 rounded-full"></span>
+        <span id="p1ScoreLabel" class="hidden sm:inline text-xs font-bold uppercase tracking-wider"></span>
+        <span id="p1WinsCount" class="font-game text-base font-bold text-white ml-1">0</span>
+      </div>
+      <div class="flex items-center gap-1.5 lg:gap-2 pl-0.5 lg:pl-1">
+        <span id="p2ScoreDot" class="w-3 h-3 rounded-full"></span>
+        <span id="p2ScoreLabel" class="hidden sm:inline text-xs font-bold uppercase tracking-wider"></span>
+        <span id="p2WinsCount" class="font-game text-base font-bold text-white ml-1">0</span>
+      </div>
+    </div>
+
+    <div id="turnBanner" class="flex-1 min-w-0 flex items-center justify-center gap-2 lg:gap-3 px-3 lg:px-5 py-1.5 lg:py-2.5 rounded-2xl border transition-all duration-300 bg-slate-900/90 border-slate-700/80 shadow-lg">
+      <span id="turnIndicatorDot" class="w-3.5 h-3.5 rounded-full animate-pulse shrink-0"></span>
+      <span id="turnStatusText" class="text-xs sm:text-sm lg:text-base font-bold leading-tight tracking-wide text-white text-center"></span>
+    </div>
+
+    <div class="hidden lg:flex items-center gap-1.5 bg-slate-900/90 border border-slate-800 p-1.5 rounded-2xl text-xs shrink-0">
+      <span class="text-slate-400 px-2 font-medium">Start:</span>
+      <button id="quickStartP1" onclick="startNewGame('P1')" class="px-2.5 py-1 rounded-xl font-semibold transition"></button>
+      <button id="quickStartP2" onclick="startNewGame('P2')" class="px-2.5 py-1 rounded-xl font-semibold transition"></button>
+      <button onclick="startNewGame('RANDOM')" class="px-2.5 py-1 rounded-xl hover:bg-amber-500/20 text-amber-300 font-semibold transition">Random</button>
+    </div>
+  </section>
+
+  <!-- ============ PLAY AREA: P1 tray | board | P2 tray ============ -->
+  <main class="w-full max-w-5xl flex-1 grid grid-cols-1 lg:grid-cols-[260px_auto_260px] content-center items-center justify-items-center justify-center gap-2 sm:gap-3 lg:gap-8">
+    <div id="P1TrayPanel" class="w-full max-w-md lg:w-64 rounded-2xl lg:rounded-3xl p-2 lg:p-5 border transition-all duration-300 bg-slate-900/75 border-slate-800/90 shadow-xl order-1">
+      <div class="flex items-center justify-between mb-1.5 lg:mb-3 px-1 lg:px-0">
+        <div class="flex items-center gap-2">
+          <div id="P1TrayDot" class="w-2.5 h-2.5 lg:w-3.5 lg:h-3.5 rounded-full"></div>
+          <h2 id="P1TrayTitle" class="font-extrabold text-xs lg:text-base tracking-wide uppercase"></h2>
+        </div>
+        <span id="P1ActiveTag" class="text-[10px] lg:text-[11px] font-bold uppercase px-2 lg:px-2.5 py-0.5 rounded-full border">Your Turn</span>
+      </div>
+      <div id="P1CupsContainer" class="grid grid-cols-3 lg:grid-cols-1 gap-1.5 lg:gap-3"></div>
+    </div>
+
+    <div class="flex flex-col items-center justify-center shrink-0 order-2">
+      <div class="p-2 lg:p-4 rounded-3xl lg:rounded-[2rem] bg-gradient-to-b from-slate-800 to-slate-900 border border-slate-700/80 shadow-[0_24px_60px_rgba(0,0,0,0.65)] shrink-0">
+        <div id="boardGrid" class="strict-board-grid gap-1.5 sm:gap-2.5 lg:gap-3.5"></div>
+      </div>
+      <!-- Fixed height so long hints never shift the board -->
+      <div class="h-8 lg:h-11 mt-1 lg:mt-3 px-2 flex items-center justify-center max-w-[380px]">
+        <p id="helperHint" class="text-[11px] sm:text-xs lg:text-sm text-slate-400 text-center font-medium leading-snug"></p>
+      </div>
+    </div>
+
+    <div id="P2TrayPanel" class="w-full max-w-md lg:w-64 rounded-2xl lg:rounded-3xl p-2 lg:p-5 border transition-all duration-300 bg-slate-900/75 border-slate-800/90 shadow-xl order-3">
+      <div class="flex items-center justify-between mb-1.5 lg:mb-3 px-1 lg:px-0">
+        <div class="flex items-center gap-2">
+          <div id="P2TrayDot" class="w-2.5 h-2.5 lg:w-3.5 lg:h-3.5 rounded-full"></div>
+          <h2 id="P2TrayTitle" class="font-extrabold text-xs lg:text-base tracking-wide uppercase"></h2>
+        </div>
+        <span id="P2ActiveTag" class="text-[10px] lg:text-[11px] font-bold uppercase px-2 lg:px-2.5 py-0.5 rounded-full border hidden">Your Turn</span>
+      </div>
+      <div id="P2CupsContainer" class="grid grid-cols-3 lg:grid-cols-1 gap-1.5 lg:gap-3"></div>
+    </div>
+  </main>
+
+  <footer class="hidden lg:flex w-full max-w-5xl pt-4 mt-4 border-t border-slate-800/60 flex-wrap items-center justify-between text-xs text-slate-500 gap-2">
+    <span>Corner Badges: <strong class="text-slate-300">Top-Left</strong> = Bottom Layer • <strong class="text-slate-300">Top-Right</strong> = 2nd Layer</span>
+    <span id="footerRuleSummary"></span>
+  </footer>
+
+  <!-- ============ MODAL: GAME OVER ============ -->
+  <div id="gameOverModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md rounded-3xl bg-slate-900 border border-slate-700/90 p-6 sm:p-8 text-center shadow-2xl">
+      <div id="winnerBadgeIcon" class="w-16 h-16 mx-auto mb-4 rounded-2xl flex items-center justify-center text-3xl shadow-lg bg-amber-500/20 border border-amber-400/40">🏆</div>
+      <h2 id="gameOverTitle" class="font-game text-2xl sm:text-3xl font-bold text-white mb-2"></h2>
+      <p id="gameOverSubtitle" class="text-sm text-slate-300 mb-6"></p>
+      <div class="space-y-2.5">
+        <p class="text-xs uppercase tracking-wider font-bold text-slate-400">Play Again — Choose Who Starts</p>
+        <div class="grid grid-cols-3 gap-2">
+          <button id="modalStartP1Btn" onclick="startNewGame('P1')" class="py-3 px-2 rounded-xl text-white font-bold text-xs sm:text-sm shadow-lg transition active:scale-95"></button>
+          <button onclick="startNewGame('RANDOM')" class="py-3 px-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg shadow-amber-500/25 transition active:scale-95">🎲 Random</button>
+          <button id="modalStartP2Btn" onclick="startNewGame('P2')" class="py-3 px-2 rounded-xl text-white font-bold text-xs sm:text-sm shadow-lg transition active:scale-95"></button>
+        </div>
+        <button onclick="hideModal('gameOverModal')" class="w-full mt-2 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition">Inspect Final Board</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ MODAL: NEW GAME SETUP ============ -->
+  <div id="setupModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div class="w-full max-w-lg rounded-3xl bg-slate-900 border border-slate-700/90 p-5 sm:p-7 text-center shadow-2xl max-h-[90dvh] overflow-y-auto">
+      <h2 class="font-game text-2xl font-bold text-white mb-1">Start New Match</h2>
+      <p class="text-xs sm:text-sm text-slate-400 mb-4">Choose game mode, cup colors, and starting player</p>
+
+      <div class="grid grid-cols-2 gap-2.5 mb-4 text-left">
+        <button type="button" id="setupModeClassicBtn" onclick="selectSetupMode('CLASSIC')">
+          <div class="flex items-center justify-between">
+            <span class="text-xs sm:text-sm font-extrabold text-white">Classic Mode</span>
+            <span id="setupClassicCheck" class="text-xs font-bold text-indigo-400 hidden">✓</span>
+          </div>
+          <span class="text-[11px] text-slate-400 leading-tight">Place from tray only. Top layer wins.</span>
+        </button>
+        <button type="button" id="setupModeAliveBtn" onclick="selectSetupMode('ALIVE')">
+          <div class="flex items-center justify-between">
+            <span class="text-xs sm:text-sm font-extrabold text-emerald-300">⚡ Alive Mode</span>
+            <span id="setupAliveCheck" class="text-xs font-bold text-emerald-400">✓</span>
+          </div>
+          <span class="text-[11px] text-slate-400 leading-tight">Top cups can move; uncovered cups come back alive!</span>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5 text-left">
+        <div class="p-3.5 rounded-2xl bg-slate-800/70 border border-slate-700/70">
+          <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Player 1 Color</div>
+          <div data-swatches="P1" class="flex flex-wrap gap-2"></div>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-slate-800/70 border border-slate-700/70">
+          <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Player 2 Color</div>
+          <div data-swatches="P2" class="flex flex-wrap gap-2"></div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 gap-3 mb-4">
+        <button onclick="startNewGame('RANDOM')" class="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-extrabold text-sm sm:text-base shadow-lg hover:opacity-95 transition active:scale-95">🎲 Random First Turn</button>
+        <div class="grid grid-cols-2 gap-3">
+          <button id="setupStartP1Btn" onclick="startNewGame('P1')" class="py-3.5 px-4 rounded-2xl border font-bold text-sm transition active:scale-95 flex items-center justify-center gap-2"></button>
+          <button id="setupStartP2Btn" onclick="startNewGame('P2')" class="py-3.5 px-4 rounded-2xl border font-bold text-sm transition active:scale-95 flex items-center justify-center gap-2"></button>
+        </div>
+      </div>
+
+      <button onclick="hideModal('setupModal')" class="text-xs text-slate-400 hover:text-slate-200 font-semibold py-1.5 px-4">Cancel</button>
+    </div>
+  </div>
+
+  <!-- ============ MODAL: CUP COLORS ============ -->
+  <div id="colorModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md rounded-3xl bg-slate-900 border border-slate-700/90 p-6 sm:p-7 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h2 class="font-game text-xl sm:text-2xl font-bold text-white">Cup Colors</h2>
+          <p class="text-xs text-slate-400">Changes apply immediately to all cups</p>
+        </div>
+        <button onclick="hideModal('colorModal')" class="p-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+      <div class="space-y-4">
+        <div class="p-4 rounded-2xl bg-slate-800/70 border border-slate-700/70">
+          <div class="flex items-center justify-between mb-2.5">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-300">Player 1 Cup Color</span>
+            <span id="colorModalP1Name" class="text-xs font-extrabold"></span>
+          </div>
+          <div data-swatches="P1" class="flex flex-wrap gap-2.5"></div>
+        </div>
+        <div class="p-4 rounded-2xl bg-slate-800/70 border border-slate-700/70">
+          <div class="flex items-center justify-between mb-2.5">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-300">Player 2 Cup Color</span>
+            <span id="colorModalP2Name" class="text-xs font-extrabold"></span>
+          </div>
+          <div data-swatches="P2" class="flex flex-wrap gap-2.5"></div>
+        </div>
+      </div>
+      <button onclick="hideModal('colorModal')" class="w-full mt-5 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm transition">Done</button>
+    </div>
+  </div>
+
+  <!-- ============ MODAL: ONLINE ROOM ============ -->
+  <div id="onlineModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md rounded-3xl bg-slate-900 border border-slate-700/90 p-6 sm:p-7 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h2 class="font-game text-xl sm:text-2xl font-bold text-white">🌐 Play Online</h2>
+          <p class="text-xs text-slate-400">Room creator plays Player 1, friend plays Player 2</p>
+        </div>
+        <button onclick="hideModal('onlineModal')" class="p-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+
+      <!-- Shown when not in a room -->
+      <div id="onlineLobby" class="space-y-3">
+        <button onclick="createRoom()" class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm transition active:scale-95">
+          ➕ Create Room
+        </button>
+        <div class="flex items-center gap-3 text-[11px] uppercase tracking-wider text-slate-500">
+          <span class="flex-1 h-px bg-slate-800"></span>or join a friend<span class="flex-1 h-px bg-slate-800"></span>
+        </div>
+        <div class="flex gap-2">
+          <input id="joinCodeInput" maxlength="5" placeholder="ROOM CODE" autocomplete="off"
+            onkeydown="if(event.key==='Enter') joinRoom()"
+            class="flex-1 min-w-0 px-4 py-3 rounded-2xl bg-slate-800 border border-slate-700 text-white font-game text-lg tracking-[0.3em] uppercase text-center outline-none focus:border-emerald-400">
+          <button onclick="joinRoom()" class="px-5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm transition active:scale-95">Join</button>
+        </div>
+      </div>
+
+      <!-- Shown when in a room -->
+      <div id="onlineRoom" class="hidden space-y-3 text-center">
+        <div class="text-xs uppercase tracking-wider font-bold text-slate-400">Room Code</div>
+        <div id="roomCodeText" class="font-game text-4xl font-bold tracking-[0.3em] text-amber-300"></div>
+        <div id="inviteBox" class="flex gap-2">
+          <input id="inviteLinkInput" readonly onclick="this.select()"
+            class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 text-xs outline-none">
+          <button id="copyLinkBtn" onclick="copyInviteLink()" class="px-3 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold transition">Copy link</button>
+        </div>
+        <button onclick="leaveRoom(); setOnlineMsg('You left the room.')" class="w-full py-2.5 rounded-xl bg-rose-600/20 hover:bg-rose-600/30 border border-rose-500/40 text-rose-300 text-xs font-bold transition">
+          Leave Room
+        </button>
+      </div>
+
+      <p id="onlineMsg" class="text-xs mt-3 min-h-[1rem] text-slate-300 text-center"></p>
+    </div>
+  </div>
+
+  <!-- ============ MODAL: RULES ============ -->
+  <div id="rulesModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div class="w-full max-w-lg rounded-3xl bg-slate-900 border border-slate-700/90 p-6 sm:p-7 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="font-game text-xl sm:text-2xl font-bold text-white">How to Play</h2>
+        <button onclick="hideModal('rulesModal')" class="p-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+
+      <div class="space-y-3 text-xs sm:text-sm text-slate-300 leading-relaxed">
+        <div class="p-3.5 rounded-2xl bg-slate-800/70 border border-slate-700/60 flex gap-3 items-start">
+          <span class="font-game text-lg font-bold text-amber-400">1.</span>
+          <div><strong class="text-white">Three Cup Sizes:</strong> Each player starts with <strong class="text-white">6 cups</strong> — two each of Size <strong class="text-white">1</strong> (Small), <strong class="text-white">2</strong> (Medium) and <strong class="text-white">3</strong> (Large).</div>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-slate-800/70 border border-slate-700/60 flex gap-3 items-start">
+          <span class="font-game text-lg font-bold text-amber-400">2.</span>
+          <div><strong class="text-white">Override Smaller Cups &amp; Corner Indicators:</strong> Place a strictly larger cup over a smaller cup. When cups are stacked, the <strong class="text-white">top-left corner</strong> shows the bottom-most cup and the <strong class="text-white">top-right corner</strong> shows the 2nd-layer cup.</div>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-slate-800/70 border border-slate-700/60 flex gap-3 items-start">
+          <span class="font-game text-lg font-bold text-indigo-400">3.</span>
+          <div><strong class="text-white">Win Condition (Both Modes):</strong> Only the <strong class="text-amber-300">visible top-layer cups</strong> count toward 3-in-a-row. Covered cups don't count while hidden.</div>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-emerald-950/40 border border-emerald-500/40 flex gap-3 items-start">
+          <span class="font-game text-lg font-bold text-emerald-400">⚡</span>
+          <div>
+            <strong class="text-emerald-300">Alive Mode Rules:</strong>
+            <ul class="list-disc list-inside mt-1 space-y-1 text-slate-200">
+              <li><strong class="text-white">Move top cups on the board:</strong> On your turn, place a cup from your tray <em>or</em> pick up one of your <strong class="text-sky-300">top-layer cups</strong> and move it to another valid square (counts as 1 move).</li>
+              <li><strong class="text-white">Uncovered cups revive:</strong> Moving a top cup away brings the cup underneath back to the top layer — and back into play!</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <button onclick="hideModal('rulesModal')" class="w-full mt-5 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm transition">Got It, Let's Play!</button>
+    </div>
+  </div>
+
+  <script>
+    /*
+     * DOUBLE LAYER TIC-TAC-TOE
+     * - Bigger cups cover smaller ones; only visible top cups count for 3-in-a-row.
+     * - Classic: place from tray only.
+     * - Alive: you may instead move one of your top cups on the board,
+     *   which uncovers (revives) whatever was underneath.
+     */
+
+    // ---------- Colour themes ----------
+    // Hex → "rgba(r, g, b, a)"
+    function hexToRgba(hex, alpha) {
+      const n = parseInt(hex.slice(1), 16);
+      return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+    }
+
+    // Only the hand-picked colours are listed; the rest are derived.
+    function makeTheme(id, name, { main, light, dark, deep, rimLight, rimDark, text, title, cupBorder }) {
+      return {
+        id, name, main, light, dark, deep, rimLight, rimDark, text, title, cupBorder,
+        swatch: main,
+        btnBg:  rimLight,
+        border: hexToRgba(main, 0.65),
+        bgTint: hexToRgba(deep, 0.35),
+        glow:   hexToRgba(dark, 0.55)
+      };
+    }
+
+    const COLOR_THEMES = Object.fromEntries([
+      ['RED',    'Red',    { main: '#ef4444', light: '#ff7b7b', dark: '#b91c1c', deep: '#7f1d1d', rimLight: '#dc2626', rimDark: '#991b1b', text: '#fca5a5', title: '#f87171', cupBorder: 'rgba(254, 202, 202, 0.5)' }],
+      ['BLUE',   'Blue',   { main: '#3b82f6', light: '#60a5fa', dark: '#1d4ed8', deep: '#1e3a8a', rimLight: '#2563eb', rimDark: '#1e40af', text: '#93c5fd', title: '#60a5fa', cupBorder: 'rgba(191, 219, 254, 0.5)' }],
+      ['YELLOW', 'Yellow', { main: '#eab308', light: '#fef08a', dark: '#a16207', deep: '#713f12', rimLight: '#ca8a04', rimDark: '#854d0e', text: '#fde047', title: '#facc15', cupBorder: 'rgba(254, 249, 195, 0.6)' }],
+      ['GREEN',  'Green',  { main: '#22c55e', light: '#86efac', dark: '#15803d', deep: '#14532d', rimLight: '#16a34a', rimDark: '#166534', text: '#86efac', title: '#4ade80', cupBorder: 'rgba(187, 247, 208, 0.5)' }],
+      ['PURPLE', 'Purple', { main: '#a855f7', light: '#d8b4fe', dark: '#7e22ce', deep: '#581c87', rimLight: '#9333ea', rimDark: '#6b21a8', text: '#d8b4fe', title: '#c084fc', cupBorder: 'rgba(243, 232, 255, 0.5)' }],
+      ['PINK',   'Pink',   { main: '#ec4899', light: '#f9a8d4', dark: '#be185d', deep: '#831843', rimLight: '#db2777', rimDark: '#9d174d', text: '#f9a8d4', title: '#f472b6', cupBorder: 'rgba(252, 231, 243, 0.5)' }],
+      ['ORANGE', 'Orange', { main: '#f97316', light: '#fdba74', dark: '#c2410c', deep: '#7c2d12', rimLight: '#ea580c', rimDark: '#9a3412', text: '#fdba74', title: '#fb923c', cupBorder: 'rgba(255, 237, 213, 0.5)' }],
+      ['CYAN',   'Cyan',   { main: '#06b6d4', light: '#67e8f9', dark: '#0e7490', deep: '#164e63', rimLight: '#0891b2', rimDark: '#155e75', text: '#67e8f9', title: '#22d3ee', cupBorder: 'rgba(207, 250, 254, 0.5)' }]
+    ].map(([id, name, c]) => [id, makeTheme(id, name, c)]));
+
+    // ---------- Sound (Web Audio API) ----------
+    // Each sound: wave type, frequency points [Hz, seconds], ramp style, volume, length.
+    const SOUNDS = {
+      select:  { wave: 'sine',     freqs: [[520, 0], [680, 0.08]],              ramp: 'exp', gain: 0.12, dur: 0.09 },
+      lift:    { wave: 'sine',     freqs: [[420, 0], [760, 0.11]],              ramp: 'exp', gain: 0.14, dur: 0.12 },
+      place:   { wave: 'triangle', freqs: [[300, 0], [160, 0.14]],              ramp: 'exp', gain: 0.22, dur: 0.15 },
+      gobble:  { wave: 'sawtooth', freqs: [[220, 0], [490, 0.12], [180, 0.24]], ramp: 'exp', gain: 0.18, dur: 0.25 },
+      invalid: { wave: 'square',   freqs: [[150, 0], [115, 0.14]],              ramp: 'lin', gain: 0.10, dur: 0.15 }
+    };
+    const WIN_NOTES = [523.25, 659.25, 783.99, 1046.5];
+
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function tone(wave, freqs, ramp, volume, dur, start) {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = wave;
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      freqs.forEach(([hz, t], i) => {
+        if (i === 0) osc.frequency.setValueAtTime(hz, start);
+        else if (ramp === 'lin') osc.frequency.linearRampToValueAtTime(hz, start + t);
+        else osc.frequency.exponentialRampToValueAtTime(hz, start + t);
+      });
+      gain.gain.setValueAtTime(volume, start);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
+      osc.start(start);
+      osc.stop(start + dur);
+    }
+
+    function playSound(type) {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          audioCtx = new Ctx();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+
+        if (type === 'win') {
+          WIN_NOTES.forEach((hz, i) => tone('triangle', [[hz, 0]], 'exp', 0.18, 0.35, now + i * 0.09));
+        } else if (SOUNDS[type]) {
+          const s = SOUNDS[type];
+          tone(s.wave, s.freqs, s.ramp, s.gain, s.dur, now);
+        }
+      } catch (e) { /* audio not available – ignore */ }
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      $('soundOnIcon').classList.toggle('hidden', !soundEnabled);
+      $('soundOffIcon').classList.toggle('hidden', soundEnabled);
+    }
+
+    // ---------- Game state ----------
+    const WIN_LINES = [
+      [0, 1, 2], [3, 4, 5], [6, 7, 8],
+      [0, 3, 6], [1, 4, 7], [2, 5, 8],
+      [0, 4, 8], [2, 4, 6]
+    ];
+    const SIZES = [1, 2, 3];
+    const SIZE_LABELS = { 1: 'Small', 2: 'Medium', 3: 'Large' };
+    const CUPS_PER_SIZE = 2;
+
+    const fullTray = () => ({ 1: CUPS_PER_SIZE, 2: CUPS_PER_SIZE, 3: CUPS_PER_SIZE });
+
+    const state = {
+      gameMode: 'ALIVE',            // 'CLASSIC' | 'ALIVE'
+      pendingSetupMode: 'ALIVE',    // mode chosen in the setup modal before starting
+      board: [],                    // 9 stacks; each stack is [{ player, size }, ...] bottom → top
+      reserves: {},
+      playerColors: { P1: 'RED', P2: 'BLUE' },
+      currentTurn: 'P1',
+      selectedSize: null,           // cup size picked from the tray
+      selectedBoardCell: null,      // board cell whose top cup is being moved (Alive Mode)
+      winner: null,                 // 'P1' | 'P2' | 'DRAW' | null
+      winningLine: [],
+      lastMove: null,               // { index, wasGobble } – animated once, then cleared
+      scores: { P1: 0, P2: 0 }
+    };
+
+    // ---------- Small helpers ----------
+    const $ = (id) => document.getElementById(id);
+    const otherPlayer = (p) => (p === 'P1' ? 'P2' : 'P1');
+    const getTheme = (p) => COLOR_THEMES[state.playerColors[p]] || COLOR_THEMES.RED;
+    const isAlive = () => state.gameMode === 'ALIVE';
+
+    function getTopCup(i) {
+      const stack = state.board[i];
+      return stack.length ? stack[stack.length - 1] : null;
+    }
+
+    // Can a cup of this size go on cell i? (empty, or strictly bigger than the top cup)
+    function fitsOn(i, size) {
+      const top = getTopCup(i);
+      return !top || size > top.size;
+    }
+
+    function getActiveMovingSize() {
+      if (state.selectedSize !== null) return state.selectedSize;
+      if (state.selectedBoardCell !== null) return getTopCup(state.selectedBoardCell)?.size ?? null;
+      return null;
+    }
+
+    function canPlaceCup(i, size) {
+      if (state.winner || !size) return false;
+      if (state.selectedBoardCell !== null) {
+        return i !== state.selectedBoardCell && fitsOn(i, size);
+      }
+      return state.reserves[state.currentTurn][size] > 0 && fitsOn(i, size);
+    }
+
+    function hasAnyLegalMove(player) {
+      const cells = [...Array(9).keys()];
+
+      const canPlaceFromTray = SIZES.some(size =>
+        state.reserves[player][size] > 0 && cells.some(i => fitsOn(i, size)));
+      if (canPlaceFromTray) return true;
+
+      if (!isAlive()) return false;
+      return cells.some(from => {
+        const cup = getTopCup(from);
+        return cup && cup.player === player &&
+          cells.some(to => to !== from && fitsOn(to, cup.size));
+      });
+    }
+
+    // Only visible top cups count. The player who just moved is checked first.
+    function evaluateWinner() {
+      for (const player of [state.currentTurn, otherPlayer(state.currentTurn)]) {
+        const line = WIN_LINES.find(cells => cells.every(i => getTopCup(i)?.player === player));
+        if (line) return { winner: player, line };
+      }
+      return null;
+    }
+
+    function flashHint(text, colorClass, ms) {
+      const hint = $('helperHint');
+      if (text) hint.textContent = text;
+      hint.classList.add(colorClass);
+      setTimeout(() => hint.classList.remove(colorClass), ms);
+    }
+
+    function shake(el) {
+      if (!el) return;
+      el.classList.remove('invalid-cell-shake');
+      void el.offsetWidth; // restart the animation
+      el.classList.add('invalid-cell-shake');
+    }
+
+    // ---------- Modals ----------
+    function showModal(id) { $(id).classList.remove('hidden'); $(id).classList.add('flex'); }
+    function hideModal(id) { $(id).classList.add('hidden'); $(id).classList.remove('flex'); }
+
+    function openSetupModal() {
+      state.pendingSetupMode = state.gameMode;
+      renderSetupModeUI();
+      renderColorSwatches();
+      showModal('setupModal');
+    }
+
+    function openColorModal() {
+      renderColorSwatches();
+      showModal('colorModal');
+    }
+
+    function showGameOverModal(winner) {
+      const t1 = getTheme('P1');
+      const t2 = getTheme('P2');
+      $('modalStartP1Btn').textContent = `${t1.name} Starts`;
+      $('modalStartP1Btn').style.backgroundColor = t1.btnBg;
+      $('modalStartP2Btn').textContent = `${t2.name} Starts`;
+      $('modalStartP2Btn').style.backgroundColor = t2.btnBg;
+
+      if (winner === 'DRAW') {
+        $('winnerBadgeIcon').textContent = '🤝';
+        $('gameOverTitle').textContent = "It's a Draw!";
+        $('gameOverTitle').style.color = '#fbbf24';
+        $('gameOverSubtitle').textContent = 'Neither player has any valid moves remaining.';
+      } else {
+        const t = getTheme(winner);
+        $('winnerBadgeIcon').textContent = '🏆';
+        $('gameOverTitle').textContent = `${t.name} Wins!`;
+        $('gameOverTitle').style.color = t.title;
+        $('gameOverSubtitle').textContent = `3 visible ${t.name} top cups aligned in a row!`;
+      }
+      showModal('gameOverModal');
+    }
+
+    // ---------- Settings ----------
+    function setPlayerColor(player, colorId) {
+      if (!COLOR_THEMES[colorId]) return;
+      const other = otherPlayer(player);
+      if (state.playerColors[other] === colorId) {
+        state.playerColors[other] = state.playerColors[player]; // swap colours
+      }
+      state.playerColors[player] = colorId;
+      playSound('select');
+      renderColorSwatches();
+      renderAll();
+      broadcastState();
+    }
+
+    function switchGameMode(mode) {
+      if (state.gameMode === mode) return;
+      state.gameMode = state.pendingSetupMode = mode;
+      startNewGame('RANDOM');
+    }
+
+    function selectSetupMode(mode) {
+      state.pendingSetupMode = mode;
+      renderSetupModeUI();
+      playSound('select');
+    }
+
+    // ---------- Game flow ----------
+    function startNewGame(starterChoice = 'RANDOM') {
+      if (!$('setupModal').classList.contains('hidden')) {
+        state.gameMode = state.pendingSetupMode;
+      }
+      const starter = starterChoice === 'RANDOM'
+        ? (Math.random() < 0.5 ? 'P1' : 'P2')
+        : starterChoice;
+
+      Object.assign(state, {
+        board: Array.from({ length: 9 }, () => []),
+        reserves: { P1: fullTray(), P2: fullTray() },
+        currentTurn: starter,
+        selectedSize: null,
+        selectedBoardCell: null,
+        winner: null,
+        winningLine: [],
+        lastMove: null
+      });
+
+      hideModal('gameOverModal');
+      hideModal('setupModal');
+      playSound('select');
+      renderAll();
+
+      let note = '';
+      if (starterChoice === 'RANDOM') {
+        const modeLabel = isAlive() ? '⚡ Alive Mode' : 'Classic Mode';
+        note = `🎲 ${modeLabel} • ${getTheme(starter).name} Starts!`;
+        $('turnStatusText').textContent = note;
+      }
+      broadcastState(note);
+    }
+
+    function selectCup(player, size) {
+      if (state.winner) return;
+      if (isOnline() && player !== net.myPlayer) {
+        playSound('invalid');
+        shake($(`${player}TrayPanel`));
+        flashHint("🙅 That's your opponent's tray.", 'text-amber-400', 1600);
+        return;
+      }
+      if (player !== state.currentTurn) {
+        playSound('invalid');
+        shake($(`${player}TrayPanel`));
+        return;
+      }
+      if (state.reserves[player][size] <= 0) {
+        playSound('invalid');
+        return;
+      }
+
+      state.selectedBoardCell = null;
+      if (state.selectedSize === size) {
+        state.selectedSize = null;
+      } else {
+        state.selectedSize = size;
+        playSound('select');
+      }
+      renderAll();
+    }
+
+    // Alive Mode: tapping your own top cup picks it up (or switches / cancels the pick).
+    // Returns true if the click was handled here.
+    function handleAliveBoardPick(i, clickedTop) {
+      if (!isAlive() || state.selectedSize !== null) return false;
+      const ownCup = clickedTop && clickedTop.player === state.currentTurn;
+
+      if (state.selectedBoardCell === i) {
+        state.selectedBoardCell = null;
+        playSound('select');
+        renderAll();
+        return true;
+      }
+
+      if (ownCup) {
+        const moving = state.selectedBoardCell !== null ? getTopCup(state.selectedBoardCell) : null;
+        // Pick it up if nothing is lifted yet, or switch to it if the lifted cup can't cover it
+        if (!moving || moving.size <= clickedTop.size) {
+          state.selectedBoardCell = i;
+          playSound('lift');
+          renderAll();
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function handleCellClick(i) {
+      if (state.winner) return;
+      if (!isMyTurn()) {
+        playSound('invalid');
+        flashHint('⏳ Not your turn — wait for your opponent.', 'text-amber-400', 1600);
+        return;
+      }
+      const clickedTop = getTopCup(i);
+
+      if (handleAliveBoardPick(i, clickedTop)) return;
+
+      const size = getActiveMovingSize();
+      const theme = getTheme(state.currentTurn);
+
+      if (!size) {
+        playSound('invalid');
+        flashHint(isAlive()
+          ? `⚠️ Pick a ${theme.name} cup from your tray OR tap your top cup on the board!`
+          : `⚠️ Pick a ${theme.name} cup (1, 2, or 3) from the tray first!`, 'text-amber-400', 1600);
+        return;
+      }
+
+      if (!canPlaceCup(i, size)) {
+        playSound('invalid');
+        shake($(`cell-${i}`));
+        flashHint(clickedTop
+          ? `❌ Size ${size} cannot override Size ${clickedTop.size}! Choose a bigger cup or open square.`
+          : `❌ Choose a different square.`, 'text-rose-400', 1800);
+        return;
+      }
+
+      // Make the move: take the cup from the board (Alive) or from the tray
+      let cup;
+      if (state.selectedBoardCell !== null) {
+        cup = state.board[state.selectedBoardCell].pop();
+      } else {
+        cup = { player: state.currentTurn, size };
+        state.reserves[state.currentTurn][size] -= 1;
+      }
+      state.board[i].push(cup);
+      state.selectedSize = null;
+      state.selectedBoardCell = null;
+      const move = { index: i, wasGobble: clickedTop !== null };
+      state.lastMove = move;
+      playSound(clickedTop ? 'gobble' : 'place');
+
+      const win = evaluateWinner();
+      if (win) {
+        state.winner = win.winner;
+        state.winningLine = win.line;
+        state.scores[win.winner] += 1;
+        broadcastState('', move);
+        renderAll();
+        playSound('win');
+        setTimeout(() => showGameOverModal(win.winner), 550);
+        return;
+      }
+
+      // Next turn (skip a player who is stuck; draw if both are stuck)
+      const next = otherPlayer(state.currentTurn);
+      if (hasAnyLegalMove(next)) {
+        state.currentTurn = next;
+        broadcastState('', move);
+        renderAll();
+      } else if (hasAnyLegalMove(state.currentTurn)) {
+        const note = `${getTheme(next).name} has no valid moves — ${theme.name} plays again!`;
+        broadcastState(note, move);
+        renderAll();
+        $('turnStatusText').textContent = note;
+      } else {
+        state.currentTurn = next;
+        state.winner = 'DRAW';
+        broadcastState('', move);
+        renderAll();
+        setTimeout(() => showGameOverModal('DRAW'), 450);
+      }
+    }
+
+    // ---------- Rendering ----------
+    function cupVars(t) {
+      return `--cup-light:${t.light};--cup-main:${t.main};--cup-dark:${t.dark};--cup-deep:${t.deep};` +
+             `--cup-rim-light:${t.rimLight};--cup-rim-dark:${t.rimDark};--cup-border:${t.cupBorder};--cup-glow:${t.glow};`;
+    }
+
+    const CUP_SIZE_CLASSES = {
+      tray:  { 1: 'w-6 h-6 text-[11px] lg:w-9 lg:h-9 lg:text-sm', 2: 'w-8 h-8 text-sm lg:w-11 lg:h-11 lg:text-base', 3: 'w-10 h-10 text-base lg:w-14 lg:h-14 lg:text-lg' },
+      board: { 1: 'w-[44%] h-[44%] text-lg sm:text-xl', 2: 'w-[64%] h-[64%] text-2xl sm:text-3xl', 3: 'w-[82%] h-[82%] text-3xl sm:text-4xl' }
+    };
+
+    function cupHTML(player, size, context = 'board', extra = '') {
+      return `
+        <div class="cup-piece ${CUP_SIZE_CLASSES[context][size]} ${extra}" style="${cupVars(getTheme(player))}">
+          <div class="cup-inner-rim">
+            <span class="font-game font-bold text-white drop-shadow-[0_2px_2px_rgba(0,0,0,0.75)] leading-none">${size}</span>
+          </div>
+        </div>`;
+    }
+
+    // Small badge in a cell corner showing a covered cup
+    function cornerCupHTML(cup, position, label) {
+      const t = getTheme(cup.player);
+      return `
+        <div class="mini-layer-cup pointer-events-none absolute ${position} z-30 w-5 h-5 sm:w-6 sm:h-6 lg:w-7 lg:h-7"
+             style="${cupVars(t)}" title="${label}: ${t.name} Cup ${cup.size}">
+          <span class="font-game text-[10px] sm:text-[11px] lg:text-xs font-bold text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] leading-none">${cup.size}</span>
+        </div>`;
+    }
+
+    function renderTray(player) {
+      const t = getTheme(player);
+      const isTurn = state.currentTurn === player && !state.winner;
+      const panel = $(`${player}TrayPanel`);
+      const tag = $(`${player}ActiveTag`);
+      const dot = $(`${player}TrayDot`);
+      const title = $(`${player}TrayTitle`);
+
+      dot.style.backgroundColor = t.swatch;
+      dot.style.boxShadow = `0 0 10px ${t.swatch}`;
+      const mine = isOnline() && player === net.myPlayer;
+      title.textContent = `${t.name} Cups${mine ? ' (You)' : ''}`;
+      title.style.color = t.title;
+      tag.textContent = isOnline() && !mine ? 'Their Turn' : 'Your Turn';
+      Object.assign(tag.style, { backgroundColor: t.bgTint, color: t.text, borderColor: t.border });
+
+      panel.style.borderColor = isTurn ? t.border : 'rgba(30, 41, 59, 0.9)';
+      panel.classList.toggle('bg-slate-900', isTurn);
+      panel.classList.toggle('opacity-75', !isTurn);
+      tag.classList.toggle('hidden', !isTurn);
+
+      $(`${player}CupsContainer`).innerHTML = SIZES.map(size => {
+        const count = state.reserves[player][size];
+        const selected = isTurn && state.selectedSize === size;
+        const look = selected
+          ? 'bg-amber-400/15 border-amber-400 shadow-[0_0_16px_rgba(250,204,21,0.25)]'
+          : count > 0
+            ? `bg-slate-800/65 hover:bg-slate-800 border-slate-700/70 ${isTurn ? '' : 'cursor-default'}`
+            : 'bg-slate-900/40 border-slate-800/40 opacity-40 cursor-not-allowed';
+        const pips = Array.from({ length: CUPS_PER_SIZE }, (_, k) =>
+          `<span class="w-2 h-2 lg:w-2.5 lg:h-2.5 rounded-full" style="${k < count
+            ? `background-color:${t.swatch};box-shadow:0 0 6px ${t.swatch};`
+            : 'background-color:#334155;'}"></span>`).join('');
+
+        return `
+          <button type="button" onclick="selectCup('${player}', ${size})" ${count === 0 ? 'disabled' : ''}
+            class="relative flex flex-row items-center justify-center lg:justify-between gap-1.5 lg:gap-2 p-1.5 lg:p-3 rounded-xl lg:rounded-2xl border transition-all duration-200 ${look}">
+            <div class="flex items-center justify-center w-10 h-10 lg:w-14 lg:h-14 shrink-0">
+              ${cupHTML(player, size, 'tray', selected ? 'selected-cup' : '')}
+            </div>
+            <div class="flex flex-col items-start lg:items-end text-left lg:text-right">
+              <span class="hidden lg:inline text-sm font-extrabold text-slate-100">${t.name} ${size}</span>
+              <span class="text-[10px] lg:text-[11px] font-medium text-slate-400">${SIZE_LABELS[size]}</span>
+              <div class="lg:mt-1 flex items-center gap-1">
+                ${pips}<span class="text-[11px] font-bold text-slate-300 ml-1">×${count}</span>
+              </div>
+            </div>
+          </button>`;
+      }).join('');
+    }
+
+    function renderBoard() {
+      const activeSize = getActiveMovingSize();
+      let html = '';
+
+      for (let i = 0; i < 9; i++) {
+        const stack = state.board[i];
+        const top = getTopCup(i);
+        const isValidTarget = activeSize !== null && canPlaceCup(i, activeSize);
+        const isSource = state.selectedBoardCell === i;
+        const isMovable = !state.winner && isAlive() && isMyTurn() && state.selectedSize === null &&
+          state.selectedBoardCell === null && top && top.player === state.currentTurn;
+
+        let anim = '';
+        if (state.lastMove?.index === i && !state.winner) {
+          anim = state.lastMove.wasGobble ? 'animate-gobble' : 'animate-drop';
+        }
+
+        // Covered cups: bottom cup top-left, 2nd-layer cup top-right, dashed ring under the top cup
+        let covered = '';
+        if (stack.length >= 2) {
+          covered += cornerCupHTML(stack[0], 'top-1.5 left-1.5', 'Bottom Layer Cup');
+          covered += `<div class="absolute inset-2 lg:inset-3 rounded-full border-2 border-dashed pointer-events-none"
+                           style="border-color:${getTheme(stack[stack.length - 2].player).border};opacity:0.45;"></div>`;
+        }
+        if (stack.length >= 3) {
+          covered += cornerCupHTML(stack[1], 'top-1.5 right-1.5', '2nd Layer Cup');
+        }
+
+        const content = top
+          ? cupHTML(top.player, top.size, 'board', `top-cup z-10 ${anim} ${isSource ? 'selected-board-cup' : ''}`)
+          : isValidTarget ? '<div class="w-4 h-4 rounded-full bg-amber-400/35 pointer-events-none"></div>' : '';
+
+        const cellClasses = [
+          isValidTarget && 'valid-cell-target',
+          isMovable && 'movable-board-cell',
+          isSource && 'border-sky-400 bg-sky-500/10',
+          state.winningLine.includes(i) && 'winning-cell'
+        ].filter(Boolean).join(' ');
+
+        html += `
+          <div id="cell-${i}" onclick="handleCellClick(${i})"
+               class="board-cell relative rounded-xl lg:rounded-2xl bg-slate-950/85 border-2 border-slate-800/90 flex items-center justify-center transition-colors duration-200 ${cellClasses}">
+            ${covered}${content}
+          </div>`;
+      }
+
+      $('boardGrid').innerHTML = html;
+      state.lastMove = null; // play the drop animation only once
+    }
+
+    function renderModeUI() {
+      const alive = isAlive();
+      const btnBase = 'px-2 py-1 lg:px-2.5 lg:py-1.5 rounded-lg font-bold transition text-[11px] lg:text-xs';
+      $('headerModeBadge').textContent = alive ? '⚡ Alive Mode' : 'Classic';
+      $('headerModeBadge').className = 'hidden lg:inline-block text-[10px] sm:text-xs font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full border ' +
+        (alive ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' : 'bg-slate-800 text-slate-300 border-slate-700');
+      $('headerModeSubtitle').textContent = alive
+        ? 'Top cups can move • Uncovered cups revive • 3 top cups in a row wins'
+        : 'Bigger cups override smaller cups • 3 visible in a row wins';
+      $('footerRuleSummary').innerHTML = alive
+        ? '<strong class="text-emerald-400">⚡ Alive Mode:</strong> Top cups can relocate &amp; revive uncovered cups (top layer wins)'
+        : 'Classic Mode: 3 top-layer cups in a row wins';
+      $('headerClassicBtn').className = `${btnBase} ${alive ? 'text-slate-400 hover:text-white' : 'bg-indigo-600 text-white shadow'}`;
+      $('headerAliveBtn').className = `${btnBase} ${alive ? 'bg-emerald-600 text-white shadow' : 'text-slate-400 hover:text-emerald-300'}`;
+    }
+
+    function renderSetupModeUI() {
+      const alive = state.pendingSetupMode === 'ALIVE';
+      const base = 'p-3 rounded-2xl transition flex flex-col gap-1 ';
+      const off = 'border border-slate-700/70 bg-slate-800/50 opacity-75 hover:opacity-100';
+      $('setupModeClassicBtn').className = base + (alive ? off : 'border-2 border-indigo-400 bg-indigo-950/40 shadow-[0_0_16px_rgba(99,102,241,0.2)]');
+      $('setupModeAliveBtn').className = base + (alive ? 'border-2 border-emerald-400 bg-emerald-950/40 shadow-[0_0_16px_rgba(16,185,129,0.2)]' : off);
+      $('setupClassicCheck').classList.toggle('hidden', alive);
+      $('setupAliveCheck').classList.toggle('hidden', !alive);
+    }
+
+    function renderPlayerLabels() {
+      ['P1', 'P2'].forEach(p => {
+        const t = getTheme(p);
+        // Score pill
+        $(`${p.toLowerCase()}ScoreDot`).style.cssText = `background-color:${t.swatch};box-shadow:0 0 8px ${t.swatch};`;
+        $(`${p.toLowerCase()}ScoreLabel`).textContent = t.name;
+        $(`${p.toLowerCase()}ScoreLabel`).style.color = t.text;
+        $(`${p.toLowerCase()}WinsCount`).textContent = state.scores[p];
+        // Quick-start buttons
+        $(`quickStart${p}`).textContent = t.name;
+        $(`quickStart${p}`).style.color = t.text;
+        // Setup modal start buttons
+        const btn = $(`setupStart${p}Btn`);
+        Object.assign(btn.style, { backgroundColor: t.bgTint, borderColor: t.border, color: t.text });
+        btn.innerHTML = `<span class="w-3 h-3 rounded-full" style="background-color:${t.swatch}"></span><span>${t.name} Starts</span>`;
+      });
+
+      $('headerColorDots').innerHTML = ['P1', 'P2'].map(p =>
+        `<span class="w-3 h-3 rounded-full ring-1 ring-slate-900" style="background:${getTheme(p).swatch}"></span>`).join('');
+    }
+
+    function renderStatus() {
+      const dot = $('turnIndicatorDot');
+      const text = $('turnStatusText');
+      const banner = $('turnBanner');
+      const hint = $('helperHint');
+
+      if (state.winner === 'DRAW') {
+        dot.className = 'w-3.5 h-3.5 rounded-full shrink-0';
+        dot.style.cssText = 'background-color:#fbbf24;';
+        banner.style.backgroundColor = 'rgba(245, 158, 11, 0.15)';
+        banner.style.borderColor = 'rgba(251, 191, 36, 0.5)';
+        text.textContent = 'Match Drawn — No valid moves left!';
+        hint.textContent = "Click 'New Game' to start another round.";
+        return;
+      }
+
+      const t = getTheme(state.winner || state.currentTurn);
+      dot.className = `w-3.5 h-3.5 rounded-full shrink-0 ${state.winner ? '' : 'animate-pulse'}`;
+      dot.style.cssText = `background-color:${t.swatch};box-shadow:0 0 10px ${t.swatch};`;
+      banner.style.backgroundColor = t.bgTint;
+      banner.style.borderColor = t.border;
+
+      const turnLabel = isOnline() ? `Your Turn (${t.name})` : `${t.name}'s Turn`;
+
+      if (state.winner) {
+        text.textContent = `🏆 ${t.name} Wins the Match!`;
+        hint.textContent = '3 visible top-layer cups aligned in a row!';
+      } else if (!isMyTurn()) {
+        text.textContent = `⏳ Waiting for ${t.name} (opponent)…`;
+        hint.textContent = 'Your opponent is making a move.';
+      } else if (state.selectedBoardCell !== null) {
+        text.textContent = `${t.name} Lifted Board Cup ${getTopCup(state.selectedBoardCell).size} — Tap destination square`;
+        hint.textContent = 'Move this cup to another square (1 move), or tap it again to cancel.';
+      } else if (state.selectedSize) {
+        const s = state.selectedSize;
+        text.textContent = `${t.name} Selected Cup ${s} (${SIZE_LABELS[s]}) — Choose a square`;
+        hint.textContent = s === 1
+          ? 'Size 1 can only be placed on empty squares.'
+          : `Size ${s} can be placed on empty squares or override Size ${s === 3 ? '1 & 2' : '1'}.`;
+      } else if (isAlive()) {
+        text.textContent = `${turnLabel} — Pick tray cup or move board top cup`;
+        hint.textContent = 'Place a cup from your tray OR tap one of your top cups on the board to relocate it.';
+      } else {
+        text.textContent = `${turnLabel} — Select a cup`;
+        hint.textContent = 'Tap a cup from your tray, then tap a highlighted square on the board.';
+      }
+    }
+
+    function renderColorSwatches() {
+      ['P1', 'P2'].forEach(player => {
+        const mine = state.playerColors[player];
+        const theirs = state.playerColors[otherPlayer(player)];
+        const html = Object.values(COLOR_THEMES).map(t => {
+          const selected = mine === t.id;
+          const taken = theirs === t.id;
+          return `
+            <button type="button" onclick="setPlayerColor('${player}', '${t.id}')"
+              title="${t.name}${taken ? ' (Swap with opponent)' : ''}"
+              class="relative w-8 h-8 rounded-full transition-transform active:scale-90 flex items-center justify-center ${
+                selected ? 'ring-2 ring-white scale-110 shadow-lg' : 'opacity-80 hover:opacity-100 hover:scale-105'}"
+              style="background: radial-gradient(circle at 32% 28%, ${t.light}, ${t.main} 60%, ${t.dark});">
+              ${selected ? '<span class="w-2.5 h-2.5 rounded-full bg-white shadow"></span>' : ''}
+              ${taken ? '<span class="text-[9px] font-black text-white/90 drop-shadow">⇄</span>' : ''}
+            </button>`;
+        }).join('');
+        document.querySelectorAll(`[data-swatches="${player}"]`).forEach(el => { el.innerHTML = html; });
+
+        const name = $(`colorModal${player}Name`);
+        name.textContent = getTheme(player).name;
+        name.style.color = getTheme(player).title;
+      });
+    }
+
+    function renderAll() {
+      renderModeUI();
+      renderPlayerLabels();
+      renderTray('P1');
+      renderTray('P2');
+      renderBoard();
+      renderStatus();
+    }
+
+    // ---------- Online play (PeerJS) ----------
+    // The room creator is P1, the friend who joins is P2.
+    // After every change, the player who made it sends the whole game state to the other.
+    const NET_PREFIX = 'ccc-dltt-';  // keeps our room ids apart from other PeerJS apps
+    const SYNC_KEYS = ['gameMode', 'board', 'reserves', 'playerColors', 'currentTurn', 'winner', 'winningLine', 'scores'];
+    const net = { peer: null, conn: null, role: null, code: null, myPlayer: null };
+
+    const isOnline = () => !!(net.conn && net.conn.open && net.myPlayer);
+    const isMyTurn = () => !isOnline() || state.currentTurn === net.myPlayer;
+
+    function makeRoomCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I mix-ups
+      return Array.from({ length: 5 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+    }
+
+    function setOnlineMsg(text, colorClass = 'text-slate-300') {
+      $('onlineMsg').textContent = text;
+      $('onlineMsg').className = `text-xs mt-3 min-h-[1rem] text-center ${colorClass}`;
+    }
+
+    function inviteLink() {
+      return `${location.origin}${location.pathname}?room=${net.code}`;
+    }
+
+    function copyInviteLink() {
+      const input = $('inviteLinkInput');
+      input.select();
+      (navigator.clipboard?.writeText(input.value) ?? Promise.reject())
+        .catch(() => document.execCommand('copy'))
+        .finally(() => {
+          $('copyLinkBtn').textContent = 'Copied!';
+          setTimeout(() => { $('copyLinkBtn').textContent = 'Copy link'; }, 1500);
+        });
+    }
+
+    function renderOnlineUI() {
+      const inRoom = !!net.peer;
+      $('onlineLobby').classList.toggle('hidden', inRoom);
+      $('onlineRoom').classList.toggle('hidden', !inRoom);
+      $('roomCodeText').textContent = net.code || '';
+      $('inviteBox').classList.toggle('hidden', net.role !== 'host');
+      if (net.role === 'host') $('inviteLinkInput').value = inviteLink();
+
+      const btn = $('onlineBtn');
+      if (isOnline()) {
+        btn.innerHTML = `🟢<span class="hidden sm:inline"> ${net.code} • ${getTheme(net.myPlayer).name}</span>`;
+        btn.className = 'px-2.5 py-2 lg:px-3 lg:py-2.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/50 text-xs sm:text-sm font-bold text-emerald-300 transition active:scale-95';
+      } else if (inRoom) {
+        btn.innerHTML = `🟡<span class="hidden sm:inline"> ${net.code || '…'}</span>`;
+        btn.className = 'px-2.5 py-2 lg:px-3 lg:py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/50 text-xs sm:text-sm font-bold text-amber-300 transition active:scale-95';
+      } else {
+        btn.innerHTML = '🌐<span class="hidden sm:inline"> Online</span>';
+        btn.className = 'px-2.5 py-2 lg:px-3 lg:py-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700/80 text-xs sm:text-sm font-semibold text-slate-200 transition active:scale-95';
+      }
+    }
+
+    function leaveRoom() {
+      const { peer, conn } = net;
+      Object.assign(net, { peer: null, conn: null, role: null, code: null, myPlayer: null });
+      try { conn?.close(); } catch (e) {}
+      try { peer?.destroy(); } catch (e) {}
+      renderOnlineUI();
+      renderAll();
+    }
+
+    function peerLibraryReady() {
+      if (typeof Peer !== 'undefined') return true;
+      setOnlineMsg('Could not load the online library. Check your internet connection and refresh.', 'text-rose-400');
+      return false;
+    }
+
+    function createRoom() {
+      if (!peerLibraryReady()) return;
+      leaveRoom();
+      const code = makeRoomCode();
+      const peer = new Peer(NET_PREFIX + code);
+      Object.assign(net, { peer, role: 'host', code });
+      renderOnlineUI();
+      setOnlineMsg('Creating room…');
+
+      peer.on('open', () => setOnlineMsg('Room ready! Send the code or link to your friend. Waiting for them to join…', 'text-amber-300'));
+      peer.on('connection', conn => {
+        if (net.conn) { // room already has 2 players
+          conn.on('open', () => { conn.send({ type: 'full' }); setTimeout(() => conn.close(), 500); });
+          return;
+        }
+        attachConnection(conn);
+      });
+      peer.on('error', err => {
+        if (net.peer !== peer) return;
+        if (err.type === 'unavailable-id') return createRoom(); // code taken – try another
+        leaveRoom();
+        setOnlineMsg(`Connection error (${err.type}). Please try again.`, 'text-rose-400');
+      });
+    }
+
+    function joinRoom(codeArg) {
+      if (!peerLibraryReady()) return;
+      const code = (codeArg || $('joinCodeInput').value).trim().toUpperCase();
+      if (!code) return setOnlineMsg('Enter a room code first.', 'text-rose-400');
+      leaveRoom();
+      const peer = new Peer();
+      Object.assign(net, { peer, role: 'guest', code });
+      renderOnlineUI();
+      setOnlineMsg(`Connecting to room ${code}…`);
+
+      peer.on('open', () => attachConnection(peer.connect(NET_PREFIX + code, { reliable: true })));
+      peer.on('error', err => {
+        if (net.peer !== peer) return;
+        leaveRoom();
+        setOnlineMsg(err.type === 'peer-unavailable'
+          ? `Room ${code} not found. Check the code, or ask your friend to create a new room.`
+          : `Connection error (${err.type}). Please try again.`, 'text-rose-400');
+      });
+    }
+
+    function attachConnection(conn) {
+      net.conn = conn;
+
+      conn.on('open', () => {
+        net.myPlayer = net.role === 'host' ? 'P1' : 'P2';
+        renderOnlineUI();
+        setOnlineMsg(`Connected! You are ${getTheme(net.myPlayer).name}.`, 'text-emerald-300');
+        if (net.role === 'host') {
+          state.scores = { P1: 0, P2: 0 };
+          startNewGame('RANDOM'); // also sends the fresh game to the friend
+        } else {
+          renderAll();
+        }
+        setTimeout(() => hideModal('onlineModal'), 1000);
+      });
+
+      conn.on('data', handleNetMessage);
+
+      const onLost = () => {
+        if (net.conn !== conn) return; // we left on purpose
+        leaveRoom();
+        setOnlineMsg('Opponent disconnected. You can keep playing on this device, or create a new room.', 'text-rose-400');
+        showModal('onlineModal');
+      };
+      conn.on('close', onLost);
+      conn.on('error', onLost);
+    }
+
+    function broadcastState(note = '', lastMove = null) {
+      if (!isOnline()) return;
+      const snapshot = { type: 'state', note, lastMove };
+      SYNC_KEYS.forEach(k => { snapshot[k] = state[k]; });
+      net.conn.send(JSON.parse(JSON.stringify(snapshot)));
+    }
+
+    function handleNetMessage(msg) {
+      if (!msg || typeof msg !== 'object') return;
+
+      if (msg.type === 'full') {
+        leaveRoom();
+        setOnlineMsg('That room already has 2 players.', 'text-rose-400');
+        return;
+      }
+      if (msg.type !== 'state') return;
+
+      const hadWinner = state.winner;
+      SYNC_KEYS.forEach(k => { if (k in msg) state[k] = msg[k]; });
+      state.pendingSetupMode = state.gameMode;
+      state.selectedSize = null;
+      state.selectedBoardCell = null;
+      state.lastMove = msg.lastMove;
+
+      if (msg.lastMove) playSound(msg.lastMove.wasGobble ? 'gobble' : 'place');
+      hideModal('setupModal');
+      if (!state.winner) hideModal('gameOverModal');
+      renderColorSwatches();
+      renderOnlineUI();
+      renderAll();
+      if (msg.note) $('turnStatusText').textContent = msg.note;
+
+      if (state.winner && !hadWinner) {
+        if (state.winner !== 'DRAW') playSound('win');
+        setTimeout(() => showGameOverModal(state.winner), 550);
+      }
+    }
+
+    // ---------- Start ----------
+    window.addEventListener('load', () => {
+      renderColorSwatches();
+      renderSetupModeUI();
+      startNewGame('RANDOM');
+
+      // Invite link: ?room=CODE joins automatically
+      const roomFromLink = new URLSearchParams(location.search).get('room');
+      if (roomFromLink) {
+        $('joinCodeInput').value = roomFromLink.toUpperCase();
+        showModal('onlineModal');
+        joinRoom(roomFromLink);
+      }
+    });
+  </script>
+</body>
+</html>
