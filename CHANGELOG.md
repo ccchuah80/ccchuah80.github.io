@@ -11,9 +11,27 @@ Newest changes are at the top. Dates are in Malaysia time (UTC+8).
 - `fix_the_l_block.html` — **Fix the L-Block**, a single-player puzzle: fill the 8×8 board with 3-cell L-blocks around a fixed 1×1 block (Easy / Medium / Difficult). Linked from the Main Menu.
 - `CHANGELOG.md` — this file.
 - `index.html` — Main Menu now uses your ASCII-art portrait as a fixed background (from the `index_v2.html` test). The previous version is saved as `index_old.html`.
-- `index_v2.html` — test version of the Main Menu with your ASCII-art portrait as a fixed background (scaled to fit the screen, stays still while scrolling, on a black background matching the portrait; lightly shaded so the cards stay readable). `index.html` is unchanged.
+- `index_v2.html` — test version of the Main Menu with your ASCII-art portrait as a fixed background (scaled to fit the screen, stays still while scrolling, on a black background matching the portrait; lightly shaded so the cards stay readable). Used for testing before it became the new `index.html`.
+
+- `index.html` — floating **⚙️ Page settings** button (top right). Opens a small panel with a **card transparency** slider (0–95%, default 80%), a **background image** on/off switch (off shows the original navy background) and Reset. Choices are remembered on each device.
+
+- `avatars/matrix.js` — Matrix background remade with a new picture (figure drawn with `/ \ | -` lines and katakana).
+- `avatars/detail.js` — new still background avatar **Detail**, added to the Avatar picker in ⚙️ Page settings.
+- `avatars/matrix.js` — replaced with a new Matrix picture (head-and-shoulders figure). Blank spaces inside the picture now get the same plain falling rain as the screen edges, so nothing around the figure is left empty.
+- `avatars/matrix.js` — **Matrix** avatar with an animated digital-rain effect: green streaks fall down each column with a glowing white head, and characters keep changing, while the figure's outline stays in place. Empty areas around the picture (left/right on PC, top/bottom on phones) are filled with plain falling rain so the whole screen is covered. Pick it in ⚙️ Page settings → Avatar. Stops animating when the tab is hidden, the background is switched off, or the device asks for reduced motion.
+- `avatars/ccc.js` — your ASCII-art portrait, moved out of `index.html` into its own file. New avatars go in this `avatars/` folder.
 
 ### Changed
+- `index.html` — background avatar now loads from the `avatars/` folder, listed in the `AVATARS` list near the bottom of the page. `index.html` shrank from ~215 KB to ~19 KB. When there are 2 or more avatars, an **Avatar** picker appears in ⚙️ Page settings (choice remembered).
+- `index.html` — cards are now 80% transparent by default (was about 18%).
+- `index.html` — group headings slightly larger, with more space between groups.
+- `index.html` — added a thank-you note in the footer: "All apps created with the assistance of Gemini and Claude. Everyone can code." The footer now sits on a dark panel so it stays readable over the portrait.
+
+### Fixed
+- `index.html` — Utilities Tools group was laid out differently from the others (its name clashed with the filter-row style). It now matches the rest.
+- `index.html` — each card's coloured side stripe now uses its own group's colour (before, every card showed teal).
+
+### Changed (earlier today)
 - `index.html` — new **Puzzle Games** section (below Multiplayer Games) with Fix the L-Block, plus a 🧩 Puzzles filter button.
 
 ---
