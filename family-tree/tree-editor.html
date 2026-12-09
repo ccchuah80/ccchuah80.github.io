@@ -97,7 +97,12 @@ ul.tl.root{border:0;padding:0;margin:0}
 .nb:hover{border-color:var(--gold)}
 .nb.M{border-top:3px solid var(--male)}.nb.F{border-top:3px solid var(--female)}
 .nb.dead{background:#f5f5f4}
-.nb.sel{box-shadow:0 0 0 2px var(--gold)}
+@keyframes glow{0%,100%{box-shadow:0 0 0 2px #f59e0b,0 0 10px 3px rgba(245,158,11,.5)}50%{box-shadow:0 0 0 2px #f59e0b,0 0 24px 9px rgba(245,158,11,.85)}}
+.nb.sel{position:relative;z-index:2;background:#fffbeb;animation:glow 1.6s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.nb.sel{animation:none;box-shadow:0 0 0 2px #f59e0b,0 0 16px 6px rgba(245,158,11,.7)}}
+.hint{font-size:11px;color:#92400e;min-height:14px}
+.agebox{font-size:13px;color:var(--ink2);background:#fffbeb;border:1px solid #fde68a;border-radius:9px;padding:7px 10px}
+.agebox .privacy{display:block;font-size:11px;color:#9a3412;margin-top:3px}
 .nb .n{font:700 14px 'Noto Serif SC',serif;display:block}
 .nb .s{font-size:10.5px;color:var(--muted);display:block}
 .nb .t{font-size:10px;color:var(--gold);display:block}
@@ -130,6 +135,9 @@ label.chk{display:flex;flex-direction:row;align-items:center;gap:8px;font-size:1
 .ed-sec h4{margin:0 0 8px;font-size:12px;color:var(--ink2)}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{border:1px solid #e0d3b0;background:#fff;border-radius:999px;padding:3px 10px;font-size:13px;cursor:pointer;font-family:'Noto Serif SC',serif}
+.chip.dead{border-color:#dc2626;background:#fef2f2;color:#991b1b}
+.chip.dead:hover{border-color:#b91c1c;background:#fee2e2}
+.out-mark{font-size:9px;color:#075985;background:#e0f2fe;border-radius:4px;padding:0 3px;margin-left:2px;font-family:Inter,sans-serif}
 .chip:hover{border-color:var(--gold);background:#fffbeb}
 .muted{color:var(--muted);font-size:12px}
 .backdrop{display:none}
@@ -137,6 +145,15 @@ label.chk{display:flex;flex-direction:row;align-items:center;gap:8px;font-size:1
 .banner[hidden]{display:none}
 .banner b{font-weight:700}
 .banner .sp{flex:1}
+.pw-back{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:90;display:flex;align-items:center;justify-content:center;padding:16px}
+.pw-back[hidden]{display:none}
+.pw-box{background:#fffdf8;border-radius:18px;padding:20px;width:min(380px,100%);box-shadow:0 20px 50px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:10px}
+.pw-box h3{margin:0;font-size:19px}
+.pw-box p{margin:0;font-size:13px;color:var(--ink2);line-height:1.6}
+.pw-box input{padding:10px 12px;border:1px solid #d6d3d1;border-radius:10px;font-size:15px}
+.pw-box input[hidden]{display:none}
+.pw-err{font-size:12px;color:var(--crim);min-height:16px}
+.pw-btns{display:flex;justify-content:flex-end;gap:8px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:#292524;color:#fef3c7;padding:10px 16px;border-radius:12px;font-size:13px;opacity:0;pointer-events:none;transition:.25s;z-index:80;box-shadow:0 6px 20px rgba(0,0,0,.3)}
 .toast.show{opacity:1;transform:translateX(-50%)}
 footer{text-align:center;font-size:12px;color:var(--muted);padding:0 16px 30px}
@@ -174,6 +191,7 @@ footer a{color:#92400e}
     </div>
     <div class="hbtns">
       <span class="saved" id="savedMsg"></span>
+      <button class="btn dark sm" id="lockBtn" hidden></button>
       <button class="btn dark sm" id="undoBtn" title="Ctrl+Z">↶ 撤销</button>
       <a class="btn dark sm" href="../chuah_family_tree.html" style="text-decoration:none" title="查看族谱页">📖 族谱页</a>
       <button class="btn gold sm" id="exportBtn" title="把修改写入 chuah_family_tree_data.js (Ctrl+S)">💾 保存到文件</button>
@@ -208,9 +226,20 @@ footer a{color:#92400e}
 </main>
 <div class="backdrop" id="backdrop"></div>
 <div class="toast" id="toast"></div>
+<div class="pw-back" id="pwBack" hidden>
+  <form class="pw-box" id="pwForm" autocomplete="off">
+    <h3 id="pwTitle" class="serif"></h3>
+    <p id="pwText"></p>
+    <input type="password" id="pw1" placeholder="家族密码 Password" autocomplete="off">
+    <input type="password" id="pw2" placeholder="再输入一次 Confirm" autocomplete="off">
+    <div class="pw-err" id="pwErr"></div>
+    <div class="pw-btns"><button type="button" class="btn sm" id="pwCancel">取消</button><button type="submit" class="btn gold sm" id="pwOk">确定</button></div>
+  </form>
+</div>
 
 <footer>
   按 <b>💾 保存到文件</b> 把修改写入 family-tree 文件夹里的 <b>chuah_family_tree_data.js</b>，族谱页就会显示新资料；再把这个文件上传到 GitHub，网站就会更新。
+  <button class="btn sm" id="changePwBtn" hidden style="font-size:11px;padding:2px 8px;margin-left:4px">🔑 更换家族密码</button>
   <button class="btn sm" id="forgetFileBtn" style="font-size:11px;padding:2px 8px;margin-left:4px">重新选择保存文件</button><br>
   Save to file writes your changes into family-tree/chuah_family_tree_data.js. Then upload that file to GitHub to update the website. · <a href="../chuah_family_tree.html">族谱页</a> · <a href="../index.html">← Main Menu</a>
 </footer>
@@ -225,7 +254,7 @@ footer a{color:#92400e}
 
 const STORE = 'chuahFamilyTree.v1';
 const GEN_CHAR = {1:'贻',2:'书',3:'方',4:'自',5:'远',6:'树',7:'德',8:'世',9:'尤',10:'长',11:'崇',12:'尚',13:'期'};
-const FIELDS = ['name','gender','title','birth','death','deceased','spouse','spouseDeceased','spouseDeath','note'];
+const FIELDS = ['name','gender','title','birth','hideBirth','birthEnc','death','deceased','spouse','spouseBirth','spouseHideBirth','spouseBirthEnc','spouseDeceased','spouseDeath','note'];
 
 /* ---------- Original data (from chuah_family_tree.html) ---------- */
 function P(name, gender, extra, kids){ return Object.assign({ name, gender }, extra || {}, { kids: kids || [] }); }
@@ -289,7 +318,7 @@ function seedTree(){
 
 let idSeq = 0;
 function uid(){ return 'p' + Date.now().toString(36) + (idSeq++).toString(36) + Math.random().toString(36).slice(2,5); }
-function blank(extra){ return Object.assign({ id:uid(), parentId:null, name:'', gender:'', title:'', birth:'', death:'', deceased:false, spouse:'', spouseDeceased:false, spouseDeath:'', note:'' }, extra || {}); }
+function blank(extra){ return Object.assign({ id:uid(), parentId:null, name:'', gender:'', title:'', birth:'', hideBirth:false, birthEnc:'', death:'', deceased:false, spouse:'', spouseBirth:'', spouseHideBirth:false, spouseBirthEnc:'', spouseDeceased:false, spouseDeath:'', note:'' }, extra || {}); }
 function flatten(node, parentId, out){
   const { kids, ...rest } = node;
   const p = blank(Object.assign({}, rest, { parentId }));
@@ -317,11 +346,189 @@ function descendants(id){ const out = []; const stack = [id]; while (stack.lengt
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function isOuter(p){ return genOf(p) >= 10 && p.name && p.name[0] !== '蔡'; }
 // "王彩华 (已故)" / "陈吉家 (1-11-2026 已故)" — spouse name with their status
+// spouse in the list and chart: name only, plus 已故 — no dates
 function spouseText(p){
   if (!p.spouse) return '';
-  const st = [p.spouseDeath, p.spouseDeceased ? '已故' : ''].filter(Boolean).join(' ');
-  return p.spouse + (st ? ' (' + st + ')' : '');
+  return p.spouse + (p.spouseDeceased ? ' (已故)' : '');
 }
+/* ---------- Dates: lunar calendar & age ---------- */
+// Accepts 1939-09-20, 1939/9/20 or 20-9-1939 (day-month-year). A bare year ("1997") counts as not exact.
+function parseDate(s){
+  s = String(s || '').trim();
+  let m = s.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})$/), y, mo, d;
+  if (m){ y = +m[1]; mo = +m[2]; d = +m[3]; }
+  else if ((m = s.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})$/))){ d = +m[1]; mo = +m[2]; y = +m[3]; }
+  else { m = s.match(/^(\d{4})/); return m ? { y:+m[1], exact:false } : null; }
+  const dt = new Date(y, mo - 1, d);
+  if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) return { y, exact:false };
+  return { y, mo, d, date:dt, exact:true };
+}
+const LUNAR_DAY = ['','初一','初二','初三','初四','初五','初六','初七','初八','初九','初十','十一','十二','十三','十四','十五','十六','十七','十八','十九','二十','廿一','廿二','廿三','廿四','廿五','廿六','廿七','廿八','廿九','三十'];
+function lunarText(s){
+  const d = parseDate(s);
+  if (!d || !d.exact) return '';
+  try {
+    const parts = new Intl.DateTimeFormat('zh-CN-u-ca-chinese', { year:'numeric', month:'long', day:'numeric' }).formatToParts(d.date);
+    const get = t => (parts.find(x => x.type === t) || {}).value || '';
+    const day = parseInt(get('day'), 10);
+    return '农历 ' + get('yearName') + '年 ' + get('month') + (LUNAR_DAY[day] || get('day'));
+  } catch (e) { return ''; }
+}
+function ageInfo(p){
+  if (p.hideBirth) return null;
+  const b = parseDate(p.birth);
+  if (!b) return null;
+  let e;
+  if (p.deceased){ e = parseDate(p.death); if (!e) return null; }
+  else { const n = new Date(); e = { y:n.getFullYear(), mo:n.getMonth() + 1, d:n.getDate(), exact:true }; }
+  let n = e.y - b.y, approx = true;
+  if (b.exact && e.exact){ approx = false; if (e.mo < b.mo || (e.mo === b.mo && e.d < b.d)) n--; }
+  if (n < 0 || n > 130) return null;
+  return { n, approx, dead: !!p.deceased };
+}
+function ageText(p){
+  const a = ageInfo(p);
+  return a ? (a.dead ? '享年' : '现年') + (a.approx ? '约' : '') + a.n + '岁' : '';
+}
+
+/* ---------- 🔒 Hidden birthdays: encrypted with a family password ----------
+   For people marked 隐藏生日, the birth date is saved in the data file only as
+   AES-256-GCM ciphertext (birthEnc); the key comes from the family password via
+   PBKDF2-SHA256. The password itself is never saved. The family tree page never
+   decrypts — hidden birthdays always stay blank there. */
+const ENC_ITER = 310000, ENC_CHECK = 'chuah-family-ok';
+let cryptoKey = null;                                      // set after unlocking; memory only
+const b64 = u => { let s = ''; new Uint8Array(u).forEach(c => s += String.fromCharCode(c)); return btoa(s); };
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function deriveKey(pw, salt, iter){
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name:'PBKDF2', salt:unb64(salt), iterations:iter, hash:'SHA-256' }, base, { name:'AES-GCM', length:256 }, false, ['encrypt','decrypt']);
+}
+async function encWith(key, text){
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name:'AES-GCM', iv }, key, new TextEncoder().encode(text)));
+  const out = new Uint8Array(12 + ct.length); out.set(iv); out.set(ct, 12); return b64(out);
+}
+async function decWith(key, s){
+  const u = unb64(s);
+  return new TextDecoder().decode(await crypto.subtle.decrypt({ name:'AES-GCM', iv:u.slice(0, 12) }, key, u.slice(12)));
+}
+// [date field, hide flag, encrypted copy] — the person's own birthday and the spouse's
+const SECRET = [['birth','hideBirth','birthEnc'], ['spouseBirth','spouseHideBirth','spouseBirthEnc']];
+function isLocked(p, i = 0){ const [, h, e] = SECRET[i]; return !!(p && p[h] && p[e] && !cryptoKey); }
+function hasEncrypted(){ return data.people.some(p => SECRET.some(([, h, e]) => p[h] && p[e])); }
+// the draft kept in this browser never contains hidden birthdays in plain text
+function draftJSON(){ const d = clone(data); d.people.forEach(p => SECRET.forEach(([f, h]) => { if (p[h]) p[f] = ''; })); return JSON.stringify(d); }
+// signature that ignores the ciphertext (it changes on every save)
+function peopleSig(people){ return sig((people || []).map(p => { const o = Object.assign({}, p); delete o.birthEnc; delete o.spouseBirthEnc; return o; })); }
+
+function askPassword(mode){                 // mode: 'set' | 'unlock' | 'change'
+  return new Promise(resolve => {
+    const back = document.getElementById('pwBack'), f = document.getElementById('pwForm');
+    const p1 = document.getElementById('pw1'), p2 = document.getElementById('pw2'), err = document.getElementById('pwErr');
+    const T = {
+      set:    ['🔑 设置家族密码', '隐藏的生日会用这个密码加密后才写进资料文件。密码<b>不会被保存</b>，忘记了就无法再看到隐藏的生日，请把它存在安全的地方（例如 Mac 的“密码 Passwords” App）。建议至少 12 个字符。'],
+      unlock: ['🔑 输入家族密码', '解锁后才能查看与修改隐藏的生日（只在这个页面打开期间有效）。'],
+      change: ['🔑 更换家族密码', '输入新密码。保存后，所有隐藏的生日会用新密码重新加密。']
+    }[mode];
+    document.getElementById('pwTitle').textContent = T[0];
+    document.getElementById('pwText').innerHTML = T[1];
+    p1.value = p2.value = ''; err.textContent = '';
+    p2.hidden = mode === 'unlock';
+    back.hidden = false; setTimeout(() => p1.focus(), 30);
+    const done = v => { back.hidden = true; f.onsubmit = null; document.getElementById('pwCancel').onclick = null; resolve(v); };
+    document.getElementById('pwCancel').onclick = () => done(null);
+    f.onsubmit = async ev => {
+      ev.preventDefault();
+      const a = p1.value;
+      if (mode !== 'unlock'){
+        if (a.length < 8){ err.textContent = '密码至少要 8 个字符（建议 12 个以上）'; return; }
+        if (a !== p2.value){ err.textContent = '两次输入的密码不一样'; return; }
+        return done(a);
+      }
+      if (!a) return;
+      err.textContent = '检查中…';
+      try {
+        const key = await deriveKey(a, data.crypto.salt, data.crypto.iter);
+        if (await decWith(key, data.crypto.check) !== ENC_CHECK) throw 0;
+        done(key);
+      } catch (e) { err.textContent = '密码不正确'; p1.select(); }
+    };
+  });
+}
+async function newKeyFromPassword(pw){
+  const salt = b64(crypto.getRandomValues(new Uint8Array(16)));
+  const key = await deriveKey(pw, salt, ENC_ITER);
+  data.crypto = { v:1, kdf:'PBKDF2-SHA256', cipher:'AES-256-GCM', iter:ENC_ITER, salt, check: await encWith(key, ENC_CHECK) };
+  return key;
+}
+// Which encrypted birthdays have been decrypted in this session ("id:field").
+// An encrypted birthday is only ever cleared when we know what it contained.
+const decrypted = new Set();
+async function decryptAll(key){
+  let fail = 0;
+  for (const list of [data.people, baseData ? baseData.people : []])
+    for (const p of list) for (const [f, h, e] of SECRET) if (p[h] && p[e]){
+      try { p[f] = await decWith(key, p[e]); if (list === data.people) decrypted.add(p.id + ':' + e); }
+      catch (err) { fail++; }
+    }
+  return fail;
+}
+async function unlock(){
+  if (!data.crypto) return toast('还没有设置家族密码');
+  const key = await askPassword('unlock');
+  if (!key) return;
+  cryptoKey = key;
+  const fail = await decryptAll(key);
+  index(); renderAll(); updateLockBtn();
+  toast(fail ? '🔓 已解锁 · 有 ' + fail + ' 个生日无法解密，已保留原样' : '🔓 已解锁隐藏的生日');
+}
+function lock(){
+  if (dirty && !confirm('有尚未保存的修改。上锁后，未保存的隐藏生日修改会消失，其他修改会保留。继续？')) return;
+  cryptoKey = null; decrypted.clear();
+  for (const list of [data.people, baseData ? baseData.people : []]) list.forEach(p => SECRET.forEach(([f, h, e]) => { if (p[h] && p[e]) p[f] = ''; }));
+  index(); renderAll(); updateLockBtn(); save();
+  toast('🔒 已上锁');
+}
+async function changePassword(){
+  if (!cryptoKey) return toast('请先解锁');
+  const pw = await askPassword('change'); if (!pw) return;
+  cryptoKey = await newKeyFromPassword(pw);
+  markDirty(); toast('新密码已设置 · 请按“💾 保存到文件”，所有隐藏生日会用新密码重新加密');
+}
+function updateLockBtn(){
+  const b = document.getElementById('lockBtn'), c = document.getElementById('changePwBtn');
+  const show = !!(data && (data.crypto || cryptoKey));     // nothing to unlock until a family password exists
+  b.hidden = !show;
+  b.textContent = cryptoKey ? '🔓 上锁' : '🔑 解锁生日';
+  b.title = cryptoKey ? '隐藏的生日已解锁 · 按此重新上锁' : '输入家族密码以查看隐藏的生日';
+  if (c) c.hidden = !cryptoKey;
+}
+// before saving: encrypt every hidden birthday (asks for the password when needed)
+async function encryptHidden(){
+  const needKey = data.people.some(p => SECRET.some(([f, h]) => p[h] && p[f]));
+  if (needKey && !cryptoKey){
+    if (data.crypto){
+      const key = await askPassword('unlock'); if (!key) return false;
+      cryptoKey = key;
+      await decryptAll(key);                 // read every existing hidden birthday first, so none is lost
+      updateLockBtn(); renderEditor();
+    } else {
+      const pw = await askPassword('set'); if (!pw) return false;
+      cryptoKey = await newKeyFromPassword(pw); updateLockBtn();
+    }
+  }
+  for (const p of data.people){
+    for (const [f, h, e] of SECRET){
+      if (!p[h]){ p[e] = ''; continue; }                     // not hidden: nothing encrypted
+      if (p[f]) p[e] = await encWith(cryptoKey, p[f]);       // (re-)encrypt the known date
+      else if (p[e] && decrypted.has(p.id + ':' + e)) p[e] = '';   // it was unlocked and then cleared on purpose
+      // otherwise keep the existing ciphertext exactly as it is
+    }
+  }
+  return true;
+}
+
 function genLabel(g){ return '第' + g + '代' + (GEN_CHAR[g] ? ' · ' + GEN_CHAR[g] + '字辈' : ''); }
 
 /* ---------- Save / load ---------- */
@@ -335,16 +542,16 @@ function readDraft(){
 function fmtDate(iso){ if (!iso) return '未知'; const d = new Date(iso); return isNaN(d) ? iso : d.toLocaleString('zh-CN', { year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit' }); }
 function fromBase(){
   const d = clone(baseData || seedData());
-  d.baseSig = sig(d.people);
+  d.baseSig = peopleSig(d.people);
   return d;
 }
 // short fingerprint of a people list, used to tell whether the file changed since the draft began
 function sig(people){ const t = JSON.stringify(people || []); let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return t.length + ':' + h; }
 function startEditor(site){
   baseData = valid(site) ? site : null;
-  const fileSig = baseData ? sig(baseData.people) : '';
+  const fileSig = baseData ? peopleSig(baseData.people) : '';
   const draft = readDraft();
-  if (draft && baseData && sig(draft.people) === fileSig){
+  if (draft && baseData && peopleSig(draft.people) === fileSig){
     data = draft; data.baseSig = fileSig; markClean();
   } else if (draft && baseData && draft.baseSig !== fileSig){
     data = fromBase(); markClean();
@@ -355,7 +562,10 @@ function startEditor(site){
     data = fromBase(); markClean();
     if (!baseData) setStatus('⚠ 找不到 ' + DATA_FILE + '，使用内置资料');
   }
-  index(); updateUndo(); renderAll();
+  if (baseData) data.crypto = baseData.crypto || data.crypto || null;   // the password settings always come from the file
+  if (baseData) { const bp = new Map(baseData.people.map(p => [p.id, p])); data.people.forEach(p => { const b = bp.get(p.id); if (b) SECRET.forEach(([f, h, e]) => { if (p[h] && !p[f] && b[e]) p[e] = b[e]; }); }); }
+  index(); updateUndo(); renderAll(); updateLockBtn();
+  restoreViewState();
 }
 let pendingDraft = null;
 let dirty = false;
@@ -377,11 +587,9 @@ function save(){
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
     try {
-      localStorage.setItem(STORE, JSON.stringify(data));
-      const t = new Date();
-      void t;
+      localStorage.setItem(STORE, draftJSON());
     } catch (e) {}
-    if (baseData && sig(data.people) === sig(baseData.people)) markClean(); else markDirty();
+    if (baseData && peopleSig(data.people) === peopleSig(baseData.people)) markClean(); else markDirty();
   }, 250);
 }
 function snapshot(){
@@ -465,6 +673,7 @@ function renderList(){
   document.getElementById('listView').innerHTML = html
     ? `<ul class="tl root">${html}</ul>`
     : `<div class="ed-empty">${m ? '没有找到符合的族人' : '族谱是空的 — <button class="btn gold sm" data-act="addRoot">＋ 添加始祖</button>'}</div>`;
+  saveViewState();
 }
 
 function renderChart(){
@@ -491,10 +700,12 @@ function renderChart(){
     return `<li>${box(p)}<ul>${kids.map(li).join('')}</ul></li>`;
   };
   const cv = document.getElementById('chartView');
+  const sameRoot = cv.dataset.root === root.id, sl = cv.scrollLeft, st = cv.scrollTop;
   cv.innerHTML = `<div class="ft"><ul>${li(root)}</ul></div>`;
-  // start with the top person in the middle of the view
-  const top = cv.querySelector('.nb');
-  if (top) cv.scrollLeft = top.offsetLeft + top.offsetWidth / 2 - cv.clientWidth / 2;
+  cv.dataset.root = root.id;
+  if (sameRoot){ cv.scrollLeft = sl; cv.scrollTop = st; }   // selecting or editing someone doesn't move the chart
+  else { const top = cv.querySelector('.nb'); if (top) cv.scrollLeft = top.offsetLeft + top.offsetWidth / 2 - cv.clientWidth / 2; }
+  saveViewState();
 }
 
 function renderEditor(){
@@ -526,12 +737,17 @@ function renderEditor(){
       <div class="field"><label>性别 <small>Gender</small></label>
         <select data-f="gender"><option value="">未填</option><option value="M" ${p.gender==='M'?'selected':''}>男 Male</option><option value="F" ${p.gender==='F'?'selected':''}>女 Female</option></select></div>
       <div class="field full"><label>称谓 / 排行 <small>Title / rank</small></label><input data-f="title" value="${esc(p.title)}" placeholder="如：NO.1 长兄 · 大房、B.No 2"></div>
-      <div class="field"><label>出生 <small>Born · 可留空</small></label><input data-f="birth" value="${esc(p.birth)}" placeholder="YYYY-MM-DD"></div>
-      <div class="field"><label>逝世 <small>Died · 可留空</small></label><input data-f="death" value="${esc(p.death)}" placeholder="YYYY-MM-DD"></div>
-      <label class="chk field full"><input type="checkbox" data-f="deceased" ${p.deceased ? 'checked' : ''}> 已故 Deceased <small style="font-weight:400;color:#a8a29e">（无日期也可勾选）</small></label>
-      <div class="field full"><label>配偶 <small>Spouse</small></label><input data-f="spouse" value="${esc(p.spouse)}" placeholder="如：王彩华"></div>
-      <div class="field"><label>配偶逝世 <small>Died · 可留空</small></label><input data-f="spouseDeath" value="${esc(p.spouseDeath)}" placeholder="YYYY-MM-DD"></div>
-      <label class="chk field sp-chk"><input type="checkbox" data-f="spouseDeceased" ${p.spouseDeceased ? 'checked' : ''}> 配偶已故</label>
+      <div class="field"><label>出生 <small>Born · 可留空</small></label><input data-f="birth" value="${esc(p.birth)}" ${isLocked(p) ? 'disabled placeholder="🔒 已加密 · 请先解锁"' : 'placeholder="YYYY-MM-DD"'}><small class="hint" data-hint="birth"></small></div>
+      <div class="field"><label>逝世 <small>Died · 可留空</small></label><input data-f="death" value="${esc(p.death)}" placeholder="YYYY-MM-DD"><small class="hint" data-hint="death"></small></div>
+      <label class="chk field"><input type="checkbox" data-f="deceased" ${p.deceased ? 'checked' : ''}> 已故 <small style="font-weight:400;color:#a8a29e">（无日期也可）</small></label>
+      <label class="chk field" title="族谱页不会显示此人的生日和年龄；生日会用家族密码加密后才写进资料文件。"><input type="checkbox" data-f="hideBirth" ${p.hideBirth ? 'checked' : ''} ${isLocked(p) ? 'disabled' : ''}> 🔒 隐藏生日</label>
+      <div class="field full agebox" id="ageBox"></div>
+      <div class="field full"><label>配偶 <small>Spouse</small></label><input data-f="spouse" value="${esc(p.spouse)}" placeholder="输入姓名"></div>
+      <div class="field"><label>配偶出生 <small>Born · 可留空</small></label><input data-f="spouseBirth" value="${esc(p.spouseBirth || '')}" ${isLocked(p, 1) ? 'disabled placeholder="🔒 已加密 · 请先解锁"' : 'placeholder="YYYY-MM-DD"'}><small class="hint" data-hint="spouseBirth"></small></div>
+      <div class="field"><label>配偶逝世 <small>Died · 可留空</small></label><input data-f="spouseDeath" value="${esc(p.spouseDeath)}" placeholder="YYYY-MM-DD"><small class="hint" data-hint="spouseDeath"></small></div>
+      <label class="chk field"><input type="checkbox" data-f="spouseDeceased" ${p.spouseDeceased ? 'checked' : ''}> 配偶已故</label>
+      <label class="chk field" title="族谱页不会显示配偶的生日和年龄；生日会用家族密码加密后才写进资料文件。"><input type="checkbox" data-f="spouseHideBirth" ${p.spouseHideBirth ? 'checked' : ''} ${isLocked(p, 1) ? 'disabled' : ''}> 🔒 隐藏配偶生日</label>
+      <div class="field full agebox" id="spAgeBox"></div>
       <div class="field full"><label>备注 <small>Notes</small></label><textarea data-f="note" placeholder="居住地、事迹、喜讯…">${esc(p.note)}</textarea></div>
       <div class="field full"><label>父 / 母 <small>Parent — 移动到别的支脉</small></label>
         <select id="parentSel"><option value="">（无 · 作为始祖）</option>${parentOpts}</select></div>
@@ -545,13 +761,104 @@ function renderEditor(){
       <button class="btn sm" data-act="chartHere">◎ 图表</button>
       <button class="btn danger sm" data-act="delete">🗑 删除</button>
     </div>
-    <div class="ed-sec">
-      <h4>子女 Children (${kids.length})</h4>
-      ${kids.length ? `<div class="chips">${kids.map(k => `<span class="chip" data-id="${k.id}">${k.gender==='F'?'♀':k.gender==='M'?'♂':''} ${esc(k.name) || '(未命名)'}</span>`).join('')}</div>` : '<span class="muted">尚无子女记录</span>'}
-    </div>`;
+    ${(() => {
+      const { levels, more } = descendantLevels(p);
+      if (!levels.length) return '<div class="ed-sec"><h4>子女 Children (0)</h4><span class="muted">尚无子女记录</span></div>';
+      return levels.map((lv, i) => `<div class="ed-sec">
+        <h4>${lv.term} (${lv.list.length})${levelSummary(lv, i) ? ' · ' + levelSummary(lv, i) : ''}</h4>
+        ${i >= 2 ? '' : `<div class="chips">${lv.list.map(d => `<span class="chip${d.person.deceased ? ' dead' : ''}" data-id="${d.person.id}" title="父/母：${esc(d.parent.name)}">${d.person.gender==='F'?'♀':d.person.gender==='M'?'♂':''} ${esc(d.person.name) || '(未命名)'}${d.outer ? '<sup class="out-mark">外</sup>' : ''}</span>`).join('')}</div>`}
+      </div>`).join('') + (more ? `<div class="ed-sec muted">另有第五代以后的后代 ${more} 位</div>` : '');
+    })()}`;
+  refreshDateHints();
 }
 
 /* ---------- Actions ---------- */
+function refreshDateHints(){
+  const p = selected && byId.get(selected); if (!p) return;
+  document.querySelectorAll('#editor .hint').forEach(h => {
+    const v = p[h.dataset.hint], d = parseDate(v), l = lunarText(v);
+    h.textContent = l || (v && !d ? '⚠ 日期格式：YYYY-MM-DD' : (v && d && !d.exact ? '（只有年份，无法换算农历）' : ''));
+  });
+  const sb = document.getElementById('spAgeBox');
+  if (sb){
+    if (isLocked(p, 1)){
+      sb.innerHTML = '🔒 配偶生日已加密 <button class="btn sm" data-act="unlock" style="margin-left:6px">🔑 输入密码查看</button><span class="privacy">族谱页不显示配偶的生日与年龄。</span>';
+    } else {
+      const a = p.spouse ? ageText({ birth:p.spouseBirth || '', death:p.spouseDeath || '', deceased:!!p.spouseDeceased }) : '';
+      sb.innerHTML = (a ? '🎂 配偶' + a : '<span style="color:#a8a29e">填写配偶出生日期即可自动计算年龄</span>')
+        + (p.spouseHideBirth ? ' <span class="privacy">🔒 族谱页不显示配偶生日与年龄 · 保存时会用家族密码加密</span>' : '');
+    }
+  }
+  const box = document.getElementById('ageBox');
+  if (box){
+    if (isLocked(p)){
+      box.innerHTML = '🔒 生日已加密 <button class="btn sm" data-act="unlock" style="margin-left:6px">🔑 输入密码查看</button><span class="privacy">族谱页不显示此人的生日与年龄。</span>';
+      return;
+    }
+    const a = ageText(Object.assign({}, p, { hideBirth:false }));
+    box.innerHTML = (a ? '🎂 ' + a : '<span style="color:#a8a29e">填写出生日期即可自动计算年龄</span>')
+      + (p.hideBirth ? ' <span class="privacy">🔒 族谱页不显示生日与年龄 · 保存时生日会用家族密码加密，网站上看不到</span>' : '');
+  }
+}
+/* ---------- Remember where you were (view, open branches, selection, scroll) ---------- */
+const VIEW_KEY = 'chuahTreeEditor.view';
+let viewReady = false, viewTimer = null;
+function saveViewState(){
+  if (!viewReady) return;
+  clearTimeout(viewTimer);
+  viewTimer = setTimeout(() => {
+    const lv = document.getElementById('listView'), cv = document.getElementById('chartView');
+    try { localStorage.setItem(VIEW_KEY, JSON.stringify({
+      view, selected, chartRoot, collapsed:[...collapsed],
+      listTop: lv.scrollTop, chartLeft: cv.scrollLeft, chartTop: cv.scrollTop, pageY: window.scrollY
+    })); } catch (e) {}
+  }, 150);
+}
+function restoreViewState(){
+  let st = null;
+  try { st = JSON.parse(localStorage.getItem(VIEW_KEY) || 'null'); } catch (e) {}
+  if (st){
+    if (st.view === 'list' || st.view === 'chart') view = st.view;
+    collapsed = new Set((st.collapsed || []).filter(id => byId.has(id)));
+    selected = st.selected && byId.has(st.selected) ? st.selected : null;
+    chartRoot = st.chartRoot && byId.has(st.chartRoot) ? st.chartRoot : null;
+    renderAll();
+    requestAnimationFrame(() => {
+      const lv = document.getElementById('listView'), cv = document.getElementById('chartView');
+      if (view === 'list') lv.scrollTop = st.listTop || 0;
+      else { cv.scrollLeft = st.chartLeft || 0; cv.scrollTop = st.chartTop || 0; }
+      if (st.pageY) window.scrollTo(0, st.pageY);
+      viewReady = true;
+    });
+  } else viewReady = true;
+}
+['listView', 'chartView'].forEach(id => document.getElementById(id).addEventListener('scroll', saveViewState, { passive:true }));
+window.addEventListener('scroll', saveViewState, { passive:true });
+
+// Descendants of a person, up to 4 generations: 子女 → 孙辈 → 曾孙辈 → 玄孙辈.
+// "外" marks a line that passes through a daughter (e.g. a daughter's children are 外孙).
+const DESC_TERMS = ['子女', '孙辈', '曾孙辈', '玄孙辈'];
+const DESC_SHORT = ['', '孙', '曾孙', '玄孙'];
+function descendantLevels(p){
+  const levels = [];
+  let cur = kidsOf(p.id).map(k => ({ person:k, outer:false, parent:p }));
+  for (let i = 0; i < 4 && cur.length; i++){
+    levels.push({ term:DESC_TERMS[i], short:DESC_SHORT[i], list:cur });
+    cur = cur.flatMap(d => kidsOf(d.person.id).map(k => ({ person:k, outer:d.outer || d.person.gender === 'F', parent:d.person })));
+  }
+  let more = 0; const st = cur.map(d => d.person);      // anyone beyond the 4th generation
+  while (st.length){ const x = st.pop(); more++; st.push(...kidsOf(x.id)); }
+  return { levels, more };
+}
+function cnNum(n){ const C = '〇一二三四五六七八九'; return n < 10 ? C[n] : n === 10 ? '十' : n < 20 ? '十' + C[n - 10] : C[Math.floor(n / 10)] + '十' + (n % 10 ? C[n % 10] : ''); }
+function levelSummary(lv, i){
+  const m = lv.list.filter(d => d.person.gender === 'M').length, f = lv.list.filter(d => d.person.gender === 'F').length;
+  let t = (m || f) ? (i === 0 ? '生' : '') + (m ? cnNum(m) + '男' : '') + (f ? cnNum(f) + '女' : '') : '';
+  const out = lv.list.filter(d => d.outer).length;
+  if (i > 0 && out) t += (t ? ' · ' : '') + '内' + lv.short + ' ' + (lv.list.length - out) + ' · 外' + lv.short + ' ' + out;
+  return t;
+}
+
 function select(id, opts){
   selected = id;
   // make sure the selected person is visible in the list
@@ -559,7 +866,7 @@ function select(id, opts){
   if (p) ancestors(p).forEach(a => collapsed.delete(a.id));
   renderTree(); renderEditor();
   if (window.matchMedia('(max-width:900px)').matches && !(opts && opts.noSheet)) openSheet(true);
-  const row = document.querySelector(`#listView .row[data-id="${id}"], #chartView .nb[data-id="${id}"]`);
+  const row = view === 'list' && document.querySelector(`#listView .row[data-id="${id}"]`);   // the chart stays where it is
   if (row && !(opts && opts.noScroll)) row.scrollIntoView({ block:'nearest', inline:'center' });
 }
 function openSheet(on){
@@ -655,9 +962,11 @@ async function kvDel(k){ try { const db = await idb(); db.transaction('kv', 'rea
 function buildFileText(){
   const out = { version:1, title:data.title || '济阳蔡氏家族谱', updated:data.updated, people:data.people.map(p => {
     const o = { id:p.id, parentId:p.parentId || null };
-    FIELDS.forEach(f => { o[f] = p[f] == null ? (f === 'deceased' || f === 'spouseDeceased' ? false : '') : p[f]; });
+    FIELDS.forEach(f => { o[f] = p[f] == null ? (f === 'deceased' || f === 'spouseDeceased' || f === 'hideBirth' || f === 'spouseHideBirth' ? false : '') : p[f]; });
+    SECRET.forEach(([f, h, e]) => { if (o[h]) o[f] = ''; else o[e] = ''; });   // 🔒 only the encrypted copy is written
     return o;
   }) };
+  if (data.crypto) out.crypto = data.crypto;
   const text = '/* 济阳蔡氏家族谱资料 · Chuah family tree data\n'
     + '   Used by chuah_family_tree.html and family-tree/tree-editor.html.\n'
     + '   To change it: open family-tree/tree-editor.html, edit, press "保存到文件", then upload this file to GitHub. */\n'
@@ -670,6 +979,7 @@ async function pickFile(){
   return h;
 }
 async function saveToFile(){
+  if (!(await encryptHidden())){ toast('未保存：需要家族密码才能保存隐藏的生日'); return; }
   data.updated = new Date().toISOString();
   const { out, text } = buildFileText();
   if (!HAS_FS) return downloadFallback(text);
@@ -688,9 +998,9 @@ async function saveToFile(){
     }
     const w = await fileHandle.createWritable();
     await w.write(text); await w.close();
-    baseData = clone(out);
-    data.baseSig = sig(data.people);
-    try { localStorage.setItem(STORE, JSON.stringify(data)); } catch (e) {}
+    baseData = clone(Object.assign({}, out, { people: clone(data.people) }));   // keep decrypted births in memory for comparisons
+    data.baseSig = peopleSig(data.people);
+    try { localStorage.setItem(STORE, draftJSON()); } catch (e) {}
     document.getElementById('banner').hidden = true;
     const t = new Date();
     markClean('✓ 已保存到 ' + fileHandle.name + ' ' + String(t.getHours()).padStart(2,'0') + ':' + String(t.getMinutes()).padStart(2,'0'));
@@ -728,8 +1038,8 @@ function importJSON(file){
       if (!valid(d)) throw new Error('bad');
       d.people.forEach(p => FIELDS.forEach(f => { if (p[f] == null) p[f] = f === 'deceased' ? false : ''; }));
       snapshot();
-      d.baseSig = baseData ? sig(baseData.people) : '';
-      data = d; index(); selected = null; chartRoot = null; save(); renderAll();
+      d.baseSig = baseData ? peopleSig(baseData.people) : '';
+      data = d; cryptoKey = null; index(); selected = null; chartRoot = null; save(); renderAll(); updateLockBtn();
       markDirty(); toast(`已打开 ${d.people.length} 位族人 · 按“💾 保存到文件”写入`);
     } catch (e) { alert('无法读取此文件，请选择 chuah_family_tree_data.js 或由本编辑器导出的文件。\nThis is not a valid family-tree file.'); }
   };
@@ -758,7 +1068,8 @@ document.addEventListener('click', e => {
       case 'expandAll': collapsed.clear(); return renderList();
       case 'collapseAll': collapsed = new Set(data.people.filter(p => genOf(p) >= 10 && kidsOf(p.id).length).map(p => p.id)); return renderList();
       case 'useSite': return useSite();
-      case 'keepDraft': document.getElementById('banner').hidden = true; if (pendingDraft){ snapshot(); data = pendingDraft; pendingDraft = null; data.baseSig = sig(baseData.people); index(); selected = null; save(); renderAll(); } return;
+      case 'keepDraft': document.getElementById('banner').hidden = true; if (pendingDraft){ snapshot(); data = pendingDraft; pendingDraft = null; data.baseSig = peopleSig(baseData.people); index(); selected = null; save(); renderAll(); } return;
+      case 'unlock': return unlock();
       case 'clearSearch': query = ''; document.getElementById('search').value = ''; return renderList();
     }
   }
@@ -776,7 +1087,7 @@ editor.addEventListener('input', e => {
   if (pendingSnap){ snapshot(); pendingSnap = false; }
   p[f] = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
   if (f === 'name') document.getElementById('edName').textContent = p.name || '(未命名)';
-  save(); renderTree(); if (f === 'deceased' || f === 'name') renderStats();
+  save(); renderTree(); refreshDateHints(); if (f === 'hideBirth' || f === 'spouseHideBirth') updateLockBtn(); if (f === 'deceased' || f === 'name') renderStats();
 });
 editor.addEventListener('change', e => {
   if (e.target.id === 'parentSel') setParent(e.target.value);
@@ -792,6 +1103,8 @@ document.getElementById('search').addEventListener('input', e => {
 });
 document.getElementById('undoBtn').onclick = undo;
 document.getElementById('exportBtn').onclick = saveToFile;
+document.getElementById('lockBtn').onclick = () => cryptoKey ? lock() : unlock();
+document.getElementById('changePwBtn').onclick = changePassword;
 document.getElementById('forgetFileBtn').onclick = () => { fileHandle = null; kvDel('dataFile'); toast(HAS_FS ? '下次保存时会请你重新选择文件' : '此浏览器会以下载方式保存'); };
 document.getElementById('importBtn').onclick = () => document.getElementById('importFile').click();
 document.getElementById('importFile').onchange = e => { if (e.target.files[0]) importJSON(e.target.files[0]); e.target.value = ''; };
