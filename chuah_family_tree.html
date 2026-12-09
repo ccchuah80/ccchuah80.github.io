@@ -74,6 +74,100 @@
         ::-webkit-scrollbar-thumb:hover {
             background: #8b5a2b;
         }
+        /* ---------- 溯源世系: family tree viewer (list / chart) ---------- */
+        .tv-layout{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:20px;align-items:start}
+        .tv-card{background:rgba(255,255,255,.92);border:1px solid #e7e5e4;border-radius:24px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+        .tv-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:14px 16px;border-bottom:1px solid #e7e5e4}
+        .tv-search{flex:1 1 200px;min-width:0;padding:9px 12px;border-radius:12px;border:1px solid #d6d3d1;background:#fafaf9;font-size:14px}
+        .tv-search:focus{outline:2px solid #d97706;background:#fff}
+        .tv-seg{display:inline-flex;background:#f0ede6;border-radius:12px;padding:3px}
+        .tv-seg button{border:0;background:none;padding:6px 14px;border-radius:9px;font-weight:600;font-size:13px;cursor:pointer;color:#78716c}
+        .tv-seg button.on{background:#fff;color:#1c1917;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+        .tv-sub{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:8px 16px;border-bottom:1px solid #e7e5e4;font-size:12px;color:#78716c}
+        .tv-sub .sp{flex:1}
+        .tv-btn{border:0;border-radius:9px;padding:5px 10px;font-size:12px;font-weight:600;background:#f5f5f4;color:#44403c;cursor:pointer}
+        .tv-btn:hover{background:#e7e5e4}
+        .tv-btn.gold{background:#d97706;color:#fff}.tv-btn.gold:hover{background:#b45309}
+        #tv-list{padding:8px 8px 18px;max-height:calc(100vh - 230px);min-height:320px;overflow:auto}
+        ul.tv-ul{list-style:none;margin:0 0 0 9px;padding:0 0 0 20px;border-left:1px dashed #d8c89e}
+        ul.tv-ul.root{border:0;padding:0;margin:0}
+        .tv-row{display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:8px;cursor:pointer;flex-wrap:wrap;user-select:none}
+        .tv-row:hover{background:#fdf6e3}
+        .tv-row.sel{background:#fef3c7;box-shadow:inset 0 0 0 1px #f59e0b}
+        .tv-row.hit .tv-nm{background:#fde68a;border-radius:4px}
+        .tv-tog{width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;color:#78716c;border-radius:4px;flex:none}
+        .tv-tog:hover{background:#ede4cc}
+        .tv-dot{width:9px;height:9px;border-radius:50%;background:#a8a29e;flex:none}
+        .tv-dot.M{background:#2563eb}.tv-dot.F{background:#db2777}
+        .tv-nm{font:700 15px 'Noto Serif SC',serif;color:#1c1917}
+        .tv-row.dead .tv-nm{color:#57534e}
+        .tv-tag{font-size:10.5px;padding:1px 6px;border-radius:6px;background:#f5f5f4;color:#44403c;white-space:nowrap}
+        .tv-tag.dc{background:#e7e5e4;color:#57534e}
+        .tv-tag.out{background:#e0f2fe;color:#075985}
+        .tv-tag.gen{background:#292524;color:#fcd34d}
+        .tv-sps{font-size:12px;color:#78716c}
+        .tv-cnt{font-size:11px;color:#d97706;font-weight:600}
+        #tv-chart{overflow:auto;max-height:calc(100vh - 230px);min-height:320px;padding:18px 12px 24px}
+        .tv-ft{display:inline-block;min-width:100%;position:relative}
+        .tv-ft ul{position:relative;padding:18px 0 0;margin:0;display:flex;justify-content:center}
+        .tv-ft li{list-style:none;position:relative;padding:18px 3px 0;display:flex;flex-direction:column;align-items:center}
+        .tv-ft li::before,.tv-ft li::after{content:'';position:absolute;top:0;right:50%;width:50%;height:18px;border-top:1.5px solid #c8b27a}
+        .tv-ft li::after{right:auto;left:50%;border-left:1.5px solid #c8b27a}
+        .tv-ft li:only-child::before{display:none}
+        .tv-ft li:only-child::after{border-top:0}
+        .tv-ft li:first-child::before,.tv-ft li:last-child::after{border:0 none}
+        .tv-ft li:last-child::before{border-right:1.5px solid #c8b27a;border-radius:0 6px 0 0}
+        .tv-ft li:first-child::after{border-radius:6px 0 0 0}
+        .tv-ft li:only-child::after{border-radius:0}
+        .tv-ft ul ul::before{content:'';position:absolute;top:0;left:50%;height:18px;border-left:1.5px solid #c8b27a}
+        .tv-ft>ul{padding-top:0}
+        .tv-ft>ul>li{padding-top:0}
+        .tv-ft>ul>li::before,.tv-ft>ul>li::after{display:none}
+        .tv-nb{border:1px solid #e0d3b0;background:#fff;border-radius:10px;padding:5px 9px;min-width:60px;cursor:pointer;text-align:center;white-space:nowrap;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+        .tv-nb:hover{border-color:#d97706}
+        .tv-nb.M{border-top:3px solid #2563eb}.tv-nb.F{border-top:3px solid #db2777}
+        .tv-nb.dead{background:#f5f5f4}
+        @keyframes tvGlow{0%,100%{box-shadow:0 0 0 2px #f59e0b,0 0 10px 3px rgba(245,158,11,.5)}50%{box-shadow:0 0 0 2px #f59e0b,0 0 24px 9px rgba(245,158,11,.85)}}
+        .tv-nb.sel{position:relative;z-index:2;background:#fffbeb;animation:tvGlow 1.6s ease-in-out infinite}
+        @media (prefers-reduced-motion:reduce){.tv-nb.sel{animation:none;box-shadow:0 0 0 2px #f59e0b,0 0 16px 6px rgba(245,158,11,.7)}}
+        .lunar{border-bottom:1px dotted currentColor;cursor:help;position:relative;outline:none}
+        .lunar:hover::after,.lunar:focus::after{content:attr(data-lunar);position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);background:#292524;color:#fde68a;font:600 12px 'Noto Serif SC',serif;padding:5px 9px;border-radius:8px;white-space:nowrap;z-index:80;box-shadow:0 4px 12px rgba(0,0,0,.25);pointer-events:none}
+        .tv-nb .n{font:700 14px 'Noto Serif SC',serif;display:block;color:#1c1917}
+        .tv-nb .s{font-size:10.5px;color:#78716c;display:block}
+        .tv-nb .t{font-size:10px;color:#b45309;display:block}
+        .tv-leaves{border:1px dashed #d8c89e;background:#fffbf0;border-radius:10px;padding:5px;display:flex;flex-direction:column;gap:3px}
+        .tv-leaves .tv-nb{padding:3px 8px}
+        .tv-detail{position:sticky;top:96px;max-height:calc(100vh - 112px);overflow:auto}
+        .tv-dhead{padding:18px 18px 14px;border-bottom:1px solid #e7e5e4;background:linear-gradient(135deg,#fffbeb,#fff7ed);border-radius:24px 24px 0 0;position:relative}
+        .tv-dhead h3{margin:8px 0 2px;font:900 26px 'Noto Serif SC',serif;color:#1c1917}
+        .tv-crumbs{font-size:11.5px;color:#78716c;line-height:1.8;margin-top:6px}
+        .tv-crumbs a{color:#92400e;cursor:pointer}
+        .tv-crumbs a:hover{text-decoration:underline}
+        .tv-dl{padding:12px 18px;display:grid;grid-template-columns:64px 1fr;gap:8px 10px;font-size:14px;color:#292524}
+        .tv-dl dt{font-size:12px;color:#78716c;padding-top:2px}
+        .tv-dl dd{margin:0}
+        .tv-dsec{padding:12px 18px 16px;border-top:1px solid #e7e5e4}
+        .tv-dsec h4{margin:0 0 8px;font-size:12px;font-weight:700;color:#44403c}
+        .tv-chips{display:flex;flex-wrap:wrap;gap:6px}
+        .tv-chip{border:1px solid #e0d3b0;background:#fff;border-radius:999px;padding:3px 10px;font-size:13px;cursor:pointer;font-family:'Noto Serif SC',serif}
+        .tv-chip:hover{border-color:#d97706;background:#fffbeb}
+        .tv-chip.dead{border-color:#dc2626;background:#fef2f2;color:#991b1b}
+        .tv-chip.dead:hover{border-color:#b91c1c;background:#fee2e2}
+        .tv-out{font-size:9px;color:#075985;background:#e0f2fe;border-radius:4px;padding:0 3px;margin-left:2px;font-family:Inter,sans-serif}
+        .tv-empty{padding:40px 24px;text-align:center;color:#78716c}
+        .tv-close{display:none;position:absolute;right:12px;top:12px}
+        .tv-backdrop{display:none}
+        @media (max-width:900px){
+            .tv-layout{grid-template-columns:minmax(0,1fr)}
+            #tv-list,#tv-chart{max-height:none}
+            ul.tv-ul{padding-left:12px;margin-left:6px}
+            #tv-list{overflow-x:auto}
+            .tv-detail{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:60;max-height:80vh;border-radius:24px 24px 0 0;transform:translateY(105%);transition:transform .25s;box-shadow:0 -10px 30px rgba(0,0,0,.25)}
+            .tv-detail.open{transform:none}
+            .tv-close{display:inline-block}
+            .tv-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:55}
+            .tv-backdrop.show{display:block}
+        }
     </style>
 </head>
 <body class="parched-bg text-stone-800 min-h-full flex flex-col antialiased selection:bg-crimson-700 selection:text-white">
@@ -212,44 +306,29 @@
             </div>
         </section>
 
-        <!-- TAB 2: ANCESTRY / GENERATION LINEAGE TREE -->
-        <section id="tab-ancestry" class="hidden space-y-8 animate-fade-in">
-            <div class="bg-white/90 backdrop-blur rounded-3xl p-8 shadow-md border border-stone-200">
-                <div class="flex flex-col md:flex-row md:items-center justify-between border-b border-stone-200 pb-6 mb-8 gap-4">
-                    <div>
-                        <span class="text-xs font-bold uppercase tracking-wider text-amber-700 bg-amber-100 px-3 py-1 rounded-full">溯源世系</span>
-                        <h2 class="chinese-serif text-2xl sm:text-3xl font-bold text-stone-900 mt-2">蔡氏家族传承脉络</h2>
-                        <p class="text-sm text-stone-500 mt-1">从远古辈分至第十代长字辈与第十一代崇字辈之根基</p>
-                    </div>
-                    <div class="flex items-center space-x-2">
-                        <button onclick="expandAllGenerations()" class="px-4 py-2 bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-xl text-sm font-medium transition-all">展开所有节点</button>
-                        <button onclick="collapseAllGenerations()" class="px-4 py-2 bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-xl text-sm font-medium transition-all">收起折叠</button>
-                    </div>
-                </div>
-
-                <!-- Timeline / Ancestry Tree Treeview -->
-                <div class="relative border-l-2 border-amber-500/40 ml-4 sm:ml-8 space-y-12 pl-6 sm:pl-10">
-                    
-                    <!-- Generations 1-10 (built from chuah_family_tree_data.js) -->
-                    <div id="ancestry-dynamic" class="space-y-12"></div>
-
-                    <!-- Generation 11 & 12: 崇辈 & 尚辈 -->
-                    <div class="relative">
-                        <div class="absolute -left-[33px] sm:-left-[49px] top-1.5 w-6 h-6 rounded-full bg-amber-600 border-4 border-white shadow flex items-center justify-center"></div>
-                        <div class="bg-white rounded-2xl p-6 border border-stone-200 shadow-sm space-y-4">
-                            <span class="text-xs font-bold text-amber-800 uppercase tracking-wide">第十一代 (崇) & 第十二代 (尚/外曾孙)</span>
-                            <h3 class="chinese-serif text-xl font-bold text-stone-900">崇辈内外子孙与尚辈传承</h3>
-                            <p class="text-sm text-stone-600">
-                                <span id="gen11-summary"></span>点下方“枝叶传人”可详细查阅每位崇辈的配偶、子女及外曾孙详情。
-                            </p>
-                            <button onclick="switchTab('generations')" class="inline-flex items-center px-5 py-2.5 rounded-xl bg-amber-600 text-white font-medium hover:bg-amber-700 shadow transition-all text-sm">
-                                <i class="fa-solid fa-folder-tree mr-2"></i>进入枝叶传人详细卡片
-                            </button>
+        <!-- TAB 2: ANCESTRY — read-only family tree viewer (list / chart), same views as the editor -->
+        <section id="tab-ancestry" class="hidden space-y-6 animate-fade-in">
+            <div class="bg-white/90 backdrop-blur rounded-3xl p-6 sm:p-8 shadow-md border border-stone-200">
+                <span class="text-xs font-bold uppercase tracking-wider text-amber-700 bg-amber-100 px-3 py-1 rounded-full">溯源世系</span>
+                <h2 class="chinese-serif text-2xl sm:text-3xl font-bold text-stone-900 mt-2">蔡氏家族传承脉络</h2>
+                <p class="text-sm text-stone-500 mt-1">共 <b id="tv-count" class="text-stone-800">0</b> 位族人 · <span id="gen11-summary"></span>点选任一族人查看详情。</p>
+            </div>
+            <div class="tv-layout">
+                <section class="tv-card">
+                    <div class="tv-head">
+                        <input id="tv-search" class="tv-search" type="search" placeholder="搜索姓名、配偶、备注…" autocomplete="off">
+                        <div class="tv-seg" id="tv-seg">
+                            <button data-view="list" class="on">列表</button>
+                            <button data-view="chart">图表</button>
                         </div>
                     </div>
-
-                </div>
+                    <div class="tv-sub" id="tv-sub"></div>
+                    <div id="tv-list"></div>
+                    <div id="tv-chart" hidden></div>
+                </section>
+                <aside class="tv-card tv-detail" id="tv-detail"></aside>
             </div>
+            <div class="tv-backdrop" id="tv-backdrop"></div>
         </section>
 
         <!-- TAB 3: GENERATIONS & BRANCH CARDS EXPLORER -->
@@ -395,16 +474,68 @@
         function houseOf(p) { const t = (p.title || '').split('·'); return t.length > 1 ? t[1].trim() : ''; }   // "大房"
         function shortRank(p) { return rankOf(p).replace(/^NO\.?\s*\d+\s*/i, '').trim(); } // "长兄"
         function given(p) { return p.name.startsWith('蔡') ? p.name.slice(1) : p.name; }
-        function life(p) {
-            const d = [p.birth, p.death].filter(Boolean).join(' – ');
-            if (!d && !p.deceased) return '';
-            return ' (' + d + (d && p.deceased ? ' ' : '') + (p.deceased ? '已故' : '') + ')';
+        /* ---------- Dates: lunar calendar & age ---------- */
+        // Accepts 1939-09-20, 1939/9/20 or 20-9-1939 (day-month-year). A bare year ("1997") counts as not exact.
+        function parseDate(s){
+          s = String(s || '').trim();
+          let m = s.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})$/), y, mo, d;
+          if (m){ y = +m[1]; mo = +m[2]; d = +m[3]; }
+          else if ((m = s.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})$/))){ d = +m[1]; mo = +m[2]; y = +m[3]; }
+          else { m = s.match(/^(\d{4})/); return m ? { y:+m[1], exact:false } : null; }
+          const dt = new Date(y, mo - 1, d);
+          if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) return { y, exact:false };
+          return { y, mo, d, date:dt, exact:true };
         }
-        function spouseText(p) {   // "王彩华 (已故)" / "陈吉家 (1-11-2026 已故)"
+        const LUNAR_DAY = ['','初一','初二','初三','初四','初五','初六','初七','初八','初九','初十','十一','十二','十三','十四','十五','十六','十七','十八','十九','二十','廿一','廿二','廿三','廿四','廿五','廿六','廿七','廿八','廿九','三十'];
+        function lunarText(s){
+          const d = parseDate(s);
+          if (!d || !d.exact) return '';
+          try {
+            const parts = new Intl.DateTimeFormat('zh-CN-u-ca-chinese', { year:'numeric', month:'long', day:'numeric' }).formatToParts(d.date);
+            const get = t => (parts.find(x => x.type === t) || {}).value || '';
+            const day = parseInt(get('day'), 10);
+            return '农历 ' + get('yearName') + '年 ' + get('month') + (LUNAR_DAY[day] || get('day'));
+          } catch (e) { return ''; }
+        }
+        function ageInfo(p){
+          if (p.hideBirth) return null;
+          const b = parseDate(p.birth);
+          if (!b) return null;
+          let e;
+          if (p.deceased){ e = parseDate(p.death); if (!e) return null; }
+          else { const n = new Date(); e = { y:n.getFullYear(), mo:n.getMonth() + 1, d:n.getDate(), exact:true }; }
+          let n = e.y - b.y, approx = true;
+          if (b.exact && e.exact){ approx = false; if (e.mo < b.mo || (e.mo === b.mo && e.d < b.d)) n--; }
+          if (n < 0 || n > 130) return null;
+          return { n, approx, dead: !!p.deceased };
+        }
+        function ageText(p){
+          const a = ageInfo(p);
+          return a ? (a.dead ? '享年' : '现年') + (a.approx ? '约' : '') + a.n + '岁' : '';
+        }
+
+        function birthShown(p) { return p.hideBirth ? '' : (p.birth || ''); }   // 🔒 hidden birthdays are never shown
+        // a date with its lunar-calendar date as a hover / tap tooltip (only when the exact date is known)
+        function dateHTML(s) {
+            const l = lunarText(s);
+            return l ? `<span class="lunar" tabindex="0" data-lunar="${esc(l)}">${esc(s)}</span>` : esc(s);
+        }
+        // " (1939-09-20 – 2018-07-08 已故 · 享年78岁)"
+        function lifeHTML(p) {
+            const b = birthShown(p), d = p.death || '';
+            const dates = b || d ? (b ? dateHTML(b) : '?') + (d ? ' – ' + dateHTML(d) : '') : '';
+            const tail = [p.deceased ? '已故' : '', ageText(p)].filter(Boolean).join(' · ');
+            if (!dates && !tail) return '';
+            return ' (' + [dates, tail].filter(Boolean).join(' ') + ')';
+        }
+        // spouse as shown in the list, chart and cards: name only, plus 已故 — no dates
+        function spouseText(p) {
             if (!p.spouse) return '';
-            const st = [p.spouseDeath, p.spouseDeceased ? '已故' : ''].filter(Boolean).join(' ');
-            return p.spouse + (st ? ' (' + st + ')' : '');
+            return p.spouse + (p.spouseDeceased ? ' (已故)' : '');
         }
+        function spouseHTML(p) { return esc(spouseText(p)); }
+        // the spouse as a "person" so the same date / age helpers work
+        function spouseAsPerson(p) { return { birth: p.spouseHideBirth ? '' : (p.spouseBirth || ''), death: p.spouseDeath || '', deceased: !!p.spouseDeceased, hideBirth: !!p.spouseHideBirth }; }
         function countMF(list) { return { m: list.filter(k => k.gender === 'M').length, f: list.filter(k => k.gender === 'F').length }; }
         function kidsText(list) {
             if (!list.length) return '';
@@ -441,8 +572,9 @@
                 document.getElementById('data-updated').textContent = '资料更新于 ' + (isNaN(d) ? tree.updated : d.toLocaleDateString('zh-CN'));
             }
             renderStats();
-            renderAncestry();
+            renderTreeViewer();
             renderFilters();
+            tvRestoreView();
             renderFamilyCards('all');
         }
 
@@ -486,76 +618,9 @@
                 `蔡家崇辈内外子孙共计${inner.length + outer.length}人（内孙${im2.m}男${im2.f}女${outer.length ? '，外孙' + surnameText(bySurname) : ''}）。`;
         }
 
-        /* ---------- Ancestry timeline (generations 1–10) ---------- */
-        function timelineDot(color) { return `<div class="absolute -left-[33px] sm:-left-[49px] top-1.5 w-6 h-6 rounded-full ${color} border-4 border-white shadow flex items-center justify-center"></div>`; }
-        function renderAncestry() {
-            const byGen = {};
-            people.forEach(p => { const g = genOf(p); (byGen[g] = byGen[g] || []).push(p); });
-            let html = '';
-
-            // Generations 1–5
-            const early = [1, 2, 3, 4, 5].flatMap(g => byGen[g] || []);
-            if (early.length) {
-                const last = early[early.length - 1];
-                html += `<div class="relative">${timelineDot('bg-amber-700')}
-                    <div class="bg-amber-50/60 rounded-2xl p-6 border border-amber-200 shadow-sm">
-                        <span class="text-xs font-bold text-amber-800 uppercase tracking-wide">早期世系 (第一代 至 第五代)</span>
-                        <h3 class="chinese-serif text-xl font-bold text-stone-900 mt-1">${esc(early[0].title || '鼻祖')}至${esc(last.title || '')}${esc(last.name)}公</h3>
-                        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 mt-4 text-center">
-                            ${early.map(p => `<div class="bg-white p-3 rounded-xl border border-amber-200 shadow-xs">
-                                <span class="text-xs text-stone-500 block">${esc(p.title) || '第' + cn(genOf(p)) + '代'}</span>
-                                <strong class="chinese-serif text-amber-900 font-bold">${esc(p.name)}</strong></div>`).join('')}
-                        </div>
-                    </div></div>`;
-            }
-
-            // Generations 6–8
-            const mid = [6, 7, 8].flatMap(g => byGen[g] || []);
-            if (mid.length) {
-                html += `<div class="relative">${timelineDot('bg-amber-700')}
-                    <div class="bg-white rounded-2xl p-6 border border-stone-200 shadow-sm space-y-4">
-                        <span class="text-xs font-bold text-amber-800 uppercase tracking-wide">近代先辈记录</span>
-                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                            ${mid.map(p => `<div class="p-4 rounded-xl ${p.spouse ? 'bg-amber-50/50 border-amber-200' : 'bg-stone-50 border-stone-200'} border">
-                                <span class="text-xs ${p.spouse ? 'text-amber-800 font-semibold' : 'text-stone-500'} block">${esc(p.title) || '第' + cn(genOf(p)) + '代'}</span>
-                                <h4 class="chinese-serif text-lg font-bold text-stone-900">${esc(p.name)}${p.gender === 'M' && p.deceased ? '公' : ''}${p.spouse ? ' & ' + esc(spouseText(p)) : ''}</h4>
-                                ${p.note ? `<p class="text-xs text-stone-600 mt-1">${esc(p.note)}</p>` : ''}</div>`).join('')}
-                        </div>
-                    </div></div>`;
-            }
-
-            // Generation 9 parents and their 10th-generation children
-            (byGen[9] || []).forEach(par => {
-                const kids = kidsOf(par.id);
-                const { m, f } = countMF(kids);
-                const badge = kids.length ? '生' + (m ? cn(m) + '兄弟' : '') + (f ? cn(f) + '姐妹' : '') : '';
-                html += `<div class="relative">${timelineDot('bg-crimson-700')}
-                    <div class="bg-gradient-to-br from-crimson-50 to-amber-50/50 rounded-2xl p-6 border border-crimson-600/20 shadow-sm space-y-4">
-                        <div class="flex justify-between items-start gap-3">
-                            <div>
-                                <span class="text-xs font-bold text-crimson-800 uppercase tracking-wide">第十代核心掌门人</span>
-                                <h3 class="chinese-serif text-xl font-bold text-stone-900 mt-1">${esc(rankOf(par))} ${esc(par.name)}${par.spouse ? ' & ' + esc(spouseText(par)) : ''}</h3>
-                            </div>
-                            ${badge ? `<span class="px-3 py-1 bg-crimson-700 text-white rounded-full text-xs font-bold whitespace-nowrap">${badge}</span>` : ''}
-                        </div>
-                        ${par.note ? `<p class="text-sm text-stone-700">${esc(par.note)}</p>` : ''}
-                        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 pt-2">
-                            ${kids.map(k => {
-                                const hasKids = kidsOf(k.id).length > 0;
-                                const sub = (k.deceased ? '(已故) ' : '') + (k.spouse ? '配偶 ' + spouseText(k) : (k.note || ''));
-                                return `<div ${hasKids ? `onclick="filterBranch('${k.id}')"` : ''} class="bg-white p-3 rounded-xl border border-stone-200 ${hasKids ? 'hover:border-amber-600 cursor-pointer' : 'opacity-60'} shadow-xs transition-all">
-                                    <span class="text-xs text-stone-400 block">${esc(rankOf(k)) || '&nbsp;'}</span>
-                                    <strong class="chinese-serif text-stone-900">${esc(k.name)}</strong>
-                                    <span class="text-[10px] text-stone-500 block">${esc(sub)}</span></div>`;
-                            }).join('')}
-                        </div>
-                    </div></div>`;
-            });
-            document.getElementById('ancestry-dynamic').innerHTML = html;
-        }
-
         /* ---------- Tabs & menu ---------- */
-        function switchTab(tabId) {
+        function switchTab(tabId, noScroll) {
+            currentTab = tabId;
             const tabs = ['dashboard', 'ancestry', 'generations', 'search', 'memoir'];
             tabs.forEach(t => {
                 const el = document.getElementById(`tab-${t}`);
@@ -565,7 +630,8 @@
                     ? "px-4 py-2 rounded-lg text-sm font-medium transition-all bg-amber-600 text-white shadow"
                     : "px-4 py-2 rounded-lg text-sm font-medium transition-all text-stone-300 hover:text-white hover:bg-stone-800";
             });
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+            if (!noScroll) window.scrollTo({ top: 0, behavior: 'smooth' });
+            if (typeof tvSaveView === 'function') tvSaveView();
         }
         function toggleMobileMenu() {
             const menu = document.getElementById('mobile-menu');
@@ -595,7 +661,7 @@
                     const line = [kidsText(gk), c.note].filter(Boolean).join(' · ');
                     return `<div class="bg-stone-50 rounded-xl p-3 border border-stone-200 space-y-1">
                         <div class="flex justify-between items-center gap-2">
-                            <strong class="chinese-serif text-sm font-bold text-stone-900">${esc(c.name)}${c.title ? ' (' + esc(c.title) + ')' : ''}${c.deceased ? ' <span class="text-stone-400 font-normal">已故</span>' : ''}</strong>
+                            <strong class="chinese-serif text-sm font-bold text-stone-900">${esc(c.name)}${c.title ? ' (' + esc(c.title) + ')' : ''}${lifeHTML(c) ? ` <span class="text-xs text-stone-500 font-normal">${lifeHTML(c).trim()}</span>` : ''}</strong>
                             ${c.spouse ? `<span class="text-xs text-amber-700 bg-amber-100 px-2 py-0.5 rounded-md font-medium whitespace-nowrap">配偶: ${esc(spouseText(c))}</span>` : ''}
                         </div>
                         ${line ? `<p class="text-xs text-stone-600 pl-1"><i class="fa-solid fa-seedling text-amber-600 mr-1"></i>${esc(line)}</p>` : ''}
@@ -607,8 +673,8 @@
                             <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-stone-900 text-amber-300">${esc(houseOf(b) || shortRank(b) || '支脉')} ${esc(given(b))}支脉</span>
                             <span class="text-xs text-stone-400 font-mono">第${cn(genOf(b))}代</span>
                         </div>
-                        <h3 class="chinese-serif text-lg font-bold text-stone-900">${esc(shortRank(b))} ${esc(b.name)}${esc(life(b))}</h3>
-                        ${b.spouse ? `<p class="text-xs text-stone-500 mt-0.5">配偶 ${esc(spouseText(b))}</p>` : ''}
+                        <h3 class="chinese-serif text-lg font-bold text-stone-900">${esc(shortRank(b))} ${esc(b.name)}<span class="text-base font-semibold">${lifeHTML(b)}</span></h3>
+                        ${b.spouse ? `<p class="text-xs text-stone-500 mt-0.5">配偶 ${spouseHTML(b)}</p>` : ''}
                         ${b.note ? `<p class="text-xs text-stone-600 mt-2 mb-4 italic">${esc(b.note)}</p>` : ''}
                         <div class="space-y-2 mt-4">
                             <span class="text-xs font-bold text-stone-700 uppercase tracking-wider block">子孙世系：</span>
@@ -648,7 +714,7 @@
                     <p class="text-stone-500">请输入关键词（如：崇侨、甄璧、崇昭、长云等）以检索族人。</p></div>`;
                 return;
             }
-            const matches = people.filter(p => [p.name, spouseText(p), p.title, p.note, p.birth, p.death].join(' ').toLowerCase().includes(term));
+            const matches = people.filter(p => [p.name, spouseText(p), p.title, p.note, birthShown(p), p.death].join(' ').toLowerCase().includes(term));
             if (!matches.length) {
                 container.innerHTML = `<div class="col-span-full bg-white/80 rounded-2xl p-10 text-center border border-stone-200">
                     <i class="fa-solid fa-circle-question text-4xl text-amber-600 mb-3"></i>
@@ -665,8 +731,8 @@
                     <div>
                         <span class="text-xs font-bold px-2.5 py-1 rounded-lg ${g <= 9 ? 'bg-crimson-50 text-crimson-800' : 'bg-stone-900 text-amber-300'}">第${cn(g)}代${GEN_CHAR[g] ? ' · ' + GEN_CHAR[g] + '字辈' : ''}${br ? ' · ' + esc(branchLabel(br)) : ''}</span>
                         <h3 class="chinese-serif text-xl font-bold text-stone-900 mt-2">${esc(p.name)}${p.title ? ` <span class="text-sm font-normal text-stone-500">${esc(p.title)}</span>` : ''}</h3>
-                        ${p.spouse ? `<p class="text-xs text-amber-800 font-medium mt-1">配偶：${esc(spouseText(p))}</p>` : ''}
-                        ${life(p) ? `<p class="text-xs text-stone-500 mt-1">${esc(life(p).trim())}</p>` : ''}
+                        ${p.spouse ? `<p class="text-xs text-amber-800 font-medium mt-1">配偶：${spouseHTML(p)}</p>` : ''}
+                        ${lifeHTML(p) ? `<p class="text-xs text-stone-500 mt-1">${lifeHTML(p).trim()}</p>` : ''}
                         ${parent ? `<p class="text-sm text-stone-600 mt-3">父/母：<a class="text-amber-700 hover:underline cursor-pointer" onclick="quickSearch('${esc(parent.name)}')">${esc(parent.name)}</a></p>` : ''}
                         ${kids.length ? `<p class="text-sm text-stone-700 mt-3 bg-stone-50 p-3 rounded-xl border border-stone-200"><i class="fa-solid fa-seedling text-amber-600 mr-2"></i>${esc(kidsText(kids))}</p>` : ''}
                         ${p.note ? `<p class="text-sm text-stone-600 mt-3 leading-relaxed">${esc(p.note)}</p>` : ''}
@@ -679,8 +745,234 @@
             }).join('');
         }
 
-        function expandAllGenerations() { switchTab('ancestry'); }
-        function collapseAllGenerations() { switchTab('ancestry'); }
+        /* ---------- 溯源世系: read-only tree viewer (list / chart) ---------- */
+        const tv = { view: 'list', sel: null, collapsed: new Set(), q: '', chartRoot: null };
+        function tvGenLabel(g) { return '第' + cn(g) + '代' + (GEN_CHAR[g] ? ' · ' + GEN_CHAR[g] + '字辈' : ''); }
+        function tvOuter(p) { return genOf(p) >= 10 && p.name && p.name[0] !== '蔡'; }
+        function tvRoots() { return people.filter(p => !p.parentId || !byId.has(p.parentId)); }
+        function tvDescCount(id) { let n = 0; const st = [id]; while (st.length) { kidsOf(st.pop()).forEach(k => { n++; st.push(k.id); }); } return n; }
+
+        function renderTreeViewer() {
+            document.getElementById('tv-count').textContent = people.length;
+            const lv = document.getElementById('tv-list'), cv = document.getElementById('tv-chart');
+            lv.hidden = tv.view !== 'list'; cv.hidden = tv.view !== 'chart';
+            document.querySelectorAll('#tv-seg button').forEach(b => b.classList.toggle('on', b.dataset.view === tv.view));
+            if (tv.view === 'list') tvList(); else tvChart();
+            tvDetail();
+        }
+        function tvMatches() {
+            if (!tv.q) return null;
+            const q = tv.q.toLowerCase(), hits = new Set(), show = new Set();
+            people.forEach(p => {
+                if ([p.name, spouseText(p), p.title, p.note, birthShown(p), p.death].join(' ').toLowerCase().includes(q)) {
+                    hits.add(p.id); show.add(p.id); ancestorsOf(p).forEach(a => show.add(a.id));
+                }
+            });
+            return { hits, show };
+        }
+        function tvList() {
+            const m = tvMatches();
+            document.getElementById('tv-sub').innerHTML = m
+                ? `<span>找到 <b>${m.hits.size}</b> 位符合“${esc(tv.q)}”</span><span class="sp"></span><button class="tv-btn" data-tv="clear">清除搜索</button>`
+                : `<span>点选族人查看详情 · ▸ 可展开/折叠</span><span class="sp"></span><button class="tv-btn" data-tv="expand">全部展开</button><button class="tv-btn" data-tv="collapse">折叠至第十代</button>`;
+            const node = p => {
+                if (m && !m.show.has(p.id)) return '';
+                const kids = kidsOf(p.id);
+                const open = m ? true : !tv.collapsed.has(p.id);
+                let h = `<div class="tv-row ${p.id === tv.sel ? 'sel' : ''} ${p.deceased ? 'dead' : ''} ${m && m.hits.has(p.id) ? 'hit' : ''}" data-pid="${p.id}">`;
+                h += `<span class="tv-tog" ${kids.length ? `data-tvtog="${p.id}"` : ''}>${kids.length ? (open ? '▾' : '▸') : ''}</span>`;
+                h += `<i class="tv-dot ${p.gender}"></i><span class="tv-nm">${esc(p.name)}</span>`;
+                if (p.title) h += `<span class="tv-tag">${esc(p.title)}</span>`;
+                if (p.deceased) h += `<span class="tv-tag dc">已故</span>`;
+                if (tvOuter(p)) h += `<span class="tv-tag out">外</span>`;
+                if (p.spouse) h += `<span class="tv-sps">⚭ ${esc(spouseText(p))}</span>`;
+                if (kids.length && !open) h += `<span class="tv-cnt">+${tvDescCount(p.id)}</span>`;
+                h += `</div>`;
+                if (kids.length && open) h += `<ul class="tv-ul">${kids.map(k => `<li>${node(k)}</li>`).join('')}</ul>`;
+                return h;
+            };
+            const html = tvRoots().map(r => `<li>${node(r)}</li>`).join('');
+            document.getElementById('tv-list').innerHTML = html ? `<ul class="tv-ul root">${html}</ul>` : `<div class="tv-empty">没有找到符合的族人</div>`;
+            tvSaveView();
+        }
+        function tvChart() {
+            let root = tv.chartRoot && byId.get(tv.chartRoot);
+            if (!root) root = people.find(p => genOf(p) === 9) || tvRoots()[0];
+            const sub = document.getElementById('tv-sub'), cv = document.getElementById('tv-chart');
+            if (!root) { sub.innerHTML = ''; cv.innerHTML = '<div class="tv-empty">没有资料</div>'; return; }
+            const parent = root.parentId && byId.get(root.parentId);
+            sub.innerHTML = `<span>图表起点：<b class="chinese-serif">${esc(root.name)}</b> (${tvGenLabel(genOf(root))})</span><span class="sp"></span>`
+                + (parent ? `<button class="tv-btn" data-tvroot="${parent.id}">↑ 上一代</button>` : '')
+                + (tv.sel && tv.sel !== root.id ? `<button class="tv-btn" data-tvroot="${tv.sel}">以选中者为起点</button>` : '')
+                + `<button class="tv-btn" data-tvroot="${tvRoots()[0] ? tvRoots()[0].id : ''}">从始祖开始</button>`;
+            const box = p => `<div class="tv-nb ${p.gender} ${p.deceased ? 'dead' : ''} ${p.id === tv.sel ? 'sel' : ''}" data-pid="${p.id}">`
+                + `<span class="n">${esc(p.name)}${p.deceased ? ' †' : ''}</span>`
+                + (p.title ? `<span class="t">${esc(p.title)}</span>` : '')
+                + (p.spouse ? `<span class="s">⚭ ${esc(spouseText(p))}</span>` : '') + `</div>`;
+            const li = p => {
+                const kids = kidsOf(p.id);
+                if (!kids.length) return `<li>${box(p)}</li>`;
+                // children with no children of their own are stacked in one column to keep the chart narrow
+                if (kids.length > 1 && kids.every(k => !kidsOf(k.id).length))
+                    return `<li>${box(p)}<ul><li><div class="tv-leaves">${kids.map(box).join('')}</div></li></ul></li>`;
+                return `<li>${box(p)}<ul>${kids.map(li).join('')}</ul></li>`;
+            };
+            const sameRoot = cv.dataset.root === root.id, sl = cv.scrollLeft, st = cv.scrollTop;
+            cv.innerHTML = `<div class="tv-ft"><ul>${li(root)}</ul></div>`;
+            cv.dataset.root = root.id;
+            if (sameRoot) { cv.scrollLeft = sl; cv.scrollTop = st; }      // selecting someone doesn't move the chart
+            else { const top = cv.querySelector('.tv-nb'); if (top) cv.scrollLeft = top.offsetLeft + top.offsetWidth / 2 - cv.clientWidth / 2; }
+            tvSaveView();
+        }
+        function tvDetail() {
+            const el = document.getElementById('tv-detail');
+            const p = tv.sel && byId.get(tv.sel);
+            if (!p) {
+                el.innerHTML = `<div class="tv-empty"><div class="chinese-serif" style="font-size:44px;opacity:.3">蔡</div><p>点选左侧任一族人，<br>查看其辈分、配偶与子女。</p></div>`;
+                return;
+            }
+            const g = genOf(p), anc = ancestorsOf(p), kids = kidsOf(p.id), br = branchOf(p);
+            const age = ageText(p);
+            el.innerHTML = `
+                <div class="tv-dhead">
+                    <button class="tv-btn tv-close" data-tv="close">✕</button>
+                    <span class="tv-tag gen">${tvGenLabel(g)}</span>
+                    <h3>${esc(p.name)}</h3>
+                    ${p.title ? `<span class="tv-tag">${esc(p.title)}</span> ` : ''}${p.deceased ? '<span class="tv-tag dc">已故</span> ' : ''}${tvOuter(p) ? '<span class="tv-tag out">外孙支</span>' : ''}
+                    <div class="tv-crumbs">${anc.length ? anc.map(a => `<a data-pid="${a.id}">${esc(a.name)}</a>`).join(' › ') + ' › ' : '始祖 · '}<b>${esc(p.name)}</b></div>
+                </div>
+                <dl class="tv-dl">
+                    <dt>性别</dt><dd>${p.gender === 'M' ? '男' : p.gender === 'F' ? '女' : '—'}</dd>
+                    ${birthShown(p) ? `<dt>出生</dt><dd>${dateHTML(birthShown(p))}</dd>` : ''}
+                    ${p.death ? `<dt>逝世</dt><dd>${dateHTML(p.death)}</dd>` : p.deceased ? '<dt>逝世</dt><dd>已故</dd>' : ''}
+                    ${age ? `<dt>年龄</dt><dd>${age}</dd>` : ''}
+
+                    ${p.parentId && byId.get(p.parentId) ? `<dt>父/母</dt><dd><a class="text-amber-700 hover:underline cursor-pointer" data-pid="${p.parentId}">${esc(byId.get(p.parentId).name)}</a></dd>` : ''}
+                    ${br && br.id !== p.id ? `<dt>支脉</dt><dd>${esc(branchLabel(br))}</dd>` : ''}
+                    ${p.note ? `<dt>备注</dt><dd>${esc(p.note)}</dd>` : ''}
+                </dl>
+                ${p.spouse ? (() => {
+                    const sp = spouseAsPerson(p), spAge = ageText(sp);
+                    return `<div class="tv-dsec"><h4>配偶</h4><dl class="tv-dl" style="padding:0">
+                        <dt>姓名</dt><dd><span class="chinese-serif font-bold">${esc(p.spouse)}</span>${p.spouseDeceased ? ' <span class="tv-tag dc">已故</span>' : ''}</dd>
+                        ${sp.birth ? `<dt>出生</dt><dd>${dateHTML(sp.birth)}</dd>` : ''}
+                        ${sp.death ? `<dt>逝世</dt><dd>${dateHTML(sp.death)}</dd>` : ''}
+                        ${spAge ? `<dt>年龄</dt><dd>${spAge}</dd>` : ''}
+                    </dl></div>`; })() : ''}
+                ${(() => {
+                    const { levels, more } = descendantLevels(p);
+                    if (!levels.length) return '<div class="tv-dsec"><h4>子女 (0)</h4><span class="text-xs text-stone-400">尚无子女记录</span></div>';
+                    return levels.map((lv, i) => `<div class="tv-dsec">
+                        <h4>${lv.term} (${lv.list.length})${levelSummary(lv, i) ? ' · ' + levelSummary(lv, i) : ''}</h4>
+                        ${i >= 2 ? '' : `<div class="tv-chips">${lv.list.map(d => `<span class="tv-chip${d.person.deceased ? ' dead' : ''}" data-pid="${d.person.id}" title="父/母：${esc(d.parent.name)}">${d.person.gender === 'F' ? '♀' : d.person.gender === 'M' ? '♂' : ''} ${esc(d.person.name)}${d.outer ? '<sup class="tv-out">外</sup>' : ''}</span>`).join('')}</div>`}
+                    </div>`).join('') + (more ? `<div class="tv-dsec text-xs text-stone-500">另有第五代以后的后代 ${more} 位</div>` : '');
+                })()}
+                <div class="tv-dsec" style="display:flex;gap:6px;flex-wrap:wrap">
+                    <button class="tv-btn gold" data-tv="chartHere">◎ 在图表中查看</button>
+                    ${br ? `<button class="tv-btn" onclick="filterBranch('${br.id}')">查看${esc(branchLabel(br))}卡片</button>` : ''}
+                </div>`;
+        }
+        /* remember the tab, tree view, open branches, selected person and scroll position */
+        const TV_KEY = 'chuahFamilyTree.view';
+        let tvReady = false, tvSaveTimer = null, currentTab = 'dashboard';
+        function tvSaveView() {
+            if (!tvReady) return;
+            clearTimeout(tvSaveTimer);
+            tvSaveTimer = setTimeout(() => {
+                const lv = document.getElementById('tv-list'), cv = document.getElementById('tv-chart');
+                try { localStorage.setItem(TV_KEY, JSON.stringify({
+                    tab: currentTab, view: tv.view, sel: tv.sel, chartRoot: tv.chartRoot, collapsed: [...tv.collapsed],
+                    listTop: lv.scrollTop, chartLeft: cv.scrollLeft, chartTop: cv.scrollTop, pageY: window.scrollY
+                })); } catch (e) {}
+            }, 150);
+        }
+        function tvRestoreView() {
+            let st = null;
+            try { st = JSON.parse(localStorage.getItem(TV_KEY) || 'null'); } catch (e) {}
+            if (!st) { tvReady = true; return; }
+            if (st.view === 'list' || st.view === 'chart') tv.view = st.view;
+            tv.collapsed = new Set((st.collapsed || []).filter(id => byId.has(id)));
+            tv.sel = st.sel && byId.has(st.sel) ? st.sel : null;
+            tv.chartRoot = st.chartRoot && byId.has(st.chartRoot) ? st.chartRoot : null;
+            if (st.tab && document.getElementById('tab-' + st.tab)) switchTab(st.tab, true);
+            renderTreeViewer();
+            requestAnimationFrame(() => {
+                const lv = document.getElementById('tv-list'), cv = document.getElementById('tv-chart');
+                if (tv.view === 'list') lv.scrollTop = st.listTop || 0;
+                else { cv.scrollLeft = st.chartLeft || 0; cv.scrollTop = st.chartTop || 0; }
+                window.scrollTo(0, st.pageY || 0);
+                tvReady = true;
+            });
+        }
+        ['tv-list', 'tv-chart'].forEach(id => document.getElementById(id).addEventListener('scroll', tvSaveView, { passive: true }));
+        window.addEventListener('scroll', tvSaveView, { passive: true });
+
+        // Descendants of a person, up to 4 generations: 子女 → 孙辈 → 曾孙辈 → 玄孙辈.
+        // "外" marks a line that passes through a daughter (e.g. a daughter's children are 外孙).
+        const DESC_TERMS = ['子女', '孙辈', '曾孙辈', '玄孙辈'];
+        const DESC_SHORT = ['', '孙', '曾孙', '玄孙'];
+        function descendantLevels(p){
+          const levels = [];
+          let cur = kidsOf(p.id).map(k => ({ person:k, outer:false, parent:p }));
+          for (let i = 0; i < 4 && cur.length; i++){
+            levels.push({ term:DESC_TERMS[i], short:DESC_SHORT[i], list:cur });
+            cur = cur.flatMap(d => kidsOf(d.person.id).map(k => ({ person:k, outer:d.outer || d.person.gender === 'F', parent:d.person })));
+          }
+          let more = 0; const st = cur.map(d => d.person);      // anyone beyond the 4th generation
+          while (st.length){ const x = st.pop(); more++; st.push(...kidsOf(x.id)); }
+          return { levels, more };
+        }
+        function cnNum(n){ const C = '〇一二三四五六七八九'; return n < 10 ? C[n] : n === 10 ? '十' : n < 20 ? '十' + C[n - 10] : C[Math.floor(n / 10)] + '十' + (n % 10 ? C[n % 10] : ''); }
+        function levelSummary(lv, i){
+          const m = lv.list.filter(d => d.person.gender === 'M').length, f = lv.list.filter(d => d.person.gender === 'F').length;
+          let t = (m || f) ? (i === 0 ? '生' : '') + (m ? cnNum(m) + '男' : '') + (f ? cnNum(f) + '女' : '') : '';
+          const out = lv.list.filter(d => d.outer).length;
+          if (i > 0 && out) t += (t ? ' · ' : '') + '内' + lv.short + ' ' + (lv.list.length - out) + ' · 外' + lv.short + ' ' + out;
+          return t;
+        }
+
+        function tvSelect(id, fromDetail) {
+            tv.sel = id;
+            const p = byId.get(id);
+            if (p) ancestorsOf(p).forEach(a => tv.collapsed.delete(a.id));
+            renderTreeViewer();
+            if (window.matchMedia('(max-width:900px)').matches && !fromDetail) tvSheet(true);
+            const row = tv.view === 'list' && document.querySelector(`#tv-list [data-pid="${id}"]`);
+            if (row && !fromDetail) row.scrollIntoView({ block: 'nearest', inline: 'center' });
+        }
+        function tvSheet(on) {
+            document.getElementById('tv-detail').classList.toggle('open', on);
+            document.getElementById('tv-backdrop').classList.toggle('show', on);
+        }
+        document.addEventListener('click', e => {
+            const t = e.target;
+            if (!t.closest || !t.closest('#tab-ancestry')) return;
+            const tog = t.closest('[data-tvtog]');
+            if (tog) { const id = tog.dataset.tvtog; tv.collapsed.has(id) ? tv.collapsed.delete(id) : tv.collapsed.add(id); return tvList(); }
+            const r = t.closest('[data-tvroot]');
+            if (r) { tv.chartRoot = r.dataset.tvroot || null; return tvChart(); }
+            const a = t.closest('[data-tv]');
+            if (a) {
+                switch (a.dataset.tv) {
+                    case 'expand': tv.collapsed.clear(); return tvList();
+                    case 'collapse': tv.collapsed = new Set(people.filter(p => genOf(p) >= 10 && kidsOf(p.id).length).map(p => p.id)); return tvList();
+                    case 'clear': tv.q = ''; document.getElementById('tv-search').value = ''; return tvList();
+                    case 'close': return tvSheet(false);
+                    case 'chartHere': tv.chartRoot = tv.sel; tv.view = 'chart'; tvSheet(false); return renderTreeViewer();
+                }
+            }
+            const pick = t.closest('[data-pid]');
+            if (pick) tvSelect(pick.dataset.pid, !!pick.closest('#tv-detail'));
+        });
+        document.getElementById('tv-seg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { tv.view = b.dataset.view; renderTreeViewer(); } });
+        document.getElementById('tv-backdrop').addEventListener('click', () => tvSheet(false));
+        let tvTimer;
+        document.getElementById('tv-search').addEventListener('input', e => {
+            clearTimeout(tvTimer);
+            tvTimer = setTimeout(() => { tv.q = e.target.value.trim(); if (tv.q) tv.view = 'list'; renderTreeViewer(); }, 120);
+        });
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') tvSheet(false); });
+
 
         loadData();
     </script>
