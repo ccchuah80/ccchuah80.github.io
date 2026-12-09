@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>族谱编辑器 | Chuah Family Tree Editor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;700;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1c1917;--ink2:#44403c;--muted:#78716c;--line:#e7e5e4;--card:#fffdf8;--gold:#d97706;--goldbg:#fef3c7;--crim:#9f1239;--crimbg:#ffe4e6;--male:#2563eb;--female:#db2777;--conn:#c8b27a}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;overflow-x:hidden;font-family:Inter,system-ui,sans-serif;color:var(--ink);background:#f5efe0;background-image:radial-gradient(#e6d8b8 1px,transparent 1px);background-size:22px 22px;min-height:100vh}
+.serif{font-family:'Noto Serif SC','Songti SC',serif}
+button{font-family:inherit}
+
+/* Header */
+header{position:sticky;top:0;z-index:30;background:rgba(28,25,23,.97);color:#fef3c7;border-bottom:1px solid rgba(217,119,6,.35);box-shadow:0 4px 16px rgba(0,0,0,.25)}
+.hwrap{max-width:1320px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.seal{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#be123c,#881337);border:2px solid #fbbf24;display:flex;align-items:center;justify-content:center;font:900 22px 'Noto Serif SC',serif;color:#fcd34d;flex:none;text-decoration:none}
+.htitle h1{margin:0;font:700 20px 'Noto Serif SC',serif;letter-spacing:.08em}
+.htitle p{margin:2px 0 0;font-size:10.5px;letter-spacing:.15em;text-transform:uppercase;color:rgba(252,211,77,.8)}
+.hbtns{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.saved{font-size:11px;color:#a8a29e;margin-right:4px}
+.saved.dirty{color:#fbbf24;font-weight:600}
+
+.btn{border:1px solid transparent;border-radius:10px;padding:7px 12px;font-weight:600;font-size:13px;cursor:pointer;background:#f5f5f4;color:var(--ink2);transition:background .15s;white-space:nowrap}
+.btn:hover{background:#e7e5e4}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.dark{background:#292524;color:#fde68a;border-color:rgba(217,119,6,.35)}
+.btn.dark:hover{background:#44403c}
+.btn.gold{background:var(--gold);color:#fff}
+.btn.gold:hover{background:#b45309}
+.btn.danger{background:var(--crimbg);color:var(--crim)}
+.btn.danger:hover{background:#fecdd3}
+.btn.sm{padding:5px 9px;font-size:12px;border-radius:8px}
+
+main{max-width:1320px;margin:0 auto;padding:18px 16px 48px}
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:9px 14px;box-shadow:0 1px 3px rgba(0,0,0,.05);min-width:84px}
+.stat b{font:700 20px 'Noto Serif SC',serif;display:block;line-height:1.2}
+.stat span{font-size:11px;color:var(--muted)}
+.stat.total{background:linear-gradient(135deg,#292524,#451a03);color:#fef3c7;border-color:rgba(217,119,6,.4)}
+.stat.total span{color:#fcd34d}
+
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:18px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+.phead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:14px 16px;border-bottom:1px solid var(--line)}
+.phead h2{margin:0 auto 0 0;font:700 18px 'Noto Serif SC',serif}
+.search{flex:1 1 200px;min-width:0;padding:8px 12px;border-radius:10px;border:1px solid #d6d3d1;background:#fafaf9;font-size:14px}
+input:focus,textarea:focus,select:focus{outline:2px solid var(--gold);outline-offset:0;background:#fff}
+.seg{display:inline-flex;background:#f0ede6;border-radius:10px;padding:3px}
+.seg button{border:0;background:none;padding:5px 11px;border-radius:8px;font-weight:600;font-size:12px;cursor:pointer;color:var(--muted)}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.subbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:8px 16px;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)}
+.subbar .sp{flex:1}
+
+/* List view */
+#listView{padding:8px 8px 18px;max-height:calc(100vh - 260px);min-height:300px;overflow:auto}
+ul.tl{list-style:none;margin:0;padding:0 0 0 20px;border-left:1px dashed #d8c89e;margin-left:9px}
+ul.tl.root{border:0;padding:0;margin:0}
+.row{display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:8px;cursor:pointer;flex-wrap:wrap;user-select:none}
+.row:hover{background:#fdf6e3}
+.row.sel{background:var(--goldbg);box-shadow:inset 0 0 0 1px #f59e0b}
+.row.hit .nm{background:#fde68a;border-radius:4px}
+.tog{width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;color:var(--muted);border-radius:4px;flex:none}
+.tog:hover{background:#ede4cc}
+.dot{width:9px;height:9px;border-radius:50%;background:#a8a29e;flex:none}
+.dot.M{background:var(--male)}.dot.F{background:var(--female)}
+.nm{font:700 15px 'Noto Serif SC',serif}
+.row.dead .nm{color:#57534e}
+.tag{font-size:10.5px;padding:1px 6px;border-radius:6px;background:#f5f5f4;color:var(--ink2);white-space:nowrap}
+.tag.dc{background:#e7e5e4;color:#57534e}
+.tag.out{background:#e0f2fe;color:#075985}
+.tag.gen{background:#292524;color:#fcd34d}
+.sps{font-size:12px;color:var(--muted)}
+.cnt{font-size:11px;color:var(--gold);font-weight:600}
+
+/* Chart view */
+#chartView{overflow:auto;max-height:calc(100vh - 260px);min-height:300px;padding:18px 12px 24px}
+.ft{display:inline-block;min-width:100%;position:relative}
+.ft ul{position:relative;padding:18px 0 0;margin:0;display:flex;justify-content:center}
+.ft li{list-style:none;position:relative;padding:18px 3px 0;display:flex;flex-direction:column;align-items:center}
+.ft li::before,.ft li::after{content:'';position:absolute;top:0;right:50%;width:50%;height:18px;border-top:1.5px solid var(--conn)}
+.ft li::after{right:auto;left:50%;border-left:1.5px solid var(--conn)}
+.ft li:only-child::before{display:none}
+.ft li:only-child::after{border-top:0}
+.ft li:first-child::before,.ft li:last-child::after{border:0 none}
+.ft li:last-child::before{border-right:1.5px solid var(--conn);border-radius:0 6px 0 0}
+.ft li:first-child::after{border-radius:6px 0 0 0}
+.ft li:only-child::after{border-radius:0}
+.ft ul ul::before{content:'';position:absolute;top:0;left:50%;height:18px;border-left:1.5px solid var(--conn)}
+.ft>ul{padding-top:0}
+.ft>ul>li{padding-top:0}
+.ft>ul>li::before,.ft>ul>li::after{display:none}
+.nb{border:1px solid #e0d3b0;background:#fff;border-radius:10px;padding:5px 9px;min-width:60px;cursor:pointer;text-align:center;white-space:nowrap;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.nb:hover{border-color:var(--gold)}
+.nb.M{border-top:3px solid var(--male)}.nb.F{border-top:3px solid var(--female)}
+.nb.dead{background:#f5f5f4}
+.nb.sel{box-shadow:0 0 0 2px var(--gold)}
+.nb .n{font:700 14px 'Noto Serif SC',serif;display:block}
+.nb .s{font-size:10.5px;color:var(--muted);display:block}
+.nb .t{font-size:10px;color:var(--gold);display:block}
+.leaves{border:1px dashed #d8c89e;background:#fffbf0;border-radius:10px;padding:5px;display:flex;flex-direction:column;gap:3px}
+.leaves .nb{padding:3px 8px}
+.leaves .nb .n{font-size:13px}
+
+/* Editor */
+.editor{position:sticky;top:84px;max-height:calc(100vh - 100px);overflow:auto}
+.ed-empty{padding:40px 24px;text-align:center;color:var(--muted)}
+.ed-empty .big{font-size:40px;opacity:.35;font-family:'Noto Serif SC',serif}
+.ed-head{padding:16px 18px 12px;border-bottom:1px solid var(--line);background:linear-gradient(135deg,#fffbeb,#fff7ed);border-radius:20px 20px 0 0;position:relative}
+.ed-head h3{margin:6px 0 4px;font:900 24px 'Noto Serif SC',serif}
+.crumbs{font-size:11.5px;color:var(--muted);line-height:1.7}
+.crumbs a{color:#92400e;cursor:pointer;text-decoration:none}
+.crumbs a:hover{text-decoration:underline}
+.closeEd{display:none;position:absolute;right:10px;top:10px}
+.ed-body{padding:14px 18px;display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}
+.field{display:flex;flex-direction:column;gap:4px}
+.field.full{grid-column:1/-1}
+.field label{font-size:11.5px;font-weight:600;color:var(--ink2)}
+.field label small{font-weight:400;color:#a8a29e}
+.field input,.field select,.field textarea{width:100%;padding:8px 10px;border:1px solid #d6d3d1;border-radius:9px;background:#fafaf9;font-size:14px;font-family:inherit;color:var(--ink)}
+.field textarea{min-height:70px;resize:vertical}
+label.chk{display:flex;flex-direction:row;align-items:center;gap:8px;font-size:13px;cursor:pointer;font-weight:600;color:var(--ink2)}
+.chk input{width:18px;height:18px;accent-color:var(--crim)}
+.sp-chk{align-self:end;padding-bottom:9px}
+.ed-actions{padding:4px 18px 14px;display:flex;flex-wrap:wrap;gap:6px}
+.ed-sec{padding:12px 18px 16px;border-top:1px solid var(--line)}
+.ed-sec h4{margin:0 0 8px;font-size:12px;color:var(--ink2)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid #e0d3b0;background:#fff;border-radius:999px;padding:3px 10px;font-size:13px;cursor:pointer;font-family:'Noto Serif SC',serif}
+.chip:hover{border-color:var(--gold);background:#fffbeb}
+.muted{color:var(--muted);font-size:12px}
+.backdrop{display:none}
+.banner{background:#fff7ed;border:1px solid #fdba74;color:#7c2d12;border-radius:14px;padding:12px 14px;margin-bottom:14px;font-size:13.5px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.banner[hidden]{display:none}
+.banner b{font-weight:700}
+.banner .sp{flex:1}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:#292524;color:#fef3c7;padding:10px 16px;border-radius:12px;font-size:13px;opacity:0;pointer-events:none;transition:.25s;z-index:80;box-shadow:0 6px 20px rgba(0,0,0,.3)}
+.toast.show{opacity:1;transform:translateX(-50%)}
+footer{text-align:center;font-size:12px;color:var(--muted);padding:0 16px 30px}
+footer a{color:#92400e}
+
+@media (max-width:900px){
+  .layout{grid-template-columns:minmax(0,1fr)}
+  ul.tl{padding-left:12px;margin-left:6px}
+  #listView{overflow-x:auto}
+  #listView,#chartView{max-height:none}
+  .editor{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:60;max-height:82vh;border-radius:20px 20px 0 0;transform:translateY(105%);transition:transform .25s;box-shadow:0 -10px 30px rgba(0,0,0,.25)}
+  .editor.open{transform:none}
+  .closeEd{display:inline-block}
+  .backdrop{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:55}
+  .backdrop.show{display:block}
+  .hwrap{gap:8px}
+  .htitle h1{font-size:17px}
+  .hbtns{margin-left:0;width:100%}
+  .hbtns .saved{order:9;width:100%}
+}
+@media (max-width:480px){
+  .ed-body{grid-template-columns:1fr}
+  .stat{min-width:0;flex:1 1 28%}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hwrap">
+    <a class="seal" href="../index.html" title="返回主菜单 Main Menu">蔡</a>
+    <div class="htitle">
+      <h1>济阳蔡氏族谱 · 编辑器</h1>
+      <p>Chuah Family Tree Editor</p>
+    </div>
+    <div class="hbtns">
+      <span class="saved" id="savedMsg"></span>
+      <button class="btn dark sm" id="undoBtn" title="Ctrl+Z">↶ 撤销</button>
+      <a class="btn dark sm" href="../chuah_family_tree.html" style="text-decoration:none" title="查看族谱页">📖 族谱页</a>
+      <button class="btn gold sm" id="exportBtn" title="把修改写入 chuah_family_tree_data.js (Ctrl+S)">💾 保存到文件</button>
+      <button class="btn dark sm" id="importBtn" title="打开其他资料文件 (.js / .json)">📂 打开文件</button>
+      <button class="btn dark sm" id="resetBtn" title="放弃未保存的修改，重新载入文件">⟲ 放弃修改</button>
+      <input type="file" id="importFile" accept=".js,.json,application/json,text/javascript" hidden>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="banner" id="banner" hidden></div>
+  <div class="stats" id="stats"></div>
+
+  <div class="layout">
+    <section class="card">
+      <div class="phead">
+        <h2>世系树</h2>
+        <input class="search" id="search" type="search" placeholder="搜索姓名、配偶、备注…  Search">
+        <div class="seg" id="viewSeg">
+          <button data-view="list" class="on">列表</button>
+          <button data-view="chart">图表</button>
+        </div>
+      </div>
+      <div class="subbar" id="subbar"></div>
+      <div id="listView"></div>
+      <div id="chartView" hidden></div>
+    </section>
+
+    <aside class="card editor" id="editor"></aside>
+  </div>
+</main>
+<div class="backdrop" id="backdrop"></div>
+<div class="toast" id="toast"></div>
+
+<footer>
+  按 <b>💾 保存到文件</b> 把修改写入 family-tree 文件夹里的 <b>chuah_family_tree_data.js</b>，族谱页就会显示新资料；再把这个文件上传到 GitHub，网站就会更新。
+  <button class="btn sm" id="forgetFileBtn" style="font-size:11px;padding:2px 8px;margin-left:4px">重新选择保存文件</button><br>
+  Save to file writes your changes into family-tree/chuah_family_tree_data.js. Then upload that file to GitHub to update the website. · <a href="../chuah_family_tree.html">族谱页</a> · <a href="../index.html">← Main Menu</a>
+</footer>
+
+<script>
+'use strict';
+/* =====================================================================
+   济阳蔡氏族谱编辑器 · Chuah Family Tree Editor
+   Data: flat list of people, each with a parentId (null = top ancestor).
+   Sibling order = order in the array.
+   ===================================================================== */
+
+const STORE = 'chuahFamilyTree.v1';
+const GEN_CHAR = {1:'贻',2:'书',3:'方',4:'自',5:'远',6:'树',7:'德',8:'世',9:'尤',10:'长',11:'崇',12:'尚',13:'期'};
+const FIELDS = ['name','gender','title','birth','death','deceased','spouse','spouseDeceased','spouseDeath','note'];
+
+/* ---------- Original data (from chuah_family_tree.html) ---------- */
+function P(name, gender, extra, kids){ return Object.assign({ name, gender }, extra || {}, { kids: kids || [] }); }
+const D = true;
+
+function seedTree(){
+  return P('贻','M',{title:'鼻祖',deceased:D,note:'鼻祖由贻字辈开始'},[
+   P('书','M',{title:'远祖',deceased:D},[
+    P('方','M',{title:'太祖',deceased:D},[
+     P('自','M',{title:'烈祖',deceased:D},[
+      P('蔡远甲','M',{title:'天祖',deceased:D,note:'到天祖蔡远甲公这一代，方开始有详细的家族记录。'},[
+       P('蔡树塔','M',{title:'高祖',deceased:D,note:'远甲公长子，承前启后。'},[
+        P('蔡德列','M',{title:'曾祖',deceased:D,note:'树塔公之后，传下世衢公。'},[
+         P('蔡世衢','M',{title:'祖父',deceased:D,spouse:'郭氏串娘 (祖母)',spouseDeceased:D,note:'定居中国福建省，生有三个女儿出嗣别枝。祖母郭氏串娘在战乱时期背井离乡，与父母一起来到马来西亚霹雳州太平，是一位裹小脚的“缠脚亚嬷”。2010年族人返乡探亲，参加祠堂回梓谒祖大礼，并在显祖考坟墓前祭拜。'},[
+          P('蔡尤义','M',{title:'先考 · 第十代掌门人之父',deceased:D,spouse:'余丽臻 (先母)',spouseDeceased:D,note:'丙厝村余济郡之三子，进赘与蔡世衢。共育有七兄弟、一姐一妹。'},[
+           P('蔡长云','M',{title:'NO.1 长兄 · 大房',birth:'1939-09-20',death:'2018-07-08',deceased:D,spouse:'王彩华',spouseDeceased:D,note:'生四女一男。'},[
+            P('蔡甄璧','F',{spouse:'刘景贵'},[P('刘建佑','M'),P('刘诗吟','F')]),
+            P('蔡甄佩','F',{spouse:'林月昇'},[P('林振開','M'),P('林振傑','M'),P('林慧雯','F')]),
+            P('蔡崇侨','M',{title:'Boy No.1',spouse:'蔡金兰'},[P('蔡玉田','F'),P('蔡玉井','F'),P('蔡玉堂','F'),P('蔡尚可','M')]),
+            P('蔡甄品','F',{spouse:'江金龙'},[P('江凱旋','M'),P('江穎倩','F')]),
+            P('蔡美祝','F',{spouse:'谢嘉伟'},[P('谢永仁','M'),P('谢詠欣','F')])
+           ]),
+           P('蔡长鴻','M',{title:'NO.2 二哥 · 二房',death:'2019-12-25',deceased:D,spouse:'郑碧云',spouseDeceased:D,note:'生三男，支脉兴旺。'},[
+            P('蔡崇喜','M',{title:'B.No 2',spouse:'何瑶'},[P('蔡尚澄','M'),P('蔡尚丄','M')]),
+            P('蔡崇揚','M',{title:'B.No 3',spouse:'苏美娣'},[P('蔡尚齐','M'),P('蔡尚登','M'),P('蔡尚均','M')]),
+            P('蔡崇威','M',{title:'B.No 4',spouse:'黃淑玲',note:'加油喜讯快报'})
+           ]),
+           P('蔡长伟','M',{title:'NO.3 三哥',deceased:D,note:'战乱时两岁夭折。'}),
+           P('蔡长胜','M',{title:'NO.4 四哥 · 四房',death:'2015-08-25',deceased:D,spouse:'吴福来',spouseDeceased:D,note:'生一女二男。'},[
+            P('蔡清心','F',{title:'G.No 5',spouse:'莊惠明'},[P('莊子康','M'),P('莊子乐','M')]),
+            P('蔡崇昭','M',{title:'B.No 5',spouse:'黄碧英',note:'住美国。'},[P('蔡尚文','M',{note:'住美国'}),P('蔡欣妍','F')]),
+            P('蔡崇洲','M',{title:'B.No 6',spouse:'黄慧萍'},[P('蔡尚靖','M'),P('蔡尚通','M')])
+           ]),
+           P('蔡长淞','M',{title:'NO.5 五叔 · 五房',spouse:'陈月蕊',note:'生一男二女。'},[
+            P('蔡崇志','M',{title:'B.No 7',spouse:'潘玉霓',note:'生四千金。'},[P('蔡隽汐','F',{note:'双胞胎'}),P('蔡隽沂','F',{note:'双胞胎'}),P('蔡隽涵','F'),P('蔡隽洛','F')]),
+            P('蔡珮玲','F',{title:'G.No 6',spouse:'黄木宗'},[P('黄威汉','M'),P('黄湘亭','F'),P('黄威洚','M')]),
+            P('蔡珮珊','F',{title:'G.No 7',spouse:'陸翰霖'},[P('陸家明','M')])
+           ]),
+           P('蔡长勤','M',{title:'NO.6 六哥 · 六房',death:'1997 (日子不详)',deceased:D,spouse:'张雪妹',note:'生一男一女。'},[
+            P('蔡崇源','M',{title:'B.No 8',spouse:'李曉瑩'},[P('蔡尚佑','M')]),
+            P('蔡秋鳳','F',{title:'G.No 8',spouse:'余传灯',note:'加油快报喜事'})
+           ]),
+           P('蔡长益','M',{title:'NO.7 小弟 · 七房',spouse:'黄亚惹 (秀娇)',note:'生二女二男。'},[
+            P('蔡雪芬','F',{title:'G.No 9',spouse:'陈明伟',note:'加油等待佳音'}),
+            P('蔡雪艾','F',{title:'G.No 10',spouse:'陈捷强'},[P('陈奕嘉','M'),P('陈恩恩','F'),P('陈奕博','M')]),
+            P('蔡崇庚','M',{title:'B.No 9',spouse:'刘桂诗'},[P('蔡俐盈','F'),P('蔡俐艳','F'),P('蔡尚瑜','M')]),
+            P('蔡崇俊','M',{title:'B.No 10',spouse:'陈蒂蕾',note:'迎头赶上加油'})
+           ]),
+           P('蔡秀缎','F',{title:'大姐',spouse:'周贻篇',spouseDeceased:D},[P('周振雄','M'),P('周素梅','F'),P('周素爱','F'),P('周玉婵','F'),P('周振奎','M')]),
+           P('蔡秀桔','F',{title:'小妹',spouse:'陈吉家',spouseDeceased:D,spouseDeath:'1-11-2026'},[P('陈展鐘','M'),P('陈慧明','F'),P('陈慧玲','F')])
+          ])
+         ])
+        ])
+       ])
+      ])
+     ])
+    ])
+   ])
+  ]);
+}
+
+let idSeq = 0;
+function uid(){ return 'p' + Date.now().toString(36) + (idSeq++).toString(36) + Math.random().toString(36).slice(2,5); }
+function blank(extra){ return Object.assign({ id:uid(), parentId:null, name:'', gender:'', title:'', birth:'', death:'', deceased:false, spouse:'', spouseDeceased:false, spouseDeath:'', note:'' }, extra || {}); }
+function flatten(node, parentId, out){
+  const { kids, ...rest } = node;
+  const p = blank(Object.assign({}, rest, { parentId }));
+  out.push(p);
+  kids.forEach(k => flatten(k, p.id, out));
+  return out;
+}
+function seedData(){ return { version:1, title:'济阳蔡氏家族谱', people: flatten(seedTree(), null, []) }; }
+
+/* ---------- State ---------- */
+let data, byId;
+let selected = null;
+let collapsed = new Set();
+let query = '';
+let view = 'list';
+let chartRoot = null;
+const undoStack = [];
+
+function index(){ byId = new Map(data.people.map(p => [p.id, p])); }
+function kidsOf(id){ return data.people.filter(p => p.parentId === id); }
+function roots(){ return data.people.filter(p => !p.parentId || !byId.has(p.parentId)); }
+function genOf(p){ let g = 1, cur = p, guard = 0; while (cur.parentId && byId.has(cur.parentId) && guard++ < 500){ cur = byId.get(cur.parentId); g++; } return g; }
+function ancestors(p){ const a = []; let cur = p, guard = 0; while (cur.parentId && byId.has(cur.parentId) && guard++ < 500){ cur = byId.get(cur.parentId); a.unshift(cur); } return a; }
+function descendants(id){ const out = []; const stack = [id]; while (stack.length){ const c = stack.pop(); kidsOf(c).forEach(k => { out.push(k); stack.push(k.id); }); } return out; }
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function isOuter(p){ return genOf(p) >= 10 && p.name && p.name[0] !== '蔡'; }
+// "王彩华 (已故)" / "陈吉家 (1-11-2026 已故)" — spouse name with their status
+function spouseText(p){
+  if (!p.spouse) return '';
+  const st = [p.spouseDeath, p.spouseDeceased ? '已故' : ''].filter(Boolean).join(' ');
+  return p.spouse + (st ? ' (' + st + ')' : '');
+}
+function genLabel(g){ return '第' + g + '代' + (GEN_CHAR[g] ? ' · ' + GEN_CHAR[g] + '字辈' : ''); }
+
+/* ---------- Save / load ---------- */
+const DATA_FILE = 'chuah_family_tree_data.js';
+let baseData = null;   // the version published on the site (chuah_family_tree_data.js)
+function clone(o){ return JSON.parse(JSON.stringify(o)); }
+function readDraft(){
+  try { const raw = localStorage.getItem(STORE); if (raw){ const d = JSON.parse(raw); if (valid(d)) return d; } } catch (e) {}
+  return null;
+}
+function fmtDate(iso){ if (!iso) return '未知'; const d = new Date(iso); return isNaN(d) ? iso : d.toLocaleString('zh-CN', { year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit' }); }
+function fromBase(){
+  const d = clone(baseData || seedData());
+  d.baseSig = sig(d.people);
+  return d;
+}
+// short fingerprint of a people list, used to tell whether the file changed since the draft began
+function sig(people){ const t = JSON.stringify(people || []); let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return t.length + ':' + h; }
+function startEditor(site){
+  baseData = valid(site) ? site : null;
+  const fileSig = baseData ? sig(baseData.people) : '';
+  const draft = readDraft();
+  if (draft && baseData && sig(draft.people) === fileSig){
+    data = draft; data.baseSig = fileSig; markClean();
+  } else if (draft && baseData && draft.baseSig !== fileSig){
+    data = fromBase(); markClean();
+    pendingDraft = draft; showBanner();               // the file was changed elsewhere; offer the old draft
+  } else if (draft){
+    data = draft; markDirty();
+  } else {
+    data = fromBase(); markClean();
+    if (!baseData) setStatus('⚠ 找不到 ' + DATA_FILE + '，使用内置资料');
+  }
+  index(); updateUndo(); renderAll();
+}
+let pendingDraft = null;
+let dirty = false;
+function markDirty(){ dirty = true; const el = document.getElementById('savedMsg'); el.textContent = '● 有修改尚未保存到文件'; el.classList.add('dirty'); }
+function markClean(msg){ dirty = false; const el = document.getElementById('savedMsg'); el.textContent = msg || ('✓ 与文件一致' + (baseData && baseData.updated ? ' · ' + fmtDate(baseData.updated) : '')); el.classList.remove('dirty'); }
+window.addEventListener('beforeunload', e => { if (dirty){ e.preventDefault(); e.returnValue = ''; } });
+function showBanner(){
+  const b = document.getElementById('banner');
+  b.innerHTML = `<span>⚠ 资料文件已在别处被修改（${fmtDate(baseData.updated)}），现在显示的是文件里的最新资料。此浏览器还有一份你之前<b>没保存到文件</b>的草稿。</span><span class="sp"></span>
+    <button class="btn sm" data-act="keepDraft">改用我的旧草稿</button><button class="btn gold sm" data-act="useSite">用文件里的资料 ✓</button>`;
+  b.hidden = false;
+}
+function setStatus(t){ document.getElementById('savedMsg').textContent = t; }
+function valid(d){
+  return d && Array.isArray(d.people) && d.people.every(p => p && typeof p.id === 'string' && typeof p.name === 'string');
+}
+let saveTimer = null;
+function save(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    try {
+      localStorage.setItem(STORE, JSON.stringify(data));
+      const t = new Date();
+      void t;
+    } catch (e) {}
+    if (baseData && sig(data.people) === sig(baseData.people)) markClean(); else markDirty();
+  }, 250);
+}
+function snapshot(){
+  undoStack.push(JSON.stringify(data.people));
+  if (undoStack.length > 60) undoStack.shift();
+  updateUndo();
+}
+function undo(){
+  if (!undoStack.length) return;
+  data.people = JSON.parse(undoStack.pop());
+  index();
+  if (selected && !byId.has(selected)) selected = null;
+  if (chartRoot && !byId.has(chartRoot)) chartRoot = null;
+  updateUndo(); save(); renderAll();
+  toast('已撤销');
+}
+function updateUndo(){ document.getElementById('undoBtn').disabled = !undoStack.length; }
+
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+/* ---------- Rendering ---------- */
+function renderAll(){ renderStats(); renderTree(); renderEditor(); }
+
+function renderStats(){
+  const counts = {};
+  data.people.forEach(p => { const g = genOf(p); counts[g] = (counts[g] || 0) + 1; });
+  const living = data.people.filter(p => !p.deceased).length;
+  let html = `<div class="stat total"><b>${data.people.length}</b><span>族人总数 · ${living} 在世</span></div>`;
+  Object.keys(counts).map(Number).sort((a,b) => a-b).filter(g => g >= 9).forEach(g => {
+    html += `<div class="stat"><b>${counts[g]}</b><span>第${g}代${GEN_CHAR[g] ? ' · ' + GEN_CHAR[g] : ''}</span></div>`;
+  });
+  document.getElementById('stats').innerHTML = html;
+}
+
+function renderTree(){
+  const lv = document.getElementById('listView'), cv = document.getElementById('chartView');
+  lv.hidden = view !== 'list'; cv.hidden = view !== 'chart';
+  document.querySelectorAll('#viewSeg button').forEach(b => b.classList.toggle('on', b.dataset.view === view));
+  if (view === 'list') renderList(); else renderChart();
+}
+
+function matchSet(){
+  if (!query) return null;
+  const q = query.toLowerCase();
+  const hits = new Set(), show = new Set();
+  data.people.forEach(p => {
+    const hay = [p.name, spouseText(p), p.title, p.note, p.birth, p.death].join(' ').toLowerCase();
+    if (hay.includes(q)){ hits.add(p.id); show.add(p.id); ancestors(p).forEach(a => show.add(a.id)); }
+  });
+  return { hits, show };
+}
+
+function renderList(){
+  const m = matchSet();
+  const sub = document.getElementById('subbar');
+  if (m) sub.innerHTML = `<span>找到 <b>${m.hits.size}</b> 位符合“${esc(query)}”</span><span class="sp"></span><button class="btn sm" data-act="clearSearch">清除搜索</button>`;
+  else sub.innerHTML = `<span>点选族人即可编辑 · Tap a name to edit</span><span class="sp"></span><button class="btn sm" data-act="expandAll">全部展开</button><button class="btn sm" data-act="collapseAll">折叠至第十代</button>`;
+
+  const node = (p, g) => {
+    if (m && !m.show.has(p.id)) return '';
+    const kids = kidsOf(p.id);
+    const open = m ? true : !collapsed.has(p.id);
+    const cls = ['row', p.id === selected ? 'sel' : '', p.deceased ? 'dead' : '', m && m.hits.has(p.id) ? 'hit' : ''].join(' ');
+    let h = `<div class="${cls}" data-id="${p.id}">`;
+    h += `<span class="tog" ${kids.length ? `data-tog="${p.id}"` : ''}>${kids.length ? (open ? '▾' : '▸') : ''}</span>`;
+    h += `<i class="dot ${p.gender}"></i><span class="nm">${esc(p.name) || '(未命名)'}</span>`;
+    if (p.title) h += `<span class="tag">${esc(p.title)}</span>`;
+    if (p.deceased) h += `<span class="tag dc">已故</span>`;
+    if (isOuter(p)) h += `<span class="tag out">外</span>`;
+    if (p.spouse) h += `<span class="sps">⚭ ${esc(spouseText(p))}</span>`;
+    if (kids.length && !open) h += `<span class="cnt">+${descendants(p.id).length}</span>`;
+    h += `</div>`;
+    if (kids.length && open) h += `<ul class="tl">${kids.map(k => `<li>${node(k, g + 1)}</li>`).join('')}</ul>`;
+    return h;
+  };
+  const html = roots().map(r => `<li>${node(r, 1)}</li>`).join('');
+  document.getElementById('listView').innerHTML = html
+    ? `<ul class="tl root">${html}</ul>`
+    : `<div class="ed-empty">${m ? '没有找到符合的族人' : '族谱是空的 — <button class="btn gold sm" data-act="addRoot">＋ 添加始祖</button>'}</div>`;
+}
+
+function renderChart(){
+  let root = chartRoot && byId.get(chartRoot);
+  if (!root) root = data.people.find(p => p.name === '蔡尤义') || roots()[0];
+  const sub = document.getElementById('subbar');
+  if (!root){ sub.innerHTML = ''; document.getElementById('chartView').innerHTML = '<div class="ed-empty">族谱是空的</div>'; return; }
+  const parent = root.parentId && byId.get(root.parentId);
+  sub.innerHTML = `<span>图表起点：<b class="serif">${esc(root.name)}</b> (${genLabel(genOf(root))})</span><span class="sp"></span>`
+    + (parent ? `<button class="btn sm" data-chart="${parent.id}">↑ 上一代</button>` : '')
+    + (selected && selected !== root.id ? `<button class="btn sm" data-chart="${selected}">以选中者为起点</button>` : '')
+    + `<button class="btn sm" data-chart="${roots()[0] ? roots()[0].id : ''}">从始祖开始</button>`;
+
+  const box = p => `<div class="nb ${p.gender} ${p.deceased ? 'dead' : ''} ${p.id === selected ? 'sel' : ''}" data-id="${p.id}">`
+    + `<span class="n">${esc(p.name) || '(未命名)'}${p.deceased ? ' †' : ''}</span>`
+    + (p.title ? `<span class="t">${esc(p.title)}</span>` : '')
+    + (p.spouse ? `<span class="s">⚭ ${esc(spouseText(p))}</span>` : '') + `</div>`;
+  const li = p => {
+    const kids = kidsOf(p.id);
+    if (!kids.length) return `<li>${box(p)}</li>`;
+    // Children with no descendants of their own are stacked in one column to keep the chart narrow
+    const allLeaves = kids.length > 1 && kids.every(k => !kidsOf(k.id).length);
+    if (allLeaves) return `<li>${box(p)}<ul><li><div class="leaves">${kids.map(box).join('')}</div></li></ul></li>`;
+    return `<li>${box(p)}<ul>${kids.map(li).join('')}</ul></li>`;
+  };
+  const cv = document.getElementById('chartView');
+  cv.innerHTML = `<div class="ft"><ul>${li(root)}</ul></div>`;
+  // start with the top person in the middle of the view
+  const top = cv.querySelector('.nb');
+  if (top) cv.scrollLeft = top.offsetLeft + top.offsetWidth / 2 - cv.clientWidth / 2;
+}
+
+function renderEditor(){
+  const ed = document.getElementById('editor');
+  const p = selected && byId.get(selected);
+  if (!p){
+    ed.innerHTML = `<div class="ed-empty"><div class="big">蔡</div><p>点选左侧任一族人进行编辑，<br>或新增子女、兄弟姐妹。</p><p class="muted">Select a family member to edit.</p></div>`;
+    return;
+  }
+  const g = genOf(p);
+  const anc = ancestors(p);
+  const kids = kidsOf(p.id);
+  const descIds = new Set(descendants(p.id).map(d => d.id)); descIds.add(p.id);
+  const parentOpts = data.people.filter(x => !descIds.has(x.id))
+    .map(x => ({ x, g: genOf(x) }))
+    .map(o => `<option value="${o.x.id}" ${o.x.id === p.parentId ? 'selected' : ''}>第${o.g}代 · ${esc(o.x.name) || '(未命名)'}${o.x.title ? ' (' + esc(o.x.title) + ')' : ''}</option>`).join('');
+  const sibs = kidsOf(p.parentId || null).filter(s => (s.parentId || null) === (p.parentId || null));
+  const si = sibs.indexOf(p);
+
+  ed.innerHTML = `
+    <div class="ed-head">
+      <button class="btn sm closeEd" data-act="closeEd">✕</button>
+      <span class="tag gen">${genLabel(g)}</span>
+      <h3 id="edName">${esc(p.name) || '(未命名)'}</h3>
+      <div class="crumbs">${anc.length ? anc.map(a => `<a data-id="${a.id}">${esc(a.name) || '?'}</a>`).join(' › ') + ' › ' : '始祖 · '}<b>${esc(p.name)}</b></div>
+    </div>
+    <div class="ed-body">
+      <div class="field"><label>姓名 <small>Name</small></label><input data-f="name" value="${esc(p.name)}" autocomplete="off"></div>
+      <div class="field"><label>性别 <small>Gender</small></label>
+        <select data-f="gender"><option value="">未填</option><option value="M" ${p.gender==='M'?'selected':''}>男 Male</option><option value="F" ${p.gender==='F'?'selected':''}>女 Female</option></select></div>
+      <div class="field full"><label>称谓 / 排行 <small>Title / rank</small></label><input data-f="title" value="${esc(p.title)}" placeholder="如：NO.1 长兄 · 大房、B.No 2"></div>
+      <div class="field"><label>出生 <small>Born · 可留空</small></label><input data-f="birth" value="${esc(p.birth)}" placeholder="YYYY-MM-DD"></div>
+      <div class="field"><label>逝世 <small>Died · 可留空</small></label><input data-f="death" value="${esc(p.death)}" placeholder="YYYY-MM-DD"></div>
+      <label class="chk field full"><input type="checkbox" data-f="deceased" ${p.deceased ? 'checked' : ''}> 已故 Deceased <small style="font-weight:400;color:#a8a29e">（无日期也可勾选）</small></label>
+      <div class="field full"><label>配偶 <small>Spouse</small></label><input data-f="spouse" value="${esc(p.spouse)}" placeholder="如：王彩华"></div>
+      <div class="field"><label>配偶逝世 <small>Died · 可留空</small></label><input data-f="spouseDeath" value="${esc(p.spouseDeath)}" placeholder="YYYY-MM-DD"></div>
+      <label class="chk field sp-chk"><input type="checkbox" data-f="spouseDeceased" ${p.spouseDeceased ? 'checked' : ''}> 配偶已故</label>
+      <div class="field full"><label>备注 <small>Notes</small></label><textarea data-f="note" placeholder="居住地、事迹、喜讯…">${esc(p.note)}</textarea></div>
+      <div class="field full"><label>父 / 母 <small>Parent — 移动到别的支脉</small></label>
+        <select id="parentSel"><option value="">（无 · 作为始祖）</option>${parentOpts}</select></div>
+    </div>
+    <div class="ed-actions">
+      <button class="btn gold sm" data-act="addChild">＋ 子女</button>
+      <button class="btn sm" data-act="addSibling">＋ 兄弟姐妹</button>
+      <button class="btn sm" data-act="addParent" title="在此人上方插入一代">＋ 上一代</button>
+      <button class="btn sm" data-act="up" ${si <= 0 ? 'disabled' : ''}>↑ 上移</button>
+      <button class="btn sm" data-act="down" ${si < 0 || si >= sibs.length - 1 ? 'disabled' : ''}>↓ 下移</button>
+      <button class="btn sm" data-act="chartHere">◎ 图表</button>
+      <button class="btn danger sm" data-act="delete">🗑 删除</button>
+    </div>
+    <div class="ed-sec">
+      <h4>子女 Children (${kids.length})</h4>
+      ${kids.length ? `<div class="chips">${kids.map(k => `<span class="chip" data-id="${k.id}">${k.gender==='F'?'♀':k.gender==='M'?'♂':''} ${esc(k.name) || '(未命名)'}</span>`).join('')}</div>` : '<span class="muted">尚无子女记录</span>'}
+    </div>`;
+}
+
+/* ---------- Actions ---------- */
+function select(id, opts){
+  selected = id;
+  // make sure the selected person is visible in the list
+  const p = byId.get(id);
+  if (p) ancestors(p).forEach(a => collapsed.delete(a.id));
+  renderTree(); renderEditor();
+  if (window.matchMedia('(max-width:900px)').matches && !(opts && opts.noSheet)) openSheet(true);
+  const row = document.querySelector(`#listView .row[data-id="${id}"], #chartView .nb[data-id="${id}"]`);
+  if (row && !(opts && opts.noScroll)) row.scrollIntoView({ block:'nearest', inline:'center' });
+}
+function openSheet(on){
+  document.getElementById('editor').classList.toggle('open', on);
+  document.getElementById('backdrop').classList.toggle('show', on);
+}
+
+function insertAfter(newP, ref){
+  const i = data.people.indexOf(ref);
+  data.people.splice(i + 1, 0, newP);
+}
+function lastDescIndex(id){
+  // index after the last person in this subtree, so new children appear at the end of the sibling list
+  const ids = new Set(descendants(id).map(d => d.id)); ids.add(id);
+  let last = -1; data.people.forEach((p, i) => { if (ids.has(p.id)) last = i; });
+  return last;
+}
+function addPerson(kind){
+  const p = byId.get(selected);
+  snapshot();
+  let np;
+  if (kind === 'root'){
+    np = blank({ name:'新始祖' }); data.people.push(np);
+  } else if (kind === 'child'){
+    np = blank({ name:'新成员', parentId:p.id });
+    data.people.splice(lastDescIndex(p.id) + 1, 0, np);
+    collapsed.delete(p.id);
+  } else if (kind === 'sibling'){
+    np = blank({ name:'新成员', parentId:p.parentId });
+    data.people.splice(lastDescIndex(p.id) + 1, 0, np);
+  } else if (kind === 'parent'){
+    np = blank({ name:'新长辈', parentId:p.parentId });
+    insertAfter(np, p);
+    // move np before p so it takes p's place among the siblings
+    data.people.splice(data.people.indexOf(np), 1);
+    data.people.splice(data.people.indexOf(p), 0, np);
+    p.parentId = np.id;
+  }
+  index(); save(); renderStats();
+  select(np.id);
+  const inp = document.querySelector('#editor [data-f="name"]');
+  if (inp){ inp.focus(); inp.select(); }
+}
+function move(dir){
+  const p = byId.get(selected);
+  const sibs = data.people.filter(s => (s.parentId || null) === (p.parentId || null));
+  const j = sibs.indexOf(p) + dir;
+  if (j < 0 || j >= sibs.length) return;
+  snapshot();
+  const a = data.people.indexOf(p), b = data.people.indexOf(sibs[j]);
+  data.people[a] = sibs[j]; data.people[b] = p;
+  save(); renderTree(); renderEditor();
+}
+function del(){
+  const p = byId.get(selected);
+  const n = descendants(p.id).length;
+  const msg = n ? `确定删除「${p.name}」及其 ${n} 位后代？\nDelete ${p.name} and ${n} descendants?` : `确定删除「${p.name}」？\nDelete ${p.name}?`;
+  if (!confirm(msg)) return;
+  snapshot();
+  const gone = new Set(descendants(p.id).map(d => d.id)); gone.add(p.id);
+  data.people = data.people.filter(x => !gone.has(x.id));
+  const next = p.parentId && byId.get(p.parentId) ? p.parentId : null;
+  index(); save();
+  selected = next; renderAll();
+  openSheet(false);
+  toast(`已删除 ${gone.size} 人 · 可按“撤销”恢复`);
+}
+function setParent(pid){
+  const p = byId.get(selected);
+  snapshot();
+  p.parentId = pid || null;
+  // move to the end of the new sibling group
+  data.people.splice(data.people.indexOf(p), 1);
+  const ids = descendants(p.id).map(d => d.id);
+  const moved = data.people.filter(x => ids.includes(x.id));
+  data.people = data.people.filter(x => !ids.includes(x.id));
+  const insertAt = pid ? lastDescIndex(pid) + 1 : data.people.length;
+  data.people.splice(insertAt, 0, p, ...moved);
+  index(); save();
+  if (pid) collapsed.delete(pid);
+  renderAll();
+  toast('已移动到新的支脉');
+}
+
+/* ---------- Export / import ---------- */
+const HAS_FS = 'showSaveFilePicker' in window;   // Chrome / Edge on a computer
+let fileHandle = null;
+function idb(){ return new Promise((res, rej) => { const r = indexedDB.open('chuahTreeEditor', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+async function kvGet(k){ try { const db = await idb(); return await new Promise(res => { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(null); }); } catch (e) { return null; } }
+async function kvSet(k, v){ try { const db = await idb(); db.transaction('kv', 'readwrite').objectStore('kv').put(v, k); } catch (e) {} }
+async function kvDel(k){ try { const db = await idb(); db.transaction('kv', 'readwrite').objectStore('kv').delete(k); } catch (e) {} }
+
+function buildFileText(){
+  const out = { version:1, title:data.title || '济阳蔡氏家族谱', updated:data.updated, people:data.people.map(p => {
+    const o = { id:p.id, parentId:p.parentId || null };
+    FIELDS.forEach(f => { o[f] = p[f] == null ? (f === 'deceased' || f === 'spouseDeceased' ? false : '') : p[f]; });
+    return o;
+  }) };
+  const text = '/* 济阳蔡氏家族谱资料 · Chuah family tree data\n'
+    + '   Used by chuah_family_tree.html and family-tree/tree-editor.html.\n'
+    + '   To change it: open family-tree/tree-editor.html, edit, press "保存到文件", then upload this file to GitHub. */\n'
+    + 'window.CHUAH_TREE = ' + JSON.stringify(out, null, 1) + ';\n';
+  return { out, text };
+}
+async function pickFile(){
+  const h = await window.showSaveFilePicker({ suggestedName: DATA_FILE, types: [{ description: '族谱资料 chuah_family_tree_data.js', accept: { 'text/javascript': ['.js'] } }] });
+  if (h.name !== DATA_FILE && !confirm('你选的文件是「' + h.name + '」，不是 ' + DATA_FILE + '。\n族谱页只会读取 family-tree/' + DATA_FILE + '。仍然保存到这个文件吗？')) return null;
+  return h;
+}
+async function saveToFile(){
+  data.updated = new Date().toISOString();
+  const { out, text } = buildFileText();
+  if (!HAS_FS) return downloadFallback(text);
+  try {
+    if (!fileHandle) fileHandle = await kvGet('dataFile');
+    if (fileHandle){
+      let perm = await fileHandle.queryPermission({ mode:'readwrite' });
+      if (perm !== 'granted') perm = await fileHandle.requestPermission({ mode:'readwrite' });
+      if (perm !== 'granted') fileHandle = null;
+    }
+    if (!fileHandle){
+      alert('第一次保存：请在接下来的窗口里，到「my GitHub file › family-tree」文件夹，选中 ' + DATA_FILE + '，然后按“存储 / Save”并确认“取代 / Replace”。\n之后再保存就不用再选了。');
+      fileHandle = await pickFile();
+      if (!fileHandle) return;
+      kvSet('dataFile', fileHandle);
+    }
+    const w = await fileHandle.createWritable();
+    await w.write(text); await w.close();
+    baseData = clone(out);
+    data.baseSig = sig(data.people);
+    try { localStorage.setItem(STORE, JSON.stringify(data)); } catch (e) {}
+    document.getElementById('banner').hidden = true;
+    const t = new Date();
+    markClean('✓ 已保存到 ' + fileHandle.name + ' ' + String(t.getHours()).padStart(2,'0') + ':' + String(t.getMinutes()).padStart(2,'0'));
+    toast('已保存到 ' + fileHandle.name + ' · 上传到 GitHub 即可更新网站');
+  } catch (e) {
+    if (e && e.name === 'AbortError') return;                 // user closed the picker
+    console.error(e);
+    fileHandle = null; kvDel('dataFile');
+    alert('无法写入文件（' + (e && e.message || e) + '）。\n将改为下载文件。');
+    downloadFallback(text);
+  }
+}
+function downloadFallback(text){
+  const blob = new Blob([text], { type:'text/javascript' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = DATA_FILE;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  markDirty();
+  document.getElementById('savedMsg').textContent = '⬇ 已下载 · 请把它移到 family-tree 文件夹';
+  setTimeout(() => alert('这个浏览器不能直接写入文件（例如 Safari、手机），所以已把资料下载为 ' + DATA_FILE + '。\n\n请到「下载 / Downloads」文件夹，把它移到「my GitHub file › family-tree」，取代旧的同名文件（若被改名成 “' + DATA_FILE.replace('.js', ' (1).js') + '”，请改回原名）。\n\n用 Chrome 或 Edge 打开编辑器，就可以一键直接保存。'), 300);
+}
+function parseDataText(text){
+  const t = text.trim();
+  const a = t.indexOf('{'), b = t.lastIndexOf('}');
+  if (a < 0 || b < a) throw new Error('no data');
+  return JSON.parse(t.slice(a, b + 1));
+}
+function importJSON(file){
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const d = parseDataText(r.result);
+      if (!valid(d)) throw new Error('bad');
+      d.people.forEach(p => FIELDS.forEach(f => { if (p[f] == null) p[f] = f === 'deceased' ? false : ''; }));
+      snapshot();
+      d.baseSig = baseData ? sig(baseData.people) : '';
+      data = d; index(); selected = null; chartRoot = null; save(); renderAll();
+      markDirty(); toast(`已打开 ${d.people.length} 位族人 · 按“💾 保存到文件”写入`);
+    } catch (e) { alert('无法读取此文件，请选择 chuah_family_tree_data.js 或由本编辑器导出的文件。\nThis is not a valid family-tree file.'); }
+  };
+  r.readAsText(file);
+}
+
+/* ---------- Events ---------- */
+document.addEventListener('click', e => {
+  const t = e.target;
+  const tog = t.closest('[data-tog]');
+  if (tog){ const id = tog.dataset.tog; collapsed.has(id) ? collapsed.delete(id) : collapsed.add(id); renderList(); return; }
+  const ch = t.closest('[data-chart]');
+  if (ch){ chartRoot = ch.dataset.chart || null; renderChart(); return; }
+  const act = t.closest('[data-act]');
+  if (act){
+    switch (act.dataset.act){
+      case 'addChild': return addPerson('child');
+      case 'addSibling': return addPerson('sibling');
+      case 'addParent': return addPerson('parent');
+      case 'addRoot': return addPerson('root');
+      case 'up': return move(-1);
+      case 'down': return move(1);
+      case 'delete': return del();
+      case 'chartHere': chartRoot = selected; view = 'chart'; openSheet(false); return renderTree();
+      case 'closeEd': return openSheet(false);
+      case 'expandAll': collapsed.clear(); return renderList();
+      case 'collapseAll': collapsed = new Set(data.people.filter(p => genOf(p) >= 10 && kidsOf(p.id).length).map(p => p.id)); return renderList();
+      case 'useSite': return useSite();
+      case 'keepDraft': document.getElementById('banner').hidden = true; if (pendingDraft){ snapshot(); data = pendingDraft; pendingDraft = null; data.baseSig = sig(baseData.people); index(); selected = null; save(); renderAll(); } return;
+      case 'clearSearch': query = ''; document.getElementById('search').value = ''; return renderList();
+    }
+  }
+  const pick = t.closest('[data-id]');
+  if (pick && (pick.closest('#listView') || pick.closest('#chartView') || pick.closest('#editor'))) select(pick.dataset.id, { noSheet: !!pick.closest('#editor') });
+});
+
+let pendingSnap = false;
+const editor = document.getElementById('editor');
+editor.addEventListener('focusin', e => { if (e.target.dataset && e.target.dataset.f) pendingSnap = true; });
+editor.addEventListener('input', e => {
+  const f = e.target.dataset && e.target.dataset.f;
+  if (!f) return;
+  const p = byId.get(selected); if (!p) return;
+  if (pendingSnap){ snapshot(); pendingSnap = false; }
+  p[f] = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+  if (f === 'name') document.getElementById('edName').textContent = p.name || '(未命名)';
+  save(); renderTree(); if (f === 'deceased' || f === 'name') renderStats();
+});
+editor.addEventListener('change', e => {
+  if (e.target.id === 'parentSel') setParent(e.target.value);
+  if (e.target.dataset && e.target.dataset.f === 'gender') pendingSnap = true;
+});
+
+document.getElementById('backdrop').onclick = () => openSheet(false);
+document.getElementById('viewSeg').onclick = e => { const b = e.target.closest('button'); if (b){ view = b.dataset.view; renderTree(); } };
+let searchTimer;
+document.getElementById('search').addEventListener('input', e => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => { query = e.target.value.trim(); if (query && view !== 'list') view = 'list'; renderTree(); }, 120);
+});
+document.getElementById('undoBtn').onclick = undo;
+document.getElementById('exportBtn').onclick = saveToFile;
+document.getElementById('forgetFileBtn').onclick = () => { fileHandle = null; kvDel('dataFile'); toast(HAS_FS ? '下次保存时会请你重新选择文件' : '此浏览器会以下载方式保存'); };
+document.getElementById('importBtn').onclick = () => document.getElementById('importFile').click();
+document.getElementById('importFile').onchange = e => { if (e.target.files[0]) importJSON(e.target.files[0]); e.target.value = ''; };
+document.getElementById('resetBtn').onclick = () => {
+  if (!confirm('放弃尚未保存的修改，重新载入文件里的资料？（可按“撤销”恢复）\nDiscard unsaved changes and reload the file?')) return;
+  useSite();
+};
+function useSite(){
+  snapshot();
+  data = fromBase(); index(); selected = null; chartRoot = null;
+  try { localStorage.removeItem(STORE); } catch (e) {}
+  document.getElementById('banner').hidden = true;
+  pendingDraft = null; markClean();
+  renderAll(); toast('已载入文件里的资料');
+}
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.target.closest('input,textarea')){ e.preventDefault(); undo(); }
+  if (e.key === 'Escape') openSheet(false);
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's'){ e.preventDefault(); saveToFile(); }
+});
+
+/* ---------- Start ---------- */
+(function(){
+  const sc = document.createElement('script');
+  sc.src = DATA_FILE + '?t=' + Date.now();          // always fetch the newest published data
+  sc.onload = () => startEditor(window.CHUAH_TREE);
+  sc.onerror = () => startEditor(null);
+  document.head.appendChild(sc);
+})();
+</script>
+</body>
+</html>

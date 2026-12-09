@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>济阳蔡氏家族谱 | Chuah Family Tree</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Noto Serif SC & Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Serif+SC:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        serif: ['"Noto Serif SC"', 'serif'],
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        heritage: {
+                            50: '#fbf8f3',
+                            100: '#f4ede1',
+                            200: '#e5d7c0',
+                            300: '#d1ba97',
+                            600: '#8b5a2b',
+                            700: '#6e4520',
+                            800: '#553418',
+                            900: '#3d2511',
+                        },
+                        crimson: {
+                            50: '#fdf2f2',
+                            600: '#b91c1c',
+                            700: '#991b1b',
+                            800: '#7f1d1d',
+                            900: '#501010',
+                        },
+                        gold: {
+                            500: '#d97706',
+                            600: '#b45309',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Serif SC', sans-serif;
+        }
+        .chinese-serif {
+            font-family: 'Noto Serif SC', serif;
+        }
+        .parched-bg {
+            background-color: #fbf8f3;
+            background-image: radial-gradient(#e5d7c0 0.75px, transparent 0.75px), radial-gradient(#e5d7c0 0.75px, #fbf8f3 0.75px);
+            background-size: 30px 30px;
+            background-position: 0 0, 15px 15px;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f4ede1;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #d1ba97;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #8b5a2b;
+        }
+    </style>
+</head>
+<body class="parched-bg text-stone-800 min-h-full flex flex-col antialiased selection:bg-crimson-700 selection:text-white">
+
+    <!-- Header Navigation -->
+    <header class="sticky top-0 z-50 bg-stone-900/95 text-stone-100 backdrop-blur-md border-b border-gold-500/30 shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="w-12 h-12 rounded-full bg-gradient-to-br from-crimson-700 to-crimson-900 border-2 border-amber-400 flex items-center justify-center shadow-md">
+                    <span class="chinese-serif text-2xl font-black text-amber-300">蔡</span>
+                </div>
+                <div>
+                    <h1 class="chinese-serif text-xl sm:text-2xl font-bold tracking-wider text-amber-100">济阳蔡氏家族谱</h1>
+                    <p class="text-xs text-amber-300/80 tracking-widest uppercase">Chuah Family Genealogy & Ancestral Record</p>
+                </div>
+            </div>
+            <!-- Navigation Tabs -->
+            <nav class="hidden md:flex items-center space-x-1 lg:space-x-2">
+                <button onclick="switchTab('dashboard')" id="nav-dashboard" class="px-4 py-2 rounded-lg text-sm font-medium transition-all bg-amber-600 text-white shadow">
+                    <i class="fa-solid fa-house-chimney mr-2"></i>族谱概览
+                </button>
+                <button onclick="switchTab('ancestry')" id="nav-ancestry" class="px-4 py-2 rounded-lg text-sm font-medium transition-all text-stone-300 hover:text-white hover:bg-stone-800">
+                    <i class="fa-solid fa-sitemap mr-2"></i>源流世系
+                </button>
+                <button onclick="switchTab('generations')" id="nav-generations" class="px-4 py-2 rounded-lg text-sm font-medium transition-all text-stone-300 hover:text-white hover:bg-stone-800">
+                    <i class="fa-solid fa-users mr-2"></i>枝叶传人
+                </button>
+                <button onclick="switchTab('search')" id="nav-search" class="px-4 py-2 rounded-lg text-sm font-medium transition-all text-stone-300 hover:text-white hover:bg-stone-800">
+                    <i class="fa-solid fa-magnifying-glass mr-2"></i>寻人检索
+                </button>
+                <button onclick="switchTab('memoir')" id="nav-memoir" class="px-4 py-2 rounded-lg text-sm font-medium transition-all text-stone-300 hover:text-white hover:bg-stone-800">
+                    <i class="fa-solid fa-book-open mr-2"></i>感言与寄语
+                </button>
+            </nav>
+            <!-- Mobile Menu Button -->
+            <div class="md:hidden flex items-center">
+                <button onclick="toggleMobileMenu()" class="p-2 rounded-lg text-amber-300 hover:bg-stone-800 focus:outline-none">
+                    <i id="mobile-menu-icon" class="fa-solid fa-bars text-xl"></i>
+                </button>
+            </div>
+        </div>
+        <!-- Mobile Dropdown Menu -->
+        <div id="mobile-menu" class="hidden md:hidden bg-stone-900 border-t border-stone-800 px-4 pt-2 pb-4 space-y-2">
+            <button onclick="switchTab('dashboard'); toggleMobileMenu();" class="w-full text-left px-3 py-2 rounded-md text-sm font-medium text-amber-200 hover:bg-stone-800"><i class="fa-solid fa-house-chimney mr-2"></i>族谱概览</button>
+            <button onclick="switchTab('ancestry'); toggleMobileMenu();" class="w-full text-left px-3 py-2 rounded-md text-sm font-medium text-stone-300 hover:bg-stone-800"><i class="fa-solid fa-sitemap mr-2"></i>源流世系</button>
+            <button onclick="switchTab('generations'); toggleMobileMenu();" class="w-full text-left px-3 py-2 rounded-md text-sm font-medium text-stone-300 hover:bg-stone-800"><i class="fa-solid fa-users mr-2"></i>枝叶传人</button>
+            <button onclick="switchTab('search'); toggleMobileMenu();" class="w-full text-left px-3 py-2 rounded-md text-sm font-medium text-stone-300 hover:bg-stone-800"><i class="fa-solid fa-magnifying-glass mr-2"></i>寻人检索</button>
+            <button onclick="switchTab('memoir'); toggleMobileMenu();" class="w-full text-left px-3 py-2 rounded-md text-sm font-medium text-stone-300 hover:bg-stone-800"><i class="fa-solid fa-book-open mr-2"></i>感言与寄语</button>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+        <!-- TAB 1: DASHBOARD / OVERVIEW -->
+        <section id="tab-dashboard" class="space-y-8 animate-fade-in">
+            <!-- Hero Banner -->
+            <div class="relative rounded-3xl overflow-hidden bg-gradient-to-r from-stone-900 via-stone-800 to-amber-950 text-stone-100 p-8 sm:p-12 shadow-2xl border border-amber-500/20">
+                <div class="absolute right-0 top-0 h-full w-1/3 opacity-10 bg-no-repeat bg-right bg-contain flex items-center justify-center">
+                    <span class="chinese-serif text-9xl font-bold">蔡</span>
+                </div>
+                <div class="relative z-10 max-w-2xl">
+                    <span class="inline-block px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/30 mb-4">
+                        <i class="fa-solid fa-leaf mr-1"></i> 人留子孙 · 树留根
+                    </span>
+                    <h2 class="chinese-serif text-3xl sm:text-5xl font-extrabold tracking-tight text-amber-100 mb-4">
+                        溯源福建晋江 · 枝繁马来霹雳
+                    </h2>
+                    <p class="text-stone-300 text-base sm:text-lg leading-relaxed mb-6">
+                        本族谱记载了由远祖、太祖、烈祖、天祖蔡远甲至第十代长字辈、第十一代崇字辈、第十二代尚辈及外曾孙的血脉传承。跨越世纪风雨，手足亲情永固，济阳之光代代相传。
+                    </p>
+                    <div class="flex flex-wrap gap-4">
+                        <button onclick="switchTab('generations')" class="px-6 py-3 rounded-xl bg-gradient-to-r from-amber-600 to-amber-700 text-white font-medium hover:from-amber-500 hover:to-amber-600 shadow-lg transition-all flex items-center">
+                            <i class="fa-solid fa-tree mr-2"></i>探索家族世系
+                        </button>
+                        <button onclick="switchTab('memoir')" class="px-6 py-3 rounded-xl bg-stone-800/80 hover:bg-stone-700 text-amber-200 border border-amber-500/30 font-medium transition-all flex items-center">
+                            <i class="fa-solid fa-feather mr-2"></i>阅读2026冬日感言
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stats Grid (built from chuah_family_tree_data.js) -->
+            <div id="stats-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                <div class="col-span-full text-center text-stone-500 text-sm py-6"><i class="fa-solid fa-spinner fa-spin mr-2"></i>正在载入族谱资料…</div>
+            </div>
+
+            <!-- Highlights & History Snippet -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- Left 2 Cols: Historical Summary -->
+                <div class="lg:col-span-2 bg-white/90 backdrop-blur rounded-3xl p-8 shadow-md border border-stone-200 space-y-6">
+                    <div class="flex items-center space-x-3 border-b border-stone-200 pb-4">
+                        <div class="p-2 rounded-lg bg-amber-600 text-white"><i class="fa-solid fa-landmark text-xl"></i></div>
+                        <div>
+                            <h3 class="chinese-serif text-2xl font-bold text-stone-900">家族历史溯源与根基</h3>
+                            <p class="text-xs text-stone-500">从福建平阳到马来西亚太平 (Taiping, Perak)</p>
+                        </div>
+                    </div>
+                    <div class="space-y-4 text-stone-700 leading-relaxed">
+                        <p>
+                            鼻祖由<strong>贻</strong>字辈开始，历经书远祖、方太祖、自烈祖、远天祖。到了天祖<strong>蔡远甲</strong>公这一代，方开始有了详细的家族记录。天祖蔡远甲传下高祖<strong>蔡树塔</strong>（远甲公长子），再传曾祖<strong>蔡德列</strong>，再传祖父<strong>蔡世衢</strong>。
+                        </p>
+                        <p>
+                            祖父蔡世衢生有三个女儿出嗣别枝，丙厝村余济郡之三子<strong>进赘</strong>与蔡世衢，也就是我们的父亲<strong>蔡尤义</strong>。显考蔡世衢定居在中国福建省，平生从未谋面。2010年，托大哥之福，弟媳侄儿们返乡探亲并参加祠堂回梓谒祖之大礼，并在显祖考坟墓前简单祭拜。
+                        </p>
+                        <p>
+                            显祖母<strong>郭氏串娘</strong>在战乱时期背井离乡，和我们的父母一起数度颠沛流离来到马来西亚霹雳州太平。小时候祖母、父母亲及兄弟姐妹同住在一起，祖母更是一位裹着小脚、留存三寸金莲时代的“缠脚亚嬷”。
+                        </p>
+                    </div>
+                    <div class="pt-2 flex justify-end">
+                        <button onclick="switchTab('ancestry')" class="text-amber-700 hover:text-amber-900 font-semibold text-sm flex items-center">
+                            查看完整世系图谱 <i class="fa-solid fa-arrow-right ml-2"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Right Col: Generation Poem -->
+                <div class="bg-gradient-to-br from-stone-900 to-amber-950 text-stone-100 rounded-3xl p-8 shadow-xl border border-amber-500/30 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center space-x-3 border-b border-amber-500/30 pb-4 mb-4">
+                            <i class="fa-solid fa-scroll text-amber-400 text-2xl"></i>
+                            <h3 class="chinese-serif text-xl font-bold text-amber-100">辈分字派诗</h3>
+                        </div>
+                        <p class="text-xs text-amber-300 mb-6">蔡门辈分序排（尤 · 长 · 崇 · 尚 · 期）与尚辈诗：</p>
+                        <div class="space-y-3 text-center py-4 bg-black/30 rounded-2xl border border-amber-500/20 shadow-inner">
+                            <p class="chinese-serif text-lg font-bold text-amber-200 tracking-widest">尚辈孙枝可齐登</p>
+                            <p class="chinese-serif text-lg font-bold text-amber-200 tracking-widest">均靖文通佑接澄</p>
+                            <p class="chinese-serif text-lg font-bold text-amber-200 tracking-widest">丄瑜亮光再奋斗</p>
+                            <p class="chinese-serif text-lg font-bold text-amber-200 tracking-widest">绳其祖武传期承</p>
+                        </div>
+                    </div>
+                    <div class="mt-6 pt-4 border-t border-amber-500/30 text-center">
+                        <span class="text-xs text-amber-300/80 italic">“济阳之光 全靠你们年青的下一代”</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: ANCESTRY / GENERATION LINEAGE TREE -->
+        <section id="tab-ancestry" class="hidden space-y-8 animate-fade-in">
+            <div class="bg-white/90 backdrop-blur rounded-3xl p-8 shadow-md border border-stone-200">
+                <div class="flex flex-col md:flex-row md:items-center justify-between border-b border-stone-200 pb-6 mb-8 gap-4">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-amber-700 bg-amber-100 px-3 py-1 rounded-full">溯源世系</span>
+                        <h2 class="chinese-serif text-2xl sm:text-3xl font-bold text-stone-900 mt-2">蔡氏家族传承脉络</h2>
+                        <p class="text-sm text-stone-500 mt-1">从远古辈分至第十代长字辈与第十一代崇字辈之根基</p>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <button onclick="expandAllGenerations()" class="px-4 py-2 bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-xl text-sm font-medium transition-all">展开所有节点</button>
+                        <button onclick="collapseAllGenerations()" class="px-4 py-2 bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-xl text-sm font-medium transition-all">收起折叠</button>
+                    </div>
+                </div>
+
+                <!-- Timeline / Ancestry Tree Treeview -->
+                <div class="relative border-l-2 border-amber-500/40 ml-4 sm:ml-8 space-y-12 pl-6 sm:pl-10">
+                    
+                    <!-- Generations 1-10 (built from chuah_family_tree_data.js) -->
+                    <div id="ancestry-dynamic" class="space-y-12"></div>
+
+                    <!-- Generation 11 & 12: 崇辈 & 尚辈 -->
+                    <div class="relative">
+                        <div class="absolute -left-[33px] sm:-left-[49px] top-1.5 w-6 h-6 rounded-full bg-amber-600 border-4 border-white shadow flex items-center justify-center"></div>
+                        <div class="bg-white rounded-2xl p-6 border border-stone-200 shadow-sm space-y-4">
+                            <span class="text-xs font-bold text-amber-800 uppercase tracking-wide">第十一代 (崇) & 第十二代 (尚/外曾孙)</span>
+                            <h3 class="chinese-serif text-xl font-bold text-stone-900">崇辈内外子孙与尚辈传承</h3>
+                            <p class="text-sm text-stone-600">
+                                <span id="gen11-summary"></span>点下方“枝叶传人”可详细查阅每位崇辈的配偶、子女及外曾孙详情。
+                            </p>
+                            <button onclick="switchTab('generations')" class="inline-flex items-center px-5 py-2.5 rounded-xl bg-amber-600 text-white font-medium hover:bg-amber-700 shadow transition-all text-sm">
+                                <i class="fa-solid fa-folder-tree mr-2"></i>进入枝叶传人详细卡片
+                            </button>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 3: GENERATIONS & BRANCH CARDS EXPLORER -->
+        <section id="tab-generations" class="hidden space-y-8 animate-fade-in">
+            <!-- Filter header -->
+            <div class="bg-white/90 backdrop-blur rounded-3xl p-6 shadow-md border border-stone-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <h2 class="chinese-serif text-2xl font-bold text-stone-900">各房支脉与子孙世系卡片</h2>
+                    <p class="text-xs text-stone-500 mt-1">按蔡家长字辈七兄弟及两位姐妹支脉分类，点击可查看崇辈与尚辈详情</p>
+                </div>
+                <!-- Branch Filter Buttons (built from data) -->
+                <div id="branch-filters" class="flex flex-wrap gap-2"></div>
+            </div>
+
+            <!-- Family Cards Grid Container -->
+            <div id="family-cards-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Dynamically populated via JS -->
+            </div>
+        </section>
+
+        <!-- TAB 4: SEARCH & FINDER -->
+        <section id="tab-search" class="hidden space-y-6 animate-fade-in">
+            <div class="bg-white/90 backdrop-blur rounded-3xl p-8 shadow-md border border-stone-200 space-y-6">
+                <div>
+                    <h2 class="chinese-serif text-2xl font-bold text-stone-900">寻人检索与族人速查</h2>
+                    <p class="text-sm text-stone-500 mt-1">输入亲属姓名、辈分 (如：崇侨、甄璧、尚文、长云) 快速寻找所属支脉。</p>
+                </div>
+                <!-- Search Bar -->
+                <div class="relative">
+                    <span class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-stone-400">
+                        <i class="fa-solid fa-magnifying-glass text-lg"></i>
+                    </span>
+                    <input type="text" id="family-search-input" oninput="handleSearch(this.value)" placeholder="请输入姓名或关键字（例如：崇喜、甄佩、陈奕嘉、太平...）" class="w-full pl-12 pr-4 py-4 rounded-2xl bg-stone-50 border border-stone-300 focus:outline-none focus:ring-2 focus:ring-amber-600 focus:bg-white text-stone-900 shadow-inner text-base">
+                </div>
+                <!-- Quick Tags -->
+                <div class="flex flex-wrap gap-2 pt-2">
+                    <span class="text-xs text-stone-500 self-center mr-2">快捷搜索：</span>
+                    <button onclick="quickSearch('蔡崇侨')" class="px-3 py-1 rounded-lg bg-stone-100 hover:bg-amber-100 text-stone-700 text-xs font-medium">蔡崇侨</button>
+                    <button onclick="quickSearch('蔡尚文')" class="px-3 py-1 rounded-lg bg-stone-100 hover:bg-amber-100 text-stone-700 text-xs font-medium">蔡尚文 (美国)</button>
+                    <button onclick="quickSearch('隽汐')" class="px-3 py-1 rounded-lg bg-stone-100 hover:bg-amber-100 text-stone-700 text-xs font-medium">隽汐·隽沂双胞胎</button>
+                    <button onclick="quickSearch('周振雄')" class="px-3 py-1 rounded-lg bg-stone-100 hover:bg-amber-100 text-stone-700 text-xs font-medium">外孙 周振雄</button>
+                    <button onclick="quickSearch('陈展鐘')" class="px-3 py-1 rounded-lg bg-stone-100 hover:bg-amber-100 text-stone-700 text-xs font-medium">外孙 陈展鐘</button>
+                    <button onclick="quickSearch('郭氏串娘')" class="px-3 py-1 rounded-lg bg-stone-100 hover:bg-amber-100 text-stone-700 text-xs font-medium">祖母 郭氏串娘</button>
+                </div>
+            </div>
+
+            <!-- Search Results Container -->
+            <div id="search-results-container" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Default message -->
+                <div class="col-span-full bg-white/60 rounded-2xl p-12 text-center border border-stone-200">
+                    <i class="fa-solid fa-address-book text-4xl text-stone-300 mb-3"></i>
+                    <p class="text-stone-500">请在上方的输入框键入名字，开始在族谱中查找亲人信息。</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 5: MEMOIR & REFLECTION -->
+        <section id="tab-memoir" class="hidden space-y-8 animate-fade-in">
+            <div class="bg-white/95 backdrop-blur rounded-3xl p-8 sm:p-12 shadow-xl border border-stone-200 space-y-8 max-w-4xl mx-auto">
+                <div class="text-center space-y-3 border-b border-stone-200 pb-8">
+                    <span class="text-xs font-bold text-amber-700 tracking-widest uppercase bg-amber-100 px-3 py-1 rounded-full">2026 冬日感怀</span>
+                    <h2 class="chinese-serif text-3xl sm:text-4xl font-extrabold text-stone-900">岁月的回眸与家族寄语</h2>
+                    <p class="text-sm text-stone-500">作者松题 · 2026年冬日</p>
+                </div>
+
+                <!-- Memoir paragraphs -->
+                <div class="space-y-6 text-stone-700 leading-relaxed text-base sm:text-lg chinese-serif">
+                    <p>
+                        回忆以往，小时候的生活环境，四代同堂的家庭都视为普遍。那时的生活清贫简单，钱少儿女多。现今社会，生活全已改变，双薪家庭比比皆是，迟婚女性也越来越多，甚至于有的也不想结婚不生儿子。享受人生，钱多儿女少，家庭的观念，往往在繁忙的工作和压力下，亲情也被慢慢淡看。
+                    </p>
+                    <p>
+                        小时是兄弟姐妹父母一起长大，血浓于水最至亲。长大后各自为家，各忙各的乡里，有的移居海外，不管远近，但心里始终都会惦念着彼此。第二代手足亲情，有堂有表的五福亲情；第三代环境已变迁，开始疏远了，近亲远疏，各分西东。第四代的后辈年轻人，一代亲，二代表，三代四代不识了。更可笑的是走在街上面对面的相遇，视而不识的擦肩而过，变成了亲情中的陌生人。四代以后百年时光，时间将磨平你以往所有的记忆。
+                    </p>
+                    <p>
+                        时光荏苒不觉知，岁月更无情。蔡家子弟姐妹、妯娌姑嫂，转瞬间两鬓侵霜已见古稀耄耋之龄。崇辈年轻小伙子全部都已踏入不惑知命年了。年龄如期而至，时间到了，该老的老了，该走的走了。人生苦短，万般无奈，一切都是命，半点不由人。
+                    </p>
+                </div>
+
+                <!-- Highlight Box: Philosophy -->
+                <div class="bg-amber-50/80 rounded-2xl p-6 sm:p-8 border border-amber-200 space-y-4 shadow-inner">
+                    <h3 class="chinese-serif text-xl font-bold text-amber-900 flex items-center">
+                        <i class="fa-solid fa-heart-pulse mr-2 text-amber-700"></i>顺其自然，活在当下
+                    </h3>
+                    <p class="text-stone-700 leading-relaxed text-sm sm:text-base">
+                        为人之道，既来之则安之。一切随缘自在，自在随缘。命里有时终须有，命里无时莫强求。无常人生，旦夕祸福，这些都是我们无法阻止和控制的好事坏事。别抱怨，最好的选择和应付就是顺其自然。告诉自己，物来顺应随遇而安，活在当下，修好自己。
+                    </p>
+                </div>
+
+                <!-- Poetry / Closing Verse -->
+                <div class="bg-gradient-to-br from-stone-900 to-amber-950 text-stone-100 rounded-2xl p-8 shadow-lg text-center space-y-4 border border-amber-500/30">
+                    <h3 class="chinese-serif text-xl font-bold text-amber-200">《济阳之光》寄语下一代</h3>
+                    <div class="space-y-2 py-4 chinese-serif text-amber-100 tracking-wider text-lg sm:text-xl font-semibold">
+                        <p>尚辈孙枝可齐登，均靖文通佑接澄。</p>
+                        <p>丄瑜亮光再奋斗，绳其祖武传期承。</p>
+                    </div>
+                    <p class="text-xs text-amber-300/80 pt-2 border-t border-amber-500/20">
+                        济阳之光全靠你们年轻的下一代，继往开来一直永久的延续下去。不忘宗祖，必留族谱。
+                    </p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-stone-900 text-stone-400 py-10 mt-16 border-t border-stone-800">
+        <div class="max-w-7xl mx-auto px-4 text-center space-y-4">
+            <div class="flex justify-center items-center space-x-2">
+                <div class="w-8 h-8 rounded-full bg-crimson-700 flex items-center justify-center text-amber-300 font-bold chinese-serif text-sm">蔡</div>
+                <span class="chinese-serif text-lg font-bold text-stone-200">济阳蔡氏家族谱 · 传承记录</span>
+            </div>
+            <p class="text-xs text-stone-400">
+                人留子孙，树留根。承先启后，代代昌盛。<br>
+                2026 冬日松题 · 永志不忘
+            </p>
+            <p class="text-[11px] text-stone-500">
+                <span id="data-updated"></span> · <a href="family-tree/tree-editor.html" class="text-amber-400/80 hover:text-amber-300"><i class="fa-solid fa-pen-to-square mr-1"></i>编辑族谱资料</a> · <a href="index.html" class="text-amber-400/80 hover:text-amber-300">Main Menu</a>
+            </p>
+        </div>
+    </footer>
+
+    <!-- JavaScript Application Logic -->
+    <!-- Family data lives in family-tree/chuah_family_tree_data.js (edit it with family-tree/tree-editor.html) -->
+    <script>
+        const DATA_FILE = 'family-tree/chuah_family_tree_data.js';
+        const GEN_CHAR = {1:'贻',2:'书',3:'方',4:'自',5:'远',6:'树',7:'德',8:'世',9:'尤',10:'长',11:'崇',12:'尚',13:'期'};
+        const CN = '〇一二三四五六七八九';
+
+        let people = [], byId = new Map(), branches = [];
+
+        /* ---------- Helpers ---------- */
+        function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+        function cn(n) {
+            if (n < 10) return CN[n];
+            if (n === 10) return '十';
+            if (n < 20) return '十' + CN[n - 10];
+            return CN[Math.floor(n / 10)] + '十' + (n % 10 ? CN[n % 10] : '');
+        }
+        function kidsOf(id) { return people.filter(p => p.parentId === id); }
+        function genOf(p) { let g = 1, c = p, n = 0; while (c.parentId && byId.has(c.parentId) && n++ < 500) { c = byId.get(c.parentId); g++; } return g; }
+        function ancestorsOf(p) { const a = []; let c = p, n = 0; while (c.parentId && byId.has(c.parentId) && n++ < 500) { c = byId.get(c.parentId); a.unshift(c); } return a; }
+        function rankOf(p) { return (p.title || '').split('·')[0].trim(); }                 // "NO.1 长兄"
+        function houseOf(p) { const t = (p.title || '').split('·'); return t.length > 1 ? t[1].trim() : ''; }   // "大房"
+        function shortRank(p) { return rankOf(p).replace(/^NO\.?\s*\d+\s*/i, '').trim(); } // "长兄"
+        function given(p) { return p.name.startsWith('蔡') ? p.name.slice(1) : p.name; }
+        function life(p) {
+            const d = [p.birth, p.death].filter(Boolean).join(' – ');
+            if (!d && !p.deceased) return '';
+            return ' (' + d + (d && p.deceased ? ' ' : '') + (p.deceased ? '已故' : '') + ')';
+        }
+        function spouseText(p) {   // "王彩华 (已故)" / "陈吉家 (1-11-2026 已故)"
+            if (!p.spouse) return '';
+            const st = [p.spouseDeath, p.spouseDeceased ? '已故' : ''].filter(Boolean).join(' ');
+            return p.spouse + (st ? ' (' + st + ')' : '');
+        }
+        function countMF(list) { return { m: list.filter(k => k.gender === 'M').length, f: list.filter(k => k.gender === 'F').length }; }
+        function kidsText(list) {
+            if (!list.length) return '';
+            const { m, f } = countMF(list);
+            const names = list.map(k => k.name).join('、');
+            if (list.length === 1) return (m ? '独生子' : f ? '独生女' : '独生') + '：' + names;
+            let h = '生' + (m ? cn(m) + '男' : '') + (f ? cn(f) + '女' : '');
+            if (!m && !f) h = '生' + cn(list.length) + '名子女';
+            else if (m + f < list.length) h += '，共' + cn(list.length) + '人';
+            return h + '：' + names;
+        }
+        function branchOf(p) { const chain = ancestorsOf(p).concat([p]); const b = chain.find(x => genOf(x) === 10); return b && branches.includes(b) ? b : null; }
+        function branchLabel(b) { return (houseOf(b) ? houseOf(b) + ' ' : (shortRank(b) ? shortRank(b) + ' ' : '')) + given(b) + '系'; }
+
+        /* ---------- Load data ---------- */
+        function loadData() {
+            const sc = document.createElement('script');
+            sc.src = DATA_FILE + '?t=' + Date.now();   // always get the newest published version
+            sc.onload = () => start(window.CHUAH_TREE);
+            sc.onerror = () => start(null);
+            document.head.appendChild(sc);
+        }
+        function start(tree) {
+            if (!tree || !Array.isArray(tree.people)) {
+                document.getElementById('stats-grid').innerHTML = `<div class="col-span-full bg-crimson-50 border border-crimson-600/30 text-crimson-800 rounded-2xl p-6 text-center">
+                    <i class="fa-solid fa-triangle-exclamation mr-2"></i>无法载入族谱资料文件 <b>${DATA_FILE}</b>，请确认它和本页放在同一个文件夹。</div>`;
+                return;
+            }
+            people = tree.people;
+            byId = new Map(people.map(p => [p.id, p]));
+            branches = people.filter(p => genOf(p) === 10 && kidsOf(p.id).length);
+            if (tree.updated) {
+                const d = new Date(tree.updated);
+                document.getElementById('data-updated').textContent = '资料更新于 ' + (isNaN(d) ? tree.updated : d.toLocaleDateString('zh-CN'));
+            }
+            renderStats();
+            renderAncestry();
+            renderFilters();
+            renderFamilyCards('all');
+        }
+
+        /* ---------- Dashboard stats ---------- */
+        function statCard(label, value, unit, sub, icon, iconCls) {
+            return `<div class="bg-white/80 backdrop-blur rounded-2xl p-6 shadow-md border border-stone-200 flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-stone-500">${label}</p>
+                        <h3 class="chinese-serif text-3xl font-bold text-stone-900 mt-1">${value} <span class="text-sm font-normal text-stone-600">${unit}</span></h3>
+                        <p class="text-xs text-stone-500 mt-2">${sub}</p>
+                    </div>
+                    <div class="w-14 h-14 rounded-2xl ${iconCls} flex items-center justify-center text-2xl shadow-inner"><i class="fa-solid ${icon}"></i></div>
+                </div>`;
+        }
+        function gen11Groups() {
+            const g10 = people.filter(p => genOf(p) === 10);
+            const sons = g10.filter(p => p.gender !== 'F'), daughters = g10.filter(p => p.gender === 'F');
+            const inner = sons.flatMap(s => kidsOf(s.id));
+            const outer = daughters.flatMap(d => kidsOf(d.id));
+            // group the daughters' children by surname
+            const bySurname = {};
+            outer.forEach(k => { const s = k.name ? k.name[0] : '?'; (bySurname[s] = bySurname[s] || []).push(k); });
+            return { g10, sons, daughters, inner, outer, bySurname };
+        }
+        function surnameText(groups) {
+            return Object.keys(groups).map(s => { const { m, f } = countMF(groups[s]); return s + '姓' + (m ? m + '男' : '') + (f ? f + '女' : ''); }).join('，');
+        }
+        function renderStats() {
+            const { g10, sons, daughters, inner, outer, bySurname } = gen11Groups();
+            const deadSons = sons.filter(p => p.deceased).length;
+            const im = countMF(inner);
+            const surnames = Object.keys(bySurname);
+            document.getElementById('stats-grid').innerHTML =
+                statCard('崇辈核心子孙总计', inner.length + outer.length, '人', '内外子孙传承继续', 'fa-users', 'bg-amber-100 text-amber-700') +
+                statCard('第十代长字辈', g10.length, '位兄妹', `${sons.length}兄弟 (${deadSons}位已故) · ${daughters.length}姐妹`, 'fa-user-shield', 'bg-crimson-50 text-crimson-700') +
+                statCard('第十一代崇字辈', inner.length, '人', `蔡家内孙：${im.m}男 ${im.f}女`, 'fa-child-reaching', 'bg-amber-50 text-amber-800') +
+                statCard(`外孙支脉${surnames.length ? ' (' + surnames.join('/') + ')' : ''}`, outer.length, '人', surnameText(bySurname).replace(/，/g, ' · ') || '—', 'fa-network-wired', 'bg-stone-200 text-stone-700');
+
+            const im2 = countMF(inner);
+            document.getElementById('gen11-summary').textContent =
+                `蔡家崇辈内外子孙共计${inner.length + outer.length}人（内孙${im2.m}男${im2.f}女${outer.length ? '，外孙' + surnameText(bySurname) : ''}）。`;
+        }
+
+        /* ---------- Ancestry timeline (generations 1–10) ---------- */
+        function timelineDot(color) { return `<div class="absolute -left-[33px] sm:-left-[49px] top-1.5 w-6 h-6 rounded-full ${color} border-4 border-white shadow flex items-center justify-center"></div>`; }
+        function renderAncestry() {
+            const byGen = {};
+            people.forEach(p => { const g = genOf(p); (byGen[g] = byGen[g] || []).push(p); });
+            let html = '';
+
+            // Generations 1–5
+            const early = [1, 2, 3, 4, 5].flatMap(g => byGen[g] || []);
+            if (early.length) {
+                const last = early[early.length - 1];
+                html += `<div class="relative">${timelineDot('bg-amber-700')}
+                    <div class="bg-amber-50/60 rounded-2xl p-6 border border-amber-200 shadow-sm">
+                        <span class="text-xs font-bold text-amber-800 uppercase tracking-wide">早期世系 (第一代 至 第五代)</span>
+                        <h3 class="chinese-serif text-xl font-bold text-stone-900 mt-1">${esc(early[0].title || '鼻祖')}至${esc(last.title || '')}${esc(last.name)}公</h3>
+                        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 mt-4 text-center">
+                            ${early.map(p => `<div class="bg-white p-3 rounded-xl border border-amber-200 shadow-xs">
+                                <span class="text-xs text-stone-500 block">${esc(p.title) || '第' + cn(genOf(p)) + '代'}</span>
+                                <strong class="chinese-serif text-amber-900 font-bold">${esc(p.name)}</strong></div>`).join('')}
+                        </div>
+                    </div></div>`;
+            }
+
+            // Generations 6–8
+            const mid = [6, 7, 8].flatMap(g => byGen[g] || []);
+            if (mid.length) {
+                html += `<div class="relative">${timelineDot('bg-amber-700')}
+                    <div class="bg-white rounded-2xl p-6 border border-stone-200 shadow-sm space-y-4">
+                        <span class="text-xs font-bold text-amber-800 uppercase tracking-wide">近代先辈记录</span>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            ${mid.map(p => `<div class="p-4 rounded-xl ${p.spouse ? 'bg-amber-50/50 border-amber-200' : 'bg-stone-50 border-stone-200'} border">
+                                <span class="text-xs ${p.spouse ? 'text-amber-800 font-semibold' : 'text-stone-500'} block">${esc(p.title) || '第' + cn(genOf(p)) + '代'}</span>
+                                <h4 class="chinese-serif text-lg font-bold text-stone-900">${esc(p.name)}${p.gender === 'M' && p.deceased ? '公' : ''}${p.spouse ? ' & ' + esc(spouseText(p)) : ''}</h4>
+                                ${p.note ? `<p class="text-xs text-stone-600 mt-1">${esc(p.note)}</p>` : ''}</div>`).join('')}
+                        </div>
+                    </div></div>`;
+            }
+
+            // Generation 9 parents and their 10th-generation children
+            (byGen[9] || []).forEach(par => {
+                const kids = kidsOf(par.id);
+                const { m, f } = countMF(kids);
+                const badge = kids.length ? '生' + (m ? cn(m) + '兄弟' : '') + (f ? cn(f) + '姐妹' : '') : '';
+                html += `<div class="relative">${timelineDot('bg-crimson-700')}
+                    <div class="bg-gradient-to-br from-crimson-50 to-amber-50/50 rounded-2xl p-6 border border-crimson-600/20 shadow-sm space-y-4">
+                        <div class="flex justify-between items-start gap-3">
+                            <div>
+                                <span class="text-xs font-bold text-crimson-800 uppercase tracking-wide">第十代核心掌门人</span>
+                                <h3 class="chinese-serif text-xl font-bold text-stone-900 mt-1">${esc(rankOf(par))} ${esc(par.name)}${par.spouse ? ' & ' + esc(spouseText(par)) : ''}</h3>
+                            </div>
+                            ${badge ? `<span class="px-3 py-1 bg-crimson-700 text-white rounded-full text-xs font-bold whitespace-nowrap">${badge}</span>` : ''}
+                        </div>
+                        ${par.note ? `<p class="text-sm text-stone-700">${esc(par.note)}</p>` : ''}
+                        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 pt-2">
+                            ${kids.map(k => {
+                                const hasKids = kidsOf(k.id).length > 0;
+                                const sub = (k.deceased ? '(已故) ' : '') + (k.spouse ? '配偶 ' + spouseText(k) : (k.note || ''));
+                                return `<div ${hasKids ? `onclick="filterBranch('${k.id}')"` : ''} class="bg-white p-3 rounded-xl border border-stone-200 ${hasKids ? 'hover:border-amber-600 cursor-pointer' : 'opacity-60'} shadow-xs transition-all">
+                                    <span class="text-xs text-stone-400 block">${esc(rankOf(k)) || '&nbsp;'}</span>
+                                    <strong class="chinese-serif text-stone-900">${esc(k.name)}</strong>
+                                    <span class="text-[10px] text-stone-500 block">${esc(sub)}</span></div>`;
+                            }).join('')}
+                        </div>
+                    </div></div>`;
+            });
+            document.getElementById('ancestry-dynamic').innerHTML = html;
+        }
+
+        /* ---------- Tabs & menu ---------- */
+        function switchTab(tabId) {
+            const tabs = ['dashboard', 'ancestry', 'generations', 'search', 'memoir'];
+            tabs.forEach(t => {
+                const el = document.getElementById(`tab-${t}`);
+                const btn = document.getElementById(`nav-${t}`);
+                el.classList.toggle('hidden', t !== tabId);
+                if (btn) btn.className = t === tabId
+                    ? "px-4 py-2 rounded-lg text-sm font-medium transition-all bg-amber-600 text-white shadow"
+                    : "px-4 py-2 rounded-lg text-sm font-medium transition-all text-stone-300 hover:text-white hover:bg-stone-800";
+            });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        function toggleMobileMenu() {
+            const menu = document.getElementById('mobile-menu');
+            const icon = document.getElementById('mobile-menu-icon');
+            const show = menu.classList.contains('hidden');
+            menu.classList.toggle('hidden', !show);
+            icon.className = show ? "fa-solid fa-xmark text-xl" : "fa-solid fa-bars text-xl";
+        }
+
+        /* ---------- Branch cards ---------- */
+        let currentFilter = 'all';
+        const BTN_ON = "px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-600 text-white shadow";
+        const BTN_OFF = "px-3 py-1.5 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-stone-700";
+
+        function renderFilters() {
+            document.getElementById('branch-filters').innerHTML =
+                `<button onclick="filterBranch('all')" data-branch="all" class="${BTN_ON}">全部支脉</button>` +
+                branches.map(b => `<button onclick="filterBranch('${b.id}')" data-branch="${b.id}" class="${BTN_OFF}">${esc(branchLabel(b))}</button>`).join('');
+        }
+
+        function renderFamilyCards(filter = 'all') {
+            const container = document.getElementById('family-cards-grid');
+            const list = filter === 'all' ? branches : branches.filter(b => b.id === filter);
+            container.innerHTML = list.map(b => {
+                const childrenHtml = kidsOf(b.id).map(c => {
+                    const gk = kidsOf(c.id);
+                    const line = [kidsText(gk), c.note].filter(Boolean).join(' · ');
+                    return `<div class="bg-stone-50 rounded-xl p-3 border border-stone-200 space-y-1">
+                        <div class="flex justify-between items-center gap-2">
+                            <strong class="chinese-serif text-sm font-bold text-stone-900">${esc(c.name)}${c.title ? ' (' + esc(c.title) + ')' : ''}${c.deceased ? ' <span class="text-stone-400 font-normal">已故</span>' : ''}</strong>
+                            ${c.spouse ? `<span class="text-xs text-amber-700 bg-amber-100 px-2 py-0.5 rounded-md font-medium whitespace-nowrap">配偶: ${esc(spouseText(c))}</span>` : ''}
+                        </div>
+                        ${line ? `<p class="text-xs text-stone-600 pl-1"><i class="fa-solid fa-seedling text-amber-600 mr-1"></i>${esc(line)}</p>` : ''}
+                    </div>`;
+                }).join('');
+                return `<div class="bg-white/90 backdrop-blur rounded-3xl p-6 shadow-md border border-stone-200 flex flex-col justify-between hover:shadow-lg transition-all">
+                    <div>
+                        <div class="flex justify-between items-start mb-3">
+                            <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-stone-900 text-amber-300">${esc(houseOf(b) || shortRank(b) || '支脉')} ${esc(given(b))}支脉</span>
+                            <span class="text-xs text-stone-400 font-mono">第${cn(genOf(b))}代</span>
+                        </div>
+                        <h3 class="chinese-serif text-lg font-bold text-stone-900">${esc(shortRank(b))} ${esc(b.name)}${esc(life(b))}</h3>
+                        ${b.spouse ? `<p class="text-xs text-stone-500 mt-0.5">配偶 ${esc(spouseText(b))}</p>` : ''}
+                        ${b.note ? `<p class="text-xs text-stone-600 mt-2 mb-4 italic">${esc(b.note)}</p>` : ''}
+                        <div class="space-y-2 mt-4">
+                            <span class="text-xs font-bold text-stone-700 uppercase tracking-wider block">子孙世系：</span>
+                            ${childrenHtml}
+                        </div>
+                    </div>
+                    <div class="mt-6 pt-4 border-t border-stone-100 flex justify-between items-center">
+                        <span class="text-[11px] text-stone-400">济阳蔡氏枝叶连根</span>
+                        <button onclick="quickSearch('${esc(b.name)}')" class="text-xs text-amber-700 hover:text-amber-900 font-semibold flex items-center">检索此支 <i class="fa-solid fa-magnifying-glass ml-1"></i></button>
+                    </div>
+                </div>`;
+            }).join('') || '<div class="col-span-full text-center text-stone-500 py-10">没有支脉资料</div>';
+        }
+
+        function filterBranch(branchId) {
+            currentFilter = branchId;
+            document.querySelectorAll('#branch-filters button').forEach(btn => {
+                btn.className = btn.dataset.branch === branchId ? BTN_ON : BTN_OFF;
+            });
+            renderFamilyCards(branchId);
+            switchTab('generations');
+        }
+
+        /* ---------- Search ---------- */
+        function quickSearch(query) {
+            switchTab('search');
+            document.getElementById('family-search-input').value = query;
+            handleSearch(query);
+        }
+
+        function handleSearch(keyword) {
+            const container = document.getElementById('search-results-container');
+            const term = (keyword || '').trim().toLowerCase();
+            if (!term) {
+                container.innerHTML = `<div class="col-span-full bg-white/60 rounded-2xl p-12 text-center border border-stone-200">
+                    <i class="fa-solid fa-address-book text-4xl text-stone-300 mb-3"></i>
+                    <p class="text-stone-500">请输入关键词（如：崇侨、甄璧、崇昭、长云等）以检索族人。</p></div>`;
+                return;
+            }
+            const matches = people.filter(p => [p.name, spouseText(p), p.title, p.note, p.birth, p.death].join(' ').toLowerCase().includes(term));
+            if (!matches.length) {
+                container.innerHTML = `<div class="col-span-full bg-white/80 rounded-2xl p-10 text-center border border-stone-200">
+                    <i class="fa-solid fa-circle-question text-4xl text-amber-600 mb-3"></i>
+                    <p class="text-stone-700 font-medium">未找到包含 “${esc(keyword)}” 的记录。</p>
+                    <p class="text-xs text-stone-400 mt-1">提示：可尝试搜索名字中的关键字，例如“崇”、“甄”、“尚”或房支编号。</p></div>`;
+                return;
+            }
+            container.innerHTML = matches.map(p => {
+                const g = genOf(p);
+                const parent = p.parentId && byId.get(p.parentId);
+                const kids = kidsOf(p.id);
+                const br = branchOf(p);
+                return `<div class="bg-white/95 backdrop-blur rounded-3xl p-6 shadow-md border border-stone-200 flex flex-col justify-between">
+                    <div>
+                        <span class="text-xs font-bold px-2.5 py-1 rounded-lg ${g <= 9 ? 'bg-crimson-50 text-crimson-800' : 'bg-stone-900 text-amber-300'}">第${cn(g)}代${GEN_CHAR[g] ? ' · ' + GEN_CHAR[g] + '字辈' : ''}${br ? ' · ' + esc(branchLabel(br)) : ''}</span>
+                        <h3 class="chinese-serif text-xl font-bold text-stone-900 mt-2">${esc(p.name)}${p.title ? ` <span class="text-sm font-normal text-stone-500">${esc(p.title)}</span>` : ''}</h3>
+                        ${p.spouse ? `<p class="text-xs text-amber-800 font-medium mt-1">配偶：${esc(spouseText(p))}</p>` : ''}
+                        ${life(p) ? `<p class="text-xs text-stone-500 mt-1">${esc(life(p).trim())}</p>` : ''}
+                        ${parent ? `<p class="text-sm text-stone-600 mt-3">父/母：<a class="text-amber-700 hover:underline cursor-pointer" onclick="quickSearch('${esc(parent.name)}')">${esc(parent.name)}</a></p>` : ''}
+                        ${kids.length ? `<p class="text-sm text-stone-700 mt-3 bg-stone-50 p-3 rounded-xl border border-stone-200"><i class="fa-solid fa-seedling text-amber-600 mr-2"></i>${esc(kidsText(kids))}</p>` : ''}
+                        ${p.note ? `<p class="text-sm text-stone-600 mt-3 leading-relaxed">${esc(p.note)}</p>` : ''}
+                    </div>
+                    ${br ? `<div class="mt-4 pt-3 border-t border-stone-100 flex justify-end">
+                        <button onclick="filterBranch('${br.id}')" class="text-xs text-amber-700 hover:text-amber-900 font-semibold">查看完整支脉 <i class="fa-solid fa-arrow-right ml-1"></i></button></div>`
+                    : g <= 9 ? `<div class="mt-4 pt-3 border-t border-stone-100 flex justify-end">
+                        <button onclick="switchTab('ancestry')" class="text-xs text-amber-700 hover:text-amber-900 font-semibold">前往源流世系图谱 <i class="fa-solid fa-arrow-right ml-1"></i></button></div>` : ''}
+                </div>`;
+            }).join('');
+        }
+
+        function expandAllGenerations() { switchTab('ancestry'); }
+        function collapseAllGenerations() { switchTab('ancestry'); }
+
+        loadData();
+    </script>
+</body>
+</html>

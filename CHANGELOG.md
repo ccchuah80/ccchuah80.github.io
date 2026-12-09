@@ -8,6 +8,10 @@ Newest changes are at the top. Dates are in Malaysia time (UTC+8).
 ## 2026-12-09
 
 ### Added
+- `chuah_family_tree_data.js` — the shared Chuah family data (85 people). Both the family tree page and the editor read from this one file.
+- Main Menu: new **Family** group at the top (with a 🌳 Family filter chip), linking to the Chuah Family Tree. Its icon is a dark-red 蔡 on a yellow background.
+- `chuah_family_tree.html` — **济阳蔡氏家族谱 / Chuah Family Tree** page, copied in with corrections: the seven branch cards (长云, 长鴻, 长胜, 长淞, 长勤, 长益 and the sisters) now say 第十代 instead of 第十一代, matching the page's own overview (长 = 10th generation, 崇 = 11th). Also fixed typos: 了孙 → 子孙, a stray comma after 素梅, and 小妹 秀桔's husband 陈吉家 labelled 妹夫 instead of 姐夫. Linked from the Main Menu (Family group).
+- `tree-editor.html` — **济阳蔡氏族谱编辑器 / Chuah Family Tree Editor**. Starts with all 85 people from the Chuah family tree (12 generations, 贻 → 尚). Add children, siblings or a generation above; edit name, gender, title, dates, spouse and notes; move people up/down or to another branch; delete with undo. Collapsible list view and a drawn chart view, search, per-generation counts. Phone layout uses a slide-up editor. Not on the Main Menu; reached from the family tree page footer.
 - `fix_the_l_block.html` — **Fix the L-Block**, a single-player puzzle: fill the 8×8 board with 3-cell L-blocks around a fixed 1×1 block (Easy / Medium / Difficult). Linked from the Main Menu.
 - `CHANGELOG.md` — this file.
 - `index.html` — Main Menu now uses your ASCII-art portrait as a fixed background (from the `index_v2.html` test). The previous version is saved as `index_old.html`.
@@ -22,6 +26,11 @@ Newest changes are at the top. Dates are in Malaysia time (UTC+8).
 - `avatars/ccc.js` — your ASCII-art portrait, moved out of `index.html` into its own file. New avatars go in this `avatars/` folder.
 
 ### Changed
+- **Tree editor saves straight to the data file.** New **💾 保存到文件** button (also Ctrl+S / ⌘S) writes your edits into `family-tree/chuah_family_tree_data.js`. In Chrome/Edge you pick the file once and later saves are one click; in Safari or on phones it downloads the file instead, with instructions. The top bar shows ● when changes aren't saved yet, and the browser warns before closing with unsaved changes. If the data file was changed elsewhere (by hand or on another computer), the editor now shows the file's data and offers your older unsaved draft. Buttons renamed: 📂 打开文件 (open a file), ⟲ 放弃修改 (discard unsaved changes).
+- **Spouse 已故.** The tree editor has a 配偶已故 checkbox and an optional 配偶逝世 date for spouses. All dates (born, died, spouse died) can be left blank, and 已故 can be ticked without a date. The family tree page shows deceased spouses as "(已故)" or "(date 已故)". The 7 spouses that had 已故 typed into their names were converted to the checkbox. Also fixed an empty orange bar that showed at the top of the editor.
+- Moved `tree-editor.html` and `chuah_family_tree_data.js` into a new `family-tree/` folder. `chuah_family_tree.html` stays in the root and now reads `family-tree/chuah_family_tree_data.js`; the editor's links point back up to the root.
+- **Family tree page now follows the data file.** `chuah_family_tree.html` builds its summary numbers, ancestry timeline, 第十代 sibling list, branch cards and search from `chuah_family_tree_data.js` instead of names typed into the page. Each sibling with children now has their own branch card (大姐 秀缎 and 小妹 秀桔 separately). The footer shows when the data was last updated, with a link to the editor.
+- **Editor publishes to the site.** `tree-editor.html` opens the published data file. Edits are kept as a draft in the browser; **⬇ 发布文件 (Publish file)** downloads a new `chuah_family_tree_data.js` to upload to GitHub. **⟲ 网站版本** discards the draft. A warning appears if the site has a newer version than your draft.
 - `index.html` — background avatar now loads from the `avatars/` folder, listed in the `AVATARS` list near the bottom of the page. `index.html` shrank from ~215 KB to ~19 KB. When there are 2 or more avatars, an **Avatar** picker appears in ⚙️ Page settings (choice remembered).
 - `index.html` — cards are now 80% transparent by default (was about 18%).
 - `index.html` — group headings slightly larger, with more space between groups.
