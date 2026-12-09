@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CCC Apps · Main Menu</title>
+<meta name="description" content="Main menu of web apps by CCC — scorecards, game trackers, prediction pools and calculators.">
+<style>
+  :root{
+    --bg:#0f1220; --bg2:#161a2e; --card:#1c2140; --card-h:#242a52;
+    --text:#eef0ff; --muted:#9aa1c7; --line:#2c335e;
+    --multi:#a78bfa; --puzzle:#34d399; --games:#ff6b6b; --pools:#4ecdc4; --calc:#ffd166; --tools:#94a3b8;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans SC",sans-serif;
+    background:radial-gradient(1200px 600px at 10% -10%,#2a2f6b55,transparent),
+               radial-gradient(900px 500px at 110% 10%,#4ecdc422,transparent),var(--bg);
+    color:var(--text);min-height:100vh;line-height:1.5;
+  }
+  .wrap{max-width:1040px;margin:0 auto;padding:40px 20px 60px}
+  header{text-align:center;margin-bottom:28px}
+  .logo{
+    display:inline-grid;place-items:center;width:64px;height:64px;border-radius:18px;
+    background:linear-gradient(135deg,var(--games),var(--pools));font-weight:800;font-size:22px;
+    color:#0f1220;margin-bottom:14px;box-shadow:0 10px 30px #0006;
+  }
+  h1{font-size:clamp(26px,5vw,38px);letter-spacing:-.5px}
+  header p{color:var(--muted);margin-top:6px}
+  .tools{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:24px 0 8px}
+  .search{
+    flex:1 1 260px;max-width:380px;padding:11px 14px;border-radius:12px;border:1px solid var(--line);
+    background:var(--bg2);color:var(--text);font-size:15px;outline:none;
+  }
+  .search:focus{border-color:var(--pools)}
+  .chip{
+    padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);
+    color:var(--muted);font-size:14px;cursor:pointer;transition:.15s;
+  }
+  .chip:hover{color:var(--text)}
+  .chip.active{background:var(--text);color:var(--bg);border-color:var(--text)}
+  section{margin-top:30px}
+  section h2{
+    font-size:13px;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);
+    margin-bottom:12px;display:flex;align-items:center;gap:8px;
+  }
+  section h2::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--c)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px}
+  a.card{
+    --c:var(--pools);
+    display:flex;gap:14px;align-items:flex-start;text-decoration:none;color:inherit;
+    background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;
+    position:relative;overflow:hidden;transition:transform .15s,background .15s,border-color .15s;
+  }
+  a.card::after{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--c)}
+  a.card:hover,a.card:focus-visible{transform:translateY(-3px);background:var(--card-h);border-color:var(--c);outline:none}
+  .icon{
+    flex:none;width:48px;height:48px;border-radius:12px;display:grid;place-items:center;font-size:24px;
+    background:color-mix(in srgb,var(--c) 18%,transparent);
+  }
+  .card h3{font-size:16.5px;margin-bottom:3px;display:flex;align-items:center;gap:6px}
+  .card h3 .arrow{opacity:0;transition:.15s;color:var(--c)}
+  a.card:hover .arrow{opacity:1;transform:translateX(2px)}
+  .card p{color:var(--muted);font-size:14px}
+  .tag{
+    display:inline-block;margin-top:8px;font-size:11.5px;padding:2px 8px;border-radius:999px;
+    border:1px solid var(--line);color:var(--muted);
+  }
+  .multi{--c:var(--multi)} .puzzle{--c:var(--puzzle)} .games{--c:var(--games)} .pools{--c:var(--pools)} .calc{--c:var(--calc)} .tools{--c:var(--tools)}
+  .empty{display:none;text-align:center;color:var(--muted);margin-top:40px}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:50px}
+  footer a{color:var(--pools)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">CCC</div>
+    <h1>CCC Apps</h1>
+    <p>Scorecards, game trackers, prediction pools &amp; handy calculators</p>
+    <div class="tools">
+      <input class="search" id="q" type="search" placeholder="Search apps…" aria-label="Search apps">
+      <button class="chip active" data-f="all">All</button>
+      <button class="chip" data-f="multi">🎮 Multiplayer</button>
+      <button class="chip" data-f="puzzle">🧩 Puzzles</button>
+      <button class="chip" data-f="games">🃏 Games</button>
+      <button class="chip" data-f="pools">🏆 Pools</button>
+      <button class="chip" data-f="calc">🧮 Calculators</button>
+      <button class="chip" data-f="tools">🛠️ Utilities</button>
+    </div>
+  </header>
+
+  <section class="multi" data-cat="multi">
+    <h2>Multiplayer Games</h2>
+    <div class="grid">
+      <a class="card multi" href="double-layer-tic-tac-toe.html">
+        <div class="icon">🥤</div>
+        <div><h3>Double Layer Tic-Tac-Toe <span class="arrow">→</span></h3>
+          <p>Tic-tac-toe with nesting cups. Bigger cups cover smaller ones; in Alive mode you can move cups and revive the ones underneath.</p>
+          <span class="tag">2 players · Online rooms</span></div>
+      </a>
+      <a class="card multi" href="dotz.html">
+        <div class="icon">⭕</div>
+        <div><h3>Dots (Tochki) <span class="arrow">→</span></h3>
+          <p>Place X or O on grid points and close loops around your opponent to capture territory. Control over 50% to win.</p>
+          <span class="tag">2 players · Online rooms</span></div>
+      </a>
+    </div>
+  </section>
+
+  <section class="puzzle" data-cat="puzzle">
+    <h2>Puzzle Games</h2>
+    <div class="grid">
+      <a class="card puzzle" href="fix_the_l_block.html">
+        <div class="icon">🧩</div>
+        <div><h3>Fix the L-Block <span class="arrow">→</span></h3>
+          <p>Fill every square of the 8×8 board with 3-cell L-blocks around a fixed block. Easy, Medium and Difficult modes.</p>
+          <span class="tag">1 player · Puzzle</span></div>
+      </a>
+    </div>
+  </section>
+
+  <section class="games" data-cat="games">
+    <h2>Card Games &amp; Scorekeeping</h2>
+    <div class="grid">
+      <a class="card games" href="https://ccchuah80.github.io/ChorDeeCalc/">
+        <div class="icon">🂡</div>
+        <div><h3>Chor Dai Dee Scorecard <span class="arrow">→</span></h3>
+          <p>Score 锄大D games with multipliers, side bets, bonuses and a running leaderboard.</p>
+          <span class="tag">4 players</span></div>
+      </a>
+      <a class="card games" href="https://ccchuah80.github.io/ChorDeeCalcfor3/">
+        <div class="icon">🃏</div>
+        <div><h3>Chor Dai Dee for 3 <span class="arrow">→</span></h3>
+          <p>The 3-player version of the 锄大D scorecard: cards left, multipliers, side bets and winnings.</p>
+          <span class="tag">3 players</span></div>
+      </a>
+      <a class="card games" href="https://ccchuah80.github.io/Cow-culator/">
+        <div class="icon">🐮</div>
+        <div><h3>CNY Ngao Master <span class="arrow">→</span></h3>
+          <p>Chinese New Year Ngao (Niu Niu) helper: pick five cards and work out your hand.</p>
+          <span class="tag">Cow-culator</span></div>
+      </a>
+      <a class="card games" href="https://ccchuah80.github.io/PokerManager/">
+        <div class="icon">♠️</div>
+        <div><h3>Poker Tracker <span class="arrow">→</span></h3>
+          <p>Track buy-ins, cash-outs and each player's net result. Create, load and share games.</p>
+          <span class="tag">PokerManager</span></div>
+      </a>
+    </div>
+  </section>
+
+  <section class="pools" data-cat="pools">
+    <h2>Prediction &amp; Betting Pools</h2>
+    <div class="grid">
+      <a class="card pools" href="https://ccchuah80.github.io/WorldCup2026Prediction/">
+        <div class="icon">⚽</div>
+        <div><h3>World Cup 2026 Pool <span class="arrow">→</span></h3>
+          <p>"Pick 32" bracket: choose your countries, predict every round and earn points.</p>
+          <span class="tag">Prediction</span></div>
+      </a>
+      <a class="card pools" href="https://ccchuah80.github.io/BettingPool/">
+        <div class="icon">🏓</div>
+        <div><h3>Pickleball Betting Pool <span class="arrow">→</span></h3>
+          <p>Just-for-fun pool for the Mornetic Tournament 3.0 with payouts by winning team share.</p>
+          <span class="tag">Pickleball World Cup 2026</span></div>
+      </a>
+    </div>
+  </section>
+
+  <section class="calc" data-cat="calc">
+    <h2>Calculators</h2>
+    <div class="grid">
+      <a class="card calc" href="https://ccchuah80.github.io/MyTNBCalc/">
+        <div class="icon">⚡</div>
+        <div><h3>TNB Electricity Bill <span class="arrow">→</span></h3>
+          <p>Estimate your myTNB bill, including NEM solar credits, with adjustable tariff &amp; AFA rates.</p>
+          <span class="tag">MyTNBCalc</span></div>
+      </a>
+      <a class="card calc" href="https://friendlyfexr.github.io/IAL-Scorer/">
+        <div class="icon">🎓</div>
+        <div><h3>IAL UMS Converter <span class="arrow">→</span></h3>
+          <p>Convert Pearson Edexcel International A Level raw marks to UMS by subject, unit and series.</p>
+          <span class="tag">IAL-Scorer · FriendlyFexr</span></div>
+      </a>
+    </div>
+  </section>
+
+  <section class="tools" data-cat="tools">
+    <h2>Utilities Tools</h2>
+    <div class="grid">
+      <a class="card tools" href="svg-editor.html">
+        <div class="icon">✏️</div>
+        <div><h3>SVG Editor <span class="arrow">→</span></h3>
+          <p>Create and edit SVG graphics right in your browser.</p>
+          <span class="tag">Tool</span></div>
+      </a>
+    </div>
+  </section>
+
+  <p class="empty" id="empty">No apps match your search.</p>
+
+  <footer>
+    Made by CCC · <a href="https://github.com/ccchuah80">github.com/ccchuah80</a>
+  </footer>
+</div>
+
+<script>
+  const q = document.getElementById('q');
+  const chips = document.querySelectorAll('.chip');
+  let filter = 'all';
+  function apply(){
+    const term = q.value.trim().toLowerCase();
+    let shown = 0;
+    document.querySelectorAll('section[data-cat]').forEach(sec => {
+      const catOk = filter === 'all' || sec.dataset.cat === filter;
+      let visibleInSec = 0;
+      sec.querySelectorAll('a.card').forEach(card => {
+        const ok = catOk && (!term || card.textContent.toLowerCase().includes(term));
+        card.style.display = ok ? '' : 'none';
+        if (ok) visibleInSec++;
+      });
+      sec.style.display = visibleInSec ? '' : 'none';
+      shown += visibleInSec;
+    });
+    document.getElementById('empty').style.display = shown ? 'none' : 'block';
+  }
+  q.addEventListener('input', apply);
+  chips.forEach(c => c.addEventListener('click', () => {
+    chips.forEach(x => x.classList.remove('active'));
+    c.classList.add('active');
+    filter = c.dataset.f;
+    apply();
+  }));
+</script>
+</body>
+</html>

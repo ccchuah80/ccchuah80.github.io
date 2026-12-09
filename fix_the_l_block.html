@@ -1,0 +1,1713 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Fix the L-Block</title>
+
+  <!-- Google Fonts from Double Layer Tic-Tac-Toe Theme -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+
+  <style>
+    /* ==========================================================================
+       Fix the L-Block — Dark Slate 3D Tactile Theme
+       Fonts: 'Plus Jakarta Sans' (UI) & 'Fredoka' (Headings & Counters)
+       ========================================================================== */
+    :root {
+      --bg-canvas: #0f172a;
+      --board-wood: #1e293b;
+      --cell-surface: #0f172a;
+      --cell-alt: #131d33;
+      --grid-line: rgba(148, 163, 184, 0.22);
+      --quadrant-line: #020617;
+
+      /* (a) Fixed 1x1 Unit Block — Crimson / Rose 3D */
+      --unit-light: #fda4af;
+      --unit-main: #f43f5e;
+      --unit-dark: #be123c;
+      --unit-border: #fecdd3;
+      --unit-glow: rgba(244, 63, 94, 0.45);
+
+      /* (b) Locked Initial L-Block(s) — Amber / Gold 3D */
+      --locked-light: #fcd34d;
+      --locked-main: #f59e0b;
+      --locked-dark: #b45309;
+      --locked-border: #fde68a;
+      --locked-glow: rgba(245, 158, 11, 0.42);
+
+      /* (c) Right-Side / Active L-Block Selection — Sky / Cyan 3D */
+      --active-light: #7dd3fc;
+      --active-main: #0284c7;
+      --active-dark: #0369a1;
+      --active-border: #38bdf8;
+      --active-glow: rgba(56, 189, 248, 0.42);
+
+      /* (d) Placed Player L-Blocks on Board — Emerald 3D */
+      --placed-light: #6ee7b7;
+      --placed-main: #10b981;
+      --placed-dark: #047857;
+      --placed-border: #34d399;
+      --placed-glow: rgba(16, 185, 129, 0.42);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: radial-gradient(circle at 50% 0%, #1e293b 0%, #090d16 100%);
+      color: #f8fafc;
+      min-height: 100vh;
+      margin: 0;
+      padding: 16px;
+      overflow-x: hidden;
+      user-select: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .font-game {
+      font-family: 'Fredoka', sans-serif;
+    }
+
+    /* ==========================================================================
+       Header & Stats Bar
+       ========================================================================== */
+    .header-panel {
+      width: 100%;
+      max-width: 1180px;
+      background: rgba(30, 41, 59, 0.8);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 16px;
+      padding: 14px 18px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 12px 28px -6px rgba(0, 0, 0, 0.55);
+    }
+
+    .title-group h1 {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin: 0 0 3px 0;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .mode-pill {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      padding: 3px 10px;
+      border-radius: 9999px;
+      background: rgba(56, 189, 248, 0.16);
+      color: #38bdf8;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+    }
+
+    .subtitle {
+      margin: 0;
+      font-size: 0.83rem;
+      color: #94a3b8;
+    }
+
+    .header-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .mode-switcher {
+      display: inline-flex;
+      background: var(--cell-surface);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      border-radius: 12px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .mode-btn {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 7px 12px;
+      border: none;
+      border-radius: 9px;
+      background: transparent;
+      color: #94a3b8;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .mode-btn:hover {
+      color: #f8fafc;
+      background: rgba(56, 189, 248, 0.12);
+    }
+
+    .mode-btn.active {
+      background: linear-gradient(180deg, #0284c7 0%, #0369a1 100%);
+      color: #f8fafc;
+      box-shadow: 0 2px 8px rgba(2, 132, 199, 0.45);
+    }
+
+    .stat-chip {
+      background: var(--cell-surface);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 12px;
+      padding: 7px 13px;
+      min-width: 82px;
+      text-align: center;
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.45);
+    }
+
+    .stat-label {
+      display: block;
+      font-size: 0.66rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #94a3b8;
+    }
+
+    .stat-val {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 1.12rem;
+      font-weight: 600;
+      color: #facc15;
+    }
+
+    .btn-3d {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-weight: 700;
+      font-size: 0.84rem;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      background: linear-gradient(180deg, #0284c7 0%, #0369a1 100%);
+      color: #f8fafc;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.3);
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.18s ease, filter 0.18s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-3d:hover {
+      filter: brightness(1.08);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(56, 189, 248, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.4);
+    }
+
+    .btn-3d:active {
+      transform: translateY(0) scale(0.98);
+    }
+
+    .btn-muted {
+      background: linear-gradient(180deg, #334155 0%, #1e293b 100%);
+      border-color: rgba(148, 163, 184, 0.3);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.14);
+    }
+
+    /* ==========================================================================
+       3-Column Desktop Layout (Left: Rules & Legend | Center: 8x8 Board | Right: Shapes & Controls)
+       ========================================================================== */
+    .workspace-grid {
+      width: 100%;
+      max-width: 1180px;
+      display: grid;
+      grid-template-columns: 270px minmax(340px, 1fr) 310px;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .card-panel {
+      background: rgba(30, 41, 59, 0.8);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 14px 32px -8px rgba(0, 0, 0, 0.6);
+    }
+
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+    }
+
+    .card-title {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 1.1rem;
+      font-weight: 600;
+      margin: 0;
+      color: #f8fafc;
+    }
+
+    .card-sub {
+      font-size: 0.73rem;
+      color: #94a3b8;
+      font-weight: 600;
+    }
+
+    /* Left Column: Rules & Color Legend */
+    .rules-list {
+      list-style: none;
+      margin: 0 0 16px 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 0.82rem;
+      line-height: 1.48;
+      color: #cbd5e1;
+    }
+
+    .rules-list li {
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      border-radius: 10px;
+      padding: 9px 11px;
+    }
+
+    .rules-list strong {
+      color: #38bdf8;
+    }
+
+    .legend-box {
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .legend-heading {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 0.88rem;
+      color: #f8fafc;
+      margin: 0 0 10px 0;
+    }
+
+    .legend-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 0.78rem;
+      color: #cbd5e1;
+    }
+
+    .legend-entry {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .swatch-3d {
+      width: 18px;
+      height: 18px;
+      border-radius: 5px;
+      flex-shrink: 0;
+    }
+
+    /* ==========================================================================
+       Center Column: 8x8 Quadrant Board
+       ========================================================================== */
+    .board-column {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .board-housing {
+      background: var(--board-wood);
+      padding: 10px;
+      border-radius: 18px;
+      border: 2px solid rgba(148, 163, 184, 0.25);
+      box-shadow:
+        0 20px 38px -10px rgba(0, 0, 0, 0.78),
+        inset 0 2px 4px rgba(255, 255, 255, 0.08);
+    }
+
+    .strict-board-grid {
+      display: grid;
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+      grid-template-rows: repeat(8, minmax(0, 1fr));
+      width: min(86vw, 448px);
+      height: min(86vw, 448px);
+      background-color: var(--cell-surface);
+      border: 3px solid var(--quadrant-line);
+      border-radius: 10px;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    .board-cell {
+      width: 100%;
+      height: 100%;
+      aspect-ratio: 1 / 1;
+      background-color: var(--cell-surface);
+      border-right: 1px solid var(--grid-line);
+      border-bottom: 1px solid var(--grid-line);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .board-cell.quad-tint {
+      background-color: var(--cell-alt);
+    }
+
+    .board-cell[data-col="7"] {
+      border-right: none;
+    }
+
+    .board-cell[data-row="7"] {
+      border-bottom: none;
+    }
+
+    /* 2 Darker Horizontal & 2 Darker Vertical Lines Splitting 8x8 into 4 x (4x4) Quadrants */
+    .board-cell[data-col="3"] {
+      border-right: 4px solid var(--quadrant-line);
+    }
+
+    .board-cell[data-row="3"] {
+      border-bottom: 4px solid var(--quadrant-line);
+    }
+
+    /* Tactile 3D Tiles */
+    .piece-3d {
+      width: 88%;
+      height: 88%;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;
+    }
+
+    .piece-unit {
+      background: radial-gradient(circle at 30% 28%, var(--unit-light) 0%, var(--unit-main) 50%, var(--unit-dark) 100%);
+      border: 1.5px solid var(--unit-border);
+      box-shadow: 0 4px 10px -2px var(--unit-glow), inset 0 2px 4px rgba(255, 255, 255, 0.45), inset 0 -3px 6px rgba(0, 0, 0, 0.4);
+    }
+
+    .piece-locked {
+      background: radial-gradient(circle at 30% 28%, var(--locked-light) 0%, var(--locked-main) 50%, var(--locked-dark) 100%);
+      border: 1.5px solid var(--locked-border);
+      box-shadow: 0 4px 10px -2px var(--locked-glow), inset 0 2px 4px rgba(255, 255, 255, 0.45), inset 0 -3px 6px rgba(0, 0, 0, 0.4);
+    }
+
+    .piece-placed {
+      background: radial-gradient(circle at 30% 28%, var(--placed-light) 0%, var(--placed-main) 50%, var(--placed-dark) 100%);
+      border: 1.5px solid var(--placed-border);
+      box-shadow: 0 4px 10px -2px var(--placed-glow), inset 0 2px 4px rgba(255, 255, 255, 0.45), inset 0 -3px 6px rgba(0, 0, 0, 0.4);
+      cursor: grab;
+    }
+
+    .board-cell.placed-cell:hover .piece-placed {
+      transform: scale(1.05);
+    }
+
+    /* Selected Placed Piece Glow (#38bdf8 from Tic-Tac-Toe theme) */
+    .board-cell.selected-placed .piece-placed {
+      transform: translateY(-2px) scale(1.06);
+      box-shadow: 0 0 0 2.5px #38bdf8, 0 0 18px rgba(56, 189, 248, 0.78) !important;
+    }
+
+    /* Valid Hover Target (#facc15 from Tic-Tac-Toe theme) */
+    .board-cell.valid-cell-target {
+      border-color: rgba(250, 204, 21, 0.85) !important;
+      background: rgba(250, 204, 21, 0.16) !important;
+      animation: pulseRing 1.6s infinite;
+    }
+
+    /* Invalid Hover Target */
+    .board-cell.invalid-cell-target {
+      background: rgba(239, 68, 68, 0.24) !important;
+      box-shadow: inset 0 0 0 2px rgba(248, 113, 113, 0.8);
+    }
+
+    /* Winning State */
+    .board-cell.winning-cell {
+      background: linear-gradient(145deg, rgba(250, 204, 21, 0.24), rgba(245, 158, 11, 0.12)) !important;
+      border-color: #facc15 !important;
+    }
+
+    .board-cell.winning-cell .piece-3d {
+      animation: winPulse 1.2s infinite ease-in-out;
+    }
+
+    .animate-drop {
+      animation: pieceDrop 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .invalid-cell-shake {
+      animation: shake 0.3s ease-in-out;
+    }
+
+    @keyframes pieceDrop {
+      0% { transform: scale(1.28) translateY(-10px); opacity: 0.45; }
+      65% { transform: scale(0.95) translateY(2px); opacity: 1; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+
+    @keyframes pulseRing {
+      0%, 100% { box-shadow: inset 0 0 0 2px rgba(250, 204, 21, 0.75); }
+      50% { box-shadow: inset 0 0 0 3px rgba(250, 204, 21, 0.25); }
+    }
+
+    @keyframes winPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.07); }
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+
+    .board-footer-note {
+      margin-top: 10px;
+      font-size: 0.78rem;
+      color: #94a3b8;
+      text-align: center;
+    }
+
+    /* ==========================================================================
+       Right Column: 4 Orientations & Fast-Play Controls
+       ========================================================================== */
+    .active-banner {
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .active-preview-mini {
+      display: grid;
+      grid-template-columns: repeat(2, 16px);
+      grid-template-rows: repeat(2, 16px);
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .active-banner-text {
+      font-size: 0.78rem;
+      color: #e2e8f0;
+      line-height: 1.35;
+    }
+
+    .active-banner-text strong {
+      color: #38bdf8;
+    }
+
+    .orientations-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .shape-card {
+      background: var(--cell-surface);
+      border: 2px solid rgba(148, 163, 184, 0.2);
+      border-radius: 14px;
+      padding: 10px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      touch-action: none;
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .shape-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(56, 189, 248, 0.65);
+    }
+
+    .shape-card.selected-shape {
+      transform: translateY(-2px) scale(1.03);
+      border-color: #facc15;
+      box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.32), 0 8px 16px -4px rgba(250, 204, 21, 0.25);
+    }
+
+    .mini-matrix {
+      display: grid;
+      grid-template-columns: repeat(2, 24px);
+      grid-template-rows: repeat(2, 24px);
+      gap: 3px;
+      pointer-events: none;
+    }
+
+    .mini-cell.filled {
+      border-radius: 6px;
+      background: radial-gradient(circle at 30% 28%, var(--active-light) 0%, var(--active-main) 50%, var(--active-dark) 100%);
+      border: 1.5px solid var(--active-border);
+      box-shadow: 0 3px 7px -2px var(--active-glow), inset 0 2px 3px rgba(255, 255, 255, 0.45);
+    }
+
+    .shape-label {
+      margin-top: 6px;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 0.75rem;
+      color: #94a3b8;
+    }
+
+    .status-banner {
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #38bdf8;
+      text-align: center;
+      min-height: 38px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 10px;
+    }
+
+    .controls-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .controls-row .btn-3d {
+      padding: 9px 8px;
+      font-size: 0.8rem;
+    }
+
+    /* ==========================================================================
+       Floating Drag Proxy
+       ========================================================================== */
+    #dragProxy {
+      position: fixed;
+      pointer-events: none;
+      z-index: 9999;
+      display: none;
+      transform: translate(-50%, -50%);
+      opacity: 0.94;
+      filter: drop-shadow(0 12px 22px rgba(0, 0, 0, 0.68));
+    }
+
+    .proxy-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      grid-template-rows: repeat(2, 1fr);
+      gap: 3px;
+    }
+
+    .proxy-cell {
+      border-radius: 8px;
+    }
+
+    .proxy-cell.active-style {
+      background: radial-gradient(circle at 30% 28%, var(--active-light) 0%, var(--active-main) 50%, var(--active-dark) 100%);
+      border: 1.5px solid var(--active-border);
+      box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.45);
+    }
+
+    .proxy-cell.placed-style {
+      background: radial-gradient(circle at 30% 28%, var(--placed-light) 0%, var(--placed-main) 50%, var(--placed-dark) 100%);
+      border: 1.5px solid var(--placed-border);
+      box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.45);
+    }
+
+    /* ==========================================================================
+       Victory Modal
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(9, 13, 22, 0.82);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 10000;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+      border: 2px solid #facc15;
+      border-radius: 20px;
+      padding: 26px 22px;
+      max-width: 390px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.8), 0 0 28px rgba(250, 204, 21, 0.25);
+      animation: pieceDrop 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .modal-card h2 {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 1.6rem;
+      color: #facc15;
+      margin: 0 0 8px 0;
+    }
+
+    .modal-card p {
+      color: #cbd5e1;
+      font-size: 0.9rem;
+      margin: 0 0 16px 0;
+      line-height: 1.5;
+    }
+
+    .modal-stats {
+      display: flex;
+      justify-content: space-around;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 18px;
+    }
+
+    /* ==========================================================================
+       Responsive Tablet & Mobile Adaptation (No Horizontal Overflow)
+       ========================================================================== */
+    @media (max-width: 1024px) {
+      .workspace-grid {
+        grid-template-columns: 1fr;
+        max-width: 680px;
+        gap: 14px;
+      }
+
+      /* Order on tablet/mobile: Board first for fast play, then Block Selector, then Rules */
+      .board-column {
+        order: 1;
+      }
+
+      .right-column {
+        order: 2;
+      }
+
+      .left-column {
+        order: 3;
+      }
+
+      .legend-stack {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 8px;
+      }
+    }
+
+    @media (max-width: 640px) {
+      body {
+        padding: 10px;
+      }
+
+      .header-panel {
+        padding: 12px;
+        margin-bottom: 12px;
+      }
+
+      .title-group h1 {
+        font-size: 1.25rem;
+      }
+
+      .stat-chip {
+        padding: 5px 9px;
+        min-width: 68px;
+      }
+
+      .stat-val {
+        font-size: 0.98rem;
+      }
+
+      .card-panel {
+        padding: 14px;
+      }
+
+      .strict-board-grid {
+        width: min(88vw, 352px);
+        height: min(88vw, 352px);
+      }
+
+      .orientations-grid {
+        grid-template-columns: repeat(4, 1fr);
+        gap: 7px;
+      }
+
+      .shape-card {
+        padding: 8px 4px;
+      }
+
+      .mini-matrix {
+        grid-template-columns: repeat(2, 19px);
+        grid-template-rows: repeat(2, 19px);
+        gap: 2px;
+      }
+
+      .shape-label {
+        font-size: 0.68rem;
+      }
+
+      .legend-stack {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Header Bar -->
+  <header class="header-panel">
+    <div class="title-group">
+      <h1>Fix the L-Block <span class="mode-pill" id="modeBadge">Easy</span></h1>
+      <p class="subtitle" id="modeHint">Easy: 1 fixed 1×1 unit block + 21 L-blocks to fill all 64 squares.</p>
+    </div>
+
+    <div class="header-right">
+      <div class="mode-switcher" role="group" aria-label="Difficulty Mode">
+        <button class="mode-btn active" data-mode="easy" type="button">Easy</button>
+        <button class="mode-btn" data-mode="medium" type="button">Medium</button>
+        <button class="mode-btn" data-mode="difficult" type="button">Difficult</button>
+      </div>
+
+      <div class="stat-chip">
+        <span class="stat-label">Moves</span>
+        <span class="stat-val" id="moveCountVal">0</span>
+      </div>
+
+      <div class="stat-chip">
+        <span class="stat-label">Placed L</span>
+        <span class="stat-val" id="placedCountVal">0 / 21</span>
+      </div>
+
+      <div class="stat-chip">
+        <span class="stat-label">Filled</span>
+        <span class="stat-val" id="filledCountVal">1 / 64</span>
+      </div>
+
+      <button class="btn-3d" id="newBoardBtn" type="button">New Board</button>
+    </div>
+  </header>
+
+  <!-- 3-Column Desktop Workspace -->
+  <main class="workspace-grid">
+
+    <!-- LEFT COLUMN: Rules & Color Legend -->
+    <aside class="card-panel left-column">
+      <div class="card-head">
+        <h2 class="card-title">Game Rules</h2>
+        <span class="card-sub">8×8 Grid</span>
+      </div>
+
+      <ul class="rules-list">
+        <li><strong>Goal:</strong> Fill all <strong>64 squares</strong> of the 8×8 quadrant board with 3-unit L-blocks.</li>
+        <li><strong>Modes:</strong> <strong>Easy</strong> starts with 1 fixed 1×1 block; <strong>Medium</strong> adds 1 locked L-block across row/col 4–5; <strong>Difficult</strong> adds 2 locked L-blocks across row/col 4–5 in separate quadrants.</li>
+        <li><strong>Desktop Play:</strong> Drag a block onto the board to place (<strong>+1 move</strong>). Drag a placed block to move or drag outside to remove (<strong>+1 move</strong>). Drag away from the selector/board to cycle block shape.</li>
+        <li><strong>Mobile Play:</strong> Tap a block shape to select it, then tap any open board cell to place immediately. Tap a placed block to select or remove it.</li>
+        <li><strong>Free Rotate:</strong> Press <strong>Arrow Keys</strong> or <strong>R</strong> (or tap <em>Rotate</em>) to rotate anytime with <strong>0 moves</strong>.</li>
+      </ul>
+
+      <div class="legend-box">
+        <h3 class="legend-heading">Piece Color Legend</h3>
+        <div class="legend-stack">
+          <div class="legend-entry">
+            <span class="swatch-3d" style="background: radial-gradient(circle at 30% 28%, var(--unit-light), var(--unit-dark)); border: 1.5px solid var(--unit-border);"></span>
+            <span>Fixed 1×1 Unit Block</span>
+          </div>
+          <div class="legend-entry">
+            <span class="swatch-3d" style="background: radial-gradient(circle at 30% 28%, var(--locked-light), var(--locked-dark)); border: 1.5px solid var(--locked-border);"></span>
+            <span>Locked Initial L-Block</span>
+          </div>
+          <div class="legend-entry">
+            <span class="swatch-3d" style="background: radial-gradient(circle at 30% 28%, var(--active-light), var(--active-dark)); border: 1.5px solid var(--active-border);"></span>
+            <span>Active / Selection L-Block</span>
+          </div>
+          <div class="legend-entry">
+            <span class="swatch-3d" style="background: radial-gradient(circle at 30% 28%, var(--placed-light), var(--placed-dark)); border: 1.5px solid var(--placed-border);"></span>
+            <span>Placed Board L-Block</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- CENTER COLUMN: 8x8 Quadrant Board -->
+    <section class="card-panel board-column">
+      <div class="card-head" style="width: 100%;">
+        <h2 class="card-title">Quadrant Board</h2>
+        <span class="card-sub">4 × (4×4) Sub-Grids</span>
+      </div>
+
+      <div class="board-housing" id="boardHousing">
+        <div id="boardGrid" class="strict-board-grid" aria-label="8 by 8 L-Block board"></div>
+      </div>
+
+      <div class="board-footer-note" id="deviceHint">
+        Desktop: Drag to place/move/remove, drag out to cycle shape, Arrow keys to rotate.
+      </div>
+    </section>
+
+    <!-- RIGHT COLUMN: 4 Orientations & Fast-Play Controls -->
+    <aside class="card-panel right-column">
+      <div class="card-head">
+        <h2 class="card-title">L-Block Selector</h2>
+        <span class="card-sub">Instant Next</span>
+      </div>
+
+      <div class="active-banner">
+        <div class="active-preview-mini" id="activeMiniPreview" aria-hidden="true"></div>
+        <div class="active-banner-text">
+          Ready: <strong id="activeShapeLabel">Shape 1</strong><br />
+          <span id="activeSubText">Next block matches last placed shape.</span>
+        </div>
+      </div>
+
+      <div class="orientations-grid" id="orientationsGrid"></div>
+
+      <div class="status-banner" id="statusBanner">Select or drag an L-block to begin.</div>
+
+      <div class="controls-row">
+        <button class="btn-3d btn-muted" id="rotateActionBtn" type="button">↻ Rotate (0m)</button>
+        <button class="btn-3d btn-muted" id="clearPlacedBtn" type="button">Clear Placed</button>
+      </div>
+    </aside>
+
+  </main>
+
+  <!-- Floating Drag Proxy -->
+  <div id="dragProxy"></div>
+
+  <!-- Victory Modal -->
+  <div class="modal-backdrop" id="victoryModal">
+    <div class="modal-card">
+      <h2>Board Complete!</h2>
+      <p id="victoryMessage">You filled all 64 squares on the 8×8 board.</p>
+      <div class="modal-stats">
+        <div>
+          <span class="stat-label">Mode</span>
+          <span class="stat-val" id="modalModeVal">Easy</span>
+        </div>
+        <div>
+          <span class="stat-label">Moves</span>
+          <span class="stat-val" id="modalMovesVal">0</span>
+        </div>
+        <div>
+          <span class="stat-label">Cells</span>
+          <span class="stat-val" id="modalCellsVal">64 / 64</span>
+        </div>
+      </div>
+      <button class="btn-3d" id="playAgainBtn" style="width: 100%; padding: 12px;" type="button">Play Again</button>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * Fix the L-Block — Complete Game Engine
+     * Supports Easy, Medium, and Difficult starting setups, accurate cell snapping,
+     * instant next-block generation matching the last placed block's orientation,
+     * zero-move rotation via Arrow keys / R / button, desktop drag-out shape cycling,
+     * and mobile tap-to-place convenience.
+     */
+    const BOARD_SIZE = 8;
+    const MOBILE_BREAKPOINT = 768;
+
+    const MODE_SPECS = {
+      easy: {
+        label: 'Easy',
+        hint: 'Easy: Starts with 1 fixed 1×1 unit block randomly placed on the 8×8 board.',
+        lockedCount: 0
+      },
+      medium: {
+        label: 'Medium',
+        hint: 'Medium: 1 fixed 1×1 block + 1 locked L-block straddling row/col 4 & 5.',
+        lockedCount: 1
+      },
+      difficult: {
+        label: 'Difficult',
+        hint: 'Difficult: 1 fixed 1×1 block + 2 non-same-quadrant L-blocks straddling row/col 4 & 5.',
+        lockedCount: 2
+      }
+    };
+
+    // 4 orientations of a 3-cell L-block inside a 2x2 bounding box
+    const L_SHAPES = [
+      { id: 0, name: 'Shape 1', cells: [[0, 0], [1, 0], [1, 1]] },
+      { id: 1, name: 'Shape 2', cells: [[0, 0], [0, 1], [1, 0]] },
+      { id: 2, name: 'Shape 3', cells: [[0, 0], [0, 1], [1, 1]] },
+      { id: 3, name: 'Shape 4', cells: [[0, 1], [1, 0], [1, 1]] }
+    ];
+
+    let currentMode = 'easy';
+    let targetPlacedCount = 21;
+    let board = [];
+    let placedPieces = new Map();
+    let nextPieceId = 1;
+    let moveCount = 0;
+    let activeOrientation = 0;
+    let selectedPlacedId = null;
+    let justDroppedPieceId = null;
+
+    const drag = {
+      active: false,
+      source: null, // 'palette' | 'board'
+      orientation: 0,
+      originPiece: null,
+      pointerX: 0,
+      pointerY: 0,
+      startX: 0,
+      startY: 0,
+      wasDragged: false,
+      hoverAnchor: null, // { row, col }
+      isValidTarget: false,
+      lastCycleStep: 0
+    };
+
+    // DOM Elements
+    const boardHousingEl = document.getElementById('boardHousing');
+    const boardGridEl = document.getElementById('boardGrid');
+    const orientationsGridEl = document.getElementById('orientationsGrid');
+    const activeMiniPreviewEl = document.getElementById('activeMiniPreview');
+    const activeShapeLabelEl = document.getElementById('activeShapeLabel');
+    const activeSubTextEl = document.getElementById('activeSubText');
+    const statusBannerEl = document.getElementById('statusBanner');
+    const dragProxyEl = document.getElementById('dragProxy');
+    const victoryModalEl = document.getElementById('victoryModal');
+    const modeBadgeEl = document.getElementById('modeBadge');
+    const modeHintEl = document.getElementById('modeHint');
+    const deviceHintEl = document.getElementById('deviceHint');
+
+    function isMobileViewport() {
+      return window.innerWidth <= MOBILE_BREAKPOINT || ('ontouchstart' in window && window.innerWidth <= 900);
+    }
+
+    function shuffle(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function getShapeCells(orientationIdx, anchorRow, anchorCol) {
+      return L_SHAPES[orientationIdx].cells.map(([dr, dc]) => [anchorRow + dr, anchorCol + dc]);
+    }
+
+    // Quadrant index (0..3) for 8x8 split into 4x4 sub-grids
+    function getQuadrant(r, c) {
+      return (r >= 4 ? 2 : 0) + (c >= 4 ? 1 : 0);
+    }
+
+    // Checks if a 3-cell L-block straddles row/col 4 and 5 (0-indexed 3 and 4)
+    function straddlesRowCol45(cells) {
+      const hasR3 = cells.some(([r]) => r === 3);
+      const hasR4 = cells.some(([r]) => r === 4);
+      const hasC3 = cells.some(([, c]) => c === 3);
+      const hasC4 = cells.some(([, c]) => c === 4);
+      return (hasR3 && hasR4) || (hasC3 && hasC4);
+    }
+
+    function findLockedLCandidates(occupiedSet) {
+      const list = [];
+      for (let r = 0; r <= BOARD_SIZE - 2; r++) {
+        for (let c = 0; c <= BOARD_SIZE - 2; c++) {
+          for (let o = 0; o < L_SHAPES.length; o++) {
+            const cells = getShapeCells(o, r, c);
+            if (!straddlesRowCol45(cells)) continue;
+            if (cells.some(([cr, cc]) => occupiedSet.has(`${cr},${cc}`))) continue;
+            const quads = new Set(cells.map(([cr, cc]) => getQuadrant(cr, cc)));
+            list.push({ cells, quads });
+          }
+        }
+      }
+      return shuffle(list);
+    }
+
+    function initGame(mode = currentMode) {
+      currentMode = MODE_SPECS[mode] ? mode : 'easy';
+      const spec = MODE_SPECS[currentMode];
+
+      modeBadgeEl.textContent = spec.label;
+      modeHintEl.textContent = spec.hint;
+      document.querySelectorAll('.mode-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.mode === currentMode);
+      });
+
+      board = Array.from({ length: BOARD_SIZE }, () => Array(BOARD_SIZE).fill(null));
+      placedPieces.clear();
+      nextPieceId = 1;
+      moveCount = 0;
+      selectedPlacedId = null;
+      justDroppedPieceId = null;
+      victoryModalEl.classList.remove('open');
+
+      const occupied = new Set();
+
+      // 1. Place 1 fixed 1x1 unit block
+      const unitR = Math.floor(Math.random() * BOARD_SIZE);
+      const unitC = Math.floor(Math.random() * BOARD_SIZE);
+      board[unitR][unitC] = { type: 'unit', pieceId: 0 };
+      occupied.add(`${unitR},${unitC}`);
+
+      // 2. Place locked L-block(s) for Medium (1) and Difficult (2 in non-same quadrants)
+      const usedQuads = new Set();
+      let placedLocked = 0;
+
+      if (spec.lockedCount > 0) {
+        const candidates = findLockedLCandidates(occupied);
+        for (const cand of candidates) {
+          if (placedLocked >= spec.lockedCount) break;
+          if (cand.cells.some(([r, c]) => occupied.has(`${r},${c}`))) continue;
+
+          if (currentMode === 'difficult') {
+            const overlapsQuad = Array.from(cand.quads).some((q) => usedQuads.has(q));
+            if (overlapsQuad) continue;
+          }
+
+          cand.cells.forEach(([r, c]) => {
+            board[r][c] = { type: 'locked', pieceId: -1 - placedLocked };
+            occupied.add(`${r},${c}`);
+          });
+          cand.quads.forEach((q) => usedQuads.add(q));
+          placedLocked++;
+        }
+      }
+
+      const openCellsCount = BOARD_SIZE * BOARD_SIZE - occupied.size;
+      targetPlacedCount = Math.floor(openCellsCount / 3);
+
+      updateDeviceHint();
+      renderActiveBanner();
+      renderOrientations();
+      renderBoard(false);
+      updateStats();
+      setStatus(`${spec.label} mode ready. ${isMobileViewport() ? 'Tap a shape, then tap the board.' : 'Drag a block onto the board.'}`);
+    }
+
+    function updateDeviceHint() {
+      if (isMobileViewport()) {
+        deviceHintEl.textContent = 'Mobile Fast-Play: Tap a shape to select, then tap any open board cell to place immediately.';
+      } else {
+        deviceHintEl.textContent = 'Desktop Fast-Play: Drag onto board to place (+1 move), drag out to cycle shape, or press Arrow keys to rotate (0 moves).';
+      }
+    }
+
+    function renderActiveBanner() {
+      const shape = L_SHAPES[activeOrientation];
+      activeShapeLabelEl.textContent = shape.name;
+      activeSubTextEl.textContent = isMobileViewport()
+        ? 'Tap a board cell to place now.'
+        : 'Next block keeps this orientation.';
+
+      activeMiniPreviewEl.innerHTML = '';
+      for (let r = 0; r < 2; r++) {
+        for (let c = 0; c < 2; c++) {
+          const cell = document.createElement('div');
+          const filled = shape.cells.some(([sr, sc]) => sr === r && sc === c);
+          if (filled) cell.className = 'mini-cell filled';
+          activeMiniPreviewEl.appendChild(cell);
+        }
+      }
+    }
+
+    function renderOrientations() {
+      orientationsGridEl.innerHTML = '';
+
+      L_SHAPES.forEach((shape, idx) => {
+        const card = document.createElement('div');
+        card.className = `shape-card ${activeOrientation === idx ? 'selected-shape' : ''}`;
+        card.dataset.orientation = idx;
+
+        const matrix = document.createElement('div');
+        matrix.className = 'mini-matrix';
+
+        for (let r = 0; r < 2; r++) {
+          for (let c = 0; c < 2; c++) {
+            const cell = document.createElement('div');
+            const filled = shape.cells.some(([sr, sc]) => sr === r && sc === c);
+            cell.className = `mini-cell ${filled ? 'filled' : ''}`;
+            matrix.appendChild(cell);
+          }
+        }
+
+        const label = document.createElement('div');
+        label.className = 'shape-label';
+        label.textContent = shape.name;
+
+        card.appendChild(matrix);
+        card.appendChild(label);
+
+        card.addEventListener('pointerdown', (e) => {
+          if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+          e.preventDefault();
+
+          activeOrientation = idx;
+          selectedPlacedId = null;
+          renderActiveBanner();
+          renderOrientations();
+          renderBoard(false);
+
+          // On mobile, tapping selects the shape cleanly without needing a drag proxy
+          if (isMobileViewport()) {
+            setStatus(`${shape.name} selected — tap any open board cell to place.`);
+            return;
+          }
+
+          beginDrag(e, 'palette', idx, null);
+        });
+
+        orientationsGridEl.appendChild(card);
+      });
+    }
+
+    function renderBoard(solved = false) {
+      boardGridEl.innerHTML = '';
+
+      const previewCells = new Set();
+      if (drag.active && drag.hoverAnchor) {
+        const coords = getShapeCells(drag.orientation, drag.hoverAnchor.row, drag.hoverAnchor.col);
+        coords.forEach(([r, c]) => {
+          if (r >= 0 && r < BOARD_SIZE && c >= 0 && c < BOARD_SIZE) {
+            previewCells.add(`${r},${c}`);
+          }
+        });
+      }
+
+      for (let r = 0; r < BOARD_SIZE; r++) {
+        for (let c = 0; c < BOARD_SIZE; c++) {
+          const cellEl = document.createElement('div');
+          const quad = getQuadrant(r, c);
+          const isTintedQuad = quad === 1 || quad === 2;
+
+          cellEl.className = `board-cell ${isTintedQuad ? 'quad-tint' : ''}`;
+          cellEl.dataset.row = r;
+          cellEl.dataset.col = c;
+
+          if (solved) {
+            cellEl.classList.add('winning-cell');
+          }
+
+          const entry = board[r][c];
+          if (entry) {
+            const tile = document.createElement('div');
+            tile.className = 'piece-3d';
+
+            if (entry.type === 'unit') {
+              tile.classList.add('piece-unit');
+              tile.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff1f2" stroke-width="2.6" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`;
+            } else if (entry.type === 'locked') {
+              tile.classList.add('piece-locked');
+              tile.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fffbeb" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>`;
+            } else if (entry.type === 'placed') {
+              cellEl.classList.add('placed-cell');
+              tile.classList.add('piece-placed');
+
+              if (entry.pieceId === justDroppedPieceId) {
+                tile.classList.add('animate-drop');
+              }
+
+              if (entry.pieceId === selectedPlacedId) {
+                cellEl.classList.add('selected-placed');
+              }
+
+              applyPieceBorders(cellEl, r, c, entry.pieceId);
+
+              cellEl.addEventListener('pointerdown', (e) => {
+                if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+                e.preventDefault();
+
+                const piece = placedPieces.get(entry.pieceId);
+                if (!piece) return;
+
+                // On mobile, tapping an already-selected placed block removes it (+1 move); tapping once selects it
+                if (isMobileViewport()) {
+                  if (selectedPlacedId === piece.id) {
+                    removePiece(piece.id);
+                    selectedPlacedId = null;
+                    moveCount++;
+                    const isWin = isBoardFull();
+                    renderBoard(isWin);
+                    updateStats();
+                    setStatus('Placed L-block removed (+1 move).');
+                    if (isWin) openVictoryModal();
+                  } else {
+                    selectedPlacedId = piece.id;
+                    activeOrientation = piece.orientation;
+                    renderActiveBanner();
+                    renderOrientations();
+                    renderBoard(false);
+                    setStatus('Block selected — tap again to remove or use Arrow/Rotate.');
+                  }
+                  return;
+                }
+
+                selectedPlacedId = piece.id;
+                renderBoard(false);
+                beginDrag(e, 'board', piece.orientation, piece);
+              });
+            }
+
+            cellEl.appendChild(tile);
+          } else {
+            // Mobile fast tap-to-place on empty board cells
+            cellEl.addEventListener('click', () => {
+              if (!isMobileViewport() || drag.active) return;
+
+              if (canPlaceAt(activeOrientation, r, c)) {
+                const id = nextPieceId++;
+                placePiece(id, activeOrientation, r, c);
+                selectedPlacedId = id;
+                justDroppedPieceId = id;
+                moveCount++;
+                // Instant next-block generation using the orientation just placed
+                renderActiveBanner();
+                renderOrientations();
+                const isWin = isBoardFull();
+                renderBoard(isWin);
+                updateStats();
+                setStatus(`Placed ${L_SHAPES[activeOrientation].name} (+1 move). Next block ready.`);
+                if (isWin) openVictoryModal();
+              } else {
+                shakeBoard();
+                setStatus('Cannot place block here.');
+              }
+            });
+          }
+
+          if (previewCells.has(`${r},${c}`)) {
+            cellEl.classList.add(drag.isValidTarget ? 'valid-cell-target' : 'invalid-cell-target');
+          }
+
+          boardGridEl.appendChild(cellEl);
+        }
+      }
+
+      justDroppedPieceId = null;
+    }
+
+    function applyPieceBorders(cellEl, r, c, pieceId) {
+      const upSame = r > 0 && board[r - 1][c]?.pieceId === pieceId;
+      const downSame = r < 7 && board[r + 1][c]?.pieceId === pieceId;
+      const leftSame = c > 0 && board[r][c - 1]?.pieceId === pieceId;
+      const rightSame = c < 7 && board[r][c + 1]?.pieceId === pieceId;
+
+      const edges = [];
+      if (!upSame) edges.push('inset 0 2px 0 rgba(52, 211, 153, 0.7)');
+      if (!downSame && r !== 3) edges.push('inset 0 -2px 0 rgba(52, 211, 153, 0.7)');
+      if (!leftSame) edges.push('inset 2px 0 0 rgba(52, 211, 153, 0.7)');
+      if (!rightSame && c !== 3) edges.push('inset -2px 0 0 rgba(52, 211, 153, 0.7)');
+
+      if (edges.length > 0) {
+        cellEl.style.boxShadow = edges.join(', ');
+      }
+    }
+
+    function canPlaceAt(orientationIdx, anchorRow, anchorCol) {
+      const cells = getShapeCells(orientationIdx, anchorRow, anchorCol);
+      for (const [r, c] of cells) {
+        if (r < 0 || r >= BOARD_SIZE || c < 0 || c >= BOARD_SIZE) return false;
+        if (board[r][c] !== null) return false;
+      }
+      return true;
+    }
+
+    function placePiece(pieceId, orientationIdx, anchorRow, anchorCol) {
+      const cells = getShapeCells(orientationIdx, anchorRow, anchorCol);
+      cells.forEach(([r, c]) => {
+        board[r][c] = {
+          type: 'placed',
+          pieceId,
+          orientation: orientationIdx
+        };
+      });
+      placedPieces.set(pieceId, {
+        id: pieceId,
+        orientation: orientationIdx,
+        anchorRow,
+        anchorCol,
+        cells
+      });
+    }
+
+    function removePiece(pieceId) {
+      const piece = placedPieces.get(pieceId);
+      if (!piece) return;
+      piece.cells.forEach(([r, c]) => {
+        if (board[r][c]?.pieceId === pieceId) {
+          board[r][c] = null;
+        }
+      });
+      placedPieces.delete(pieceId);
+    }
+
+    function beginDrag(e, source, orientationIdx, existingPiece) {
+      drag.active = true;
+      drag.source = source;
+      drag.orientation = orientationIdx;
+      drag.pointerX = e.clientX;
+      drag.pointerY = e.clientY;
+      drag.startX = e.clientX;
+      drag.startY = e.clientY;
+      drag.wasDragged = false;
+      drag.hoverAnchor = null;
+      drag.isValidTarget = false;
+      drag.lastCycleStep = 0;
+
+      if (source === 'board' && existingPiece) {
+        drag.originPiece = { ...existingPiece };
+        removePiece(existingPiece.id);
+        renderBoard(false);
+      } else {
+        drag.originPiece = null;
+      }
+
+      refreshDragProxy();
+      dragProxyEl.style.display = 'block';
+    }
+
+    function refreshDragProxy() {
+      const rect = boardGridEl.getBoundingClientRect();
+      const cellPx = Math.max(26, Math.round(rect.width / BOARD_SIZE));
+      const shape = L_SHAPES[drag.orientation];
+      const styleClass = drag.source === 'board' ? 'placed-style' : 'active-style';
+
+      dragProxyEl.style.left = `${drag.pointerX}px`;
+      dragProxyEl.style.top = `${drag.pointerY}px`;
+
+      let html = `<div class="proxy-grid" style="width:${cellPx * 2}px; height:${cellPx * 2}px;">`;
+      for (let r = 0; r < 2; r++) {
+        for (let c = 0; c < 2; c++) {
+          const filled = shape.cells.some(([sr, sc]) => sr === r && sc === c);
+          html += `<div class="proxy-cell ${filled ? styleClass : ''}"></div>`;
+        }
+      }
+      html += `</div>`;
+      dragProxyEl.innerHTML = html;
+    }
+
+    /**
+     * Computes exact board anchor cell { row, col } from pointer coordinates and
+     * the 2x2 L-shape bounding box center so blocks snap accurately to intended cells.
+     */
+    function computeSnapAnchor(clientX, clientY) {
+      const rect = boardGridEl.getBoundingClientRect();
+      const cellW = rect.width / BOARD_SIZE;
+      const cellH = rect.height / BOARD_SIZE;
+
+      // Allow forgiving edge capture within half a cell outside the grid border
+      if (
+        clientX < rect.left - cellW * 0.5 ||
+        clientX > rect.right + cellW * 0.5 ||
+        clientY < rect.top - cellH * 0.5 ||
+        clientY > rect.bottom + cellH * 0.5
+      ) {
+        drag.hoverAnchor = null;
+        drag.isValidTarget = false;
+        return;
+      }
+
+      // Since the 2x2 block is centered on the pointer, its top-left (anchor) is offset by -1 cell in X and Y
+      const topLeftX = clientX - rect.left - cellW;
+      const topLeftY = clientY - rect.top - cellH;
+
+      const anchorCol = Math.round(topLeftX / cellW);
+      const anchorRow = Math.round(topLeftY / cellH);
+
+      drag.hoverAnchor = { row: anchorRow, col: anchorCol };
+      drag.isValidTarget = canPlaceAt(drag.orientation, anchorRow, anchorCol);
+    }
+
+    /**
+     * Desktop feature: dragging a block out/away past a threshold cycles its orientation (0 moves).
+     */
+    function handleDesktopDragOutCycle(clientX, clientY) {
+      if (isMobileViewport()) return;
+      const dist = Math.hypot(clientX - drag.startX, clientY - drag.startY);
+      const step = Math.floor(dist / 135);
+      if (step > drag.lastCycleStep) {
+        drag.lastCycleStep = step;
+        drag.orientation = (drag.orientation + 1) % L_SHAPES.length;
+        activeOrientation = drag.orientation;
+        renderActiveBanner();
+        renderOrientations();
+        refreshDragProxy();
+        setStatus(`Cycled to ${L_SHAPES[drag.orientation].name} (0 moves).`);
+      }
+    }
+
+    function shakeBoard() {
+      boardHousingEl.classList.remove('invalid-cell-shake');
+      void boardHousingEl.offsetWidth;
+      boardHousingEl.classList.add('invalid-cell-shake');
+    }
+
+    window.addEventListener('pointermove', (e) => {
+      if (!drag.active) return;
+
+      if (Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) > 6) {
+        drag.wasDragged = true;
+      }
+
+      drag.pointerX = e.clientX;
+      drag.pointerY = e.clientY;
+      dragProxyEl.style.left = `${e.clientX}px`;
+      dragProxyEl.style.top = `${e.clientY}px`;
+
+      handleDesktopDragOutCycle(e.clientX, e.clientY);
+      computeSnapAnchor(e.clientX, e.clientY);
+      renderBoard(false);
+    });
+
+    window.addEventListener('pointerup', () => {
+      if (!drag.active) return;
+
+      dragProxyEl.style.display = 'none';
+
+      if (drag.source === 'palette') {
+        if (drag.hoverAnchor && drag.isValidTarget) {
+          const newId = nextPieceId++;
+          placePiece(newId, drag.orientation, drag.hoverAnchor.row, drag.hoverAnchor.col);
+          selectedPlacedId = newId;
+          justDroppedPieceId = newId;
+          moveCount++;
+
+          // Instant next-block generation matching the orientation just placed
+          activeOrientation = drag.orientation;
+          renderActiveBanner();
+          renderOrientations();
+          setStatus(`Placed ${L_SHAPES[activeOrientation].name} (+1 move). Next block generated.`);
+        } else {
+          if (drag.hoverAnchor && !drag.isValidTarget) {
+            shakeBoard();
+          }
+          setStatus('Move cancelled (0 moves).');
+        }
+      } else if (drag.source === 'board') {
+        const orig = drag.originPiece;
+
+        if (!drag.wasDragged) {
+          // Simple click on placed block: keep selected so Arrow keys can rotate it
+          placePiece(orig.id, orig.orientation, orig.anchorRow, orig.anchorCol);
+          selectedPlacedId = orig.id;
+          setStatus('Block selected. Use Arrow keys to rotate (0 moves).');
+        } else if (drag.hoverAnchor && drag.isValidTarget) {
+          const changed =
+            drag.hoverAnchor.row !== orig.anchorRow ||
+            drag.hoverAnchor.col !== orig.anchorCol ||
+            drag.orientation !== orig.orientation;
+
+          placePiece(orig.id, drag.orientation, drag.hoverAnchor.row, drag.hoverAnchor.col);
+          selectedPlacedId = orig.id;
+
+          if (changed) {
+            justDroppedPieceId = orig.id;
+            moveCount++;
+            activeOrientation = drag.orientation;
+            renderActiveBanner();
+            renderOrientations();
+            setStatus('Block relocated (+1 move).');
+          } else {
+            setStatus('Block kept in same position (0 moves).');
+          }
+        } else {
+          const rect = boardGridEl.getBoundingClientRect();
+          const outsideBoard =
+            drag.pointerX < rect.left ||
+            drag.pointerX > rect.right ||
+            drag.pointerY < rect.top ||
+            drag.pointerY > rect.bottom;
+
+          if (outsideBoard) {
+            if (selectedPlacedId === orig.id) selectedPlacedId = null;
+            moveCount++;
+            setStatus('Placed block removed from board (+1 move).');
+          } else {
+            placePiece(orig.id, orig.orientation, orig.anchorRow, orig.anchorCol);
+            shakeBoard();
+            setStatus('Blocked cell — block returned (0 moves).');
+          }
+        }
+      }
+
+      drag.active = false;
+      drag.hoverAnchor = null;
+      drag.isValidTarget = false;
+
+      const isWin = isBoardFull();
+      renderBoard(isWin);
+      updateStats();
+
+      if (isWin) {
+        openVictoryModal();
+      }
+    });
+
+    /**
+     * Rotates active/selected/dragging block without incrementing moves.
+     */
+    function rotateCurrent(step = 1) {
+      if (drag.active) {
+        drag.orientation = (drag.orientation + step + 4) % 4;
+        activeOrientation = drag.orientation;
+        renderActiveBanner();
+        renderOrientations();
+        refreshDragProxy();
+        if (drag.hoverAnchor) {
+          drag.isValidTarget = canPlaceAt(drag.orientation, drag.hoverAnchor.row, drag.hoverAnchor.col);
+        }
+        renderBoard(false);
+        setStatus(`Rotated to ${L_SHAPES[drag.orientation].name} (0 moves).`);
+        return;
+      }
+
+      if (selectedPlacedId !== null && placedPieces.has(selectedPlacedId)) {
+        const piece = placedPieces.get(selectedPlacedId);
+        removePiece(piece.id);
+
+        let rotated = false;
+        for (let i = 1; i <= 4; i++) {
+          const candidateOrient = (piece.orientation + i * step + 4) % 4;
+          if (canPlaceAt(candidateOrient, piece.anchorRow, piece.anchorCol)) {
+            placePiece(piece.id, candidateOrient, piece.anchorRow, piece.anchorCol);
+            activeOrientation = candidateOrient;
+            rotated = true;
+            break;
+          }
+        }
+
+        if (!rotated) {
+          placePiece(piece.id, piece.orientation, piece.anchorRow, piece.anchorCol);
+          shakeBoard();
+          setStatus('Not enough space to rotate block here (0 moves).');
+        } else {
+          renderActiveBanner();
+          renderOrientations();
+          setStatus(`Rotated placed block to ${L_SHAPES[activeOrientation].name} (0 moves).`);
+        }
+
+        const isWin = isBoardFull();
+        renderBoard(isWin);
+        updateStats();
+        if (isWin) openVictoryModal();
+        return;
+      }
+
+      activeOrientation = (activeOrientation + step + 4) % 4;
+      renderActiveBanner();
+      renderOrientations();
+      setStatus(`Rotated selection to ${L_SHAPES[activeOrientation].name} (0 moves).`);
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === 'r' || e.key === 'R') {
+        e.preventDefault();
+        rotateCurrent(1);
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        rotateCurrent(-1);
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      updateDeviceHint();
+      renderActiveBanner();
+      renderBoard(isBoardFull());
+    });
+
+    function updateStats() {
+      document.getElementById('moveCountVal').textContent = moveCount;
+      document.getElementById('placedCountVal').textContent = `${placedPieces.size} / ${targetPlacedCount}`;
+
+      let filled = 0;
+      for (let r = 0; r < BOARD_SIZE; r++) {
+        for (let c = 0; c < BOARD_SIZE; c++) {
+          if (board[r][c] !== null) filled++;
+        }
+      }
+      document.getElementById('filledCountVal').textContent = `${filled} / ${BOARD_SIZE * BOARD_SIZE}`;
+    }
+
+    function isBoardFull() {
+      for (let r = 0; r < BOARD_SIZE; r++) {
+        for (let c = 0; c < BOARD_SIZE; c++) {
+          if (board[r][c] === null) return false;
+        }
+      }
+      return true;
+    }
+
+    function openVictoryModal() {
+      document.getElementById('modalModeVal').textContent = MODE_SPECS[currentMode].label;
+      document.getElementById('modalMovesVal').textContent = moveCount;
+      document.getElementById('modalCellsVal').textContent = '64 / 64';
+      document.getElementById('victoryMessage').textContent =
+        `Great job! You filled all 64 squares on the 8×8 board in ${MODE_SPECS[currentMode].label} mode.`;
+      victoryModalEl.classList.add('open');
+      setStatus('Board complete! All 64 squares filled.');
+    }
+
+    function setStatus(msg) {
+      statusBannerEl.textContent = msg;
+    }
+
+    // Event Bindings
+    document.querySelectorAll('.mode-btn').forEach((btn) => {
+      btn.addEventListener('click', () => initGame(btn.dataset.mode));
+    });
+
+    document.getElementById('newBoardBtn').addEventListener('click', () => initGame(currentMode));
+    document.getElementById('playAgainBtn').addEventListener('click', () => initGame(currentMode));
+    document.getElementById('rotateActionBtn').addEventListener('click', () => rotateCurrent(1));
+
+    document.getElementById('clearPlacedBtn').addEventListener('click', () => {
+      if (placedPieces.size === 0) {
+        setStatus('No placed blocks to clear.');
+        return;
+      }
+      Array.from(placedPieces.keys()).forEach((id) => removePiece(id));
+      selectedPlacedId = null;
+      moveCount++;
+      renderBoard(false);
+      updateStats();
+      setStatus('Cleared all placed blocks (+1 move).');
+    });
+
+    window.addEventListener('DOMContentLoaded', () => initGame('easy'));
+  </script>
+</body>
+</html>
