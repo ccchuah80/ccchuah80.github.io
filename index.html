@@ -9,7 +9,7 @@
   :root{
     --bg:#0f1220; --bg2:#161a2e; --card:#1c2140; --card-h:#242a52;
     --text:#eef0ff; --muted:#9aa1c7; --line:#2c335e;
-    --multi:#a78bfa; --puzzle:#34d399; --games:#ff6b6b; --pools:#4ecdc4; --calc:#ffd166; --tools:#94a3b8;
+    --family:#facc15;--multi:#a78bfa; --puzzle:#34d399; --games:#ff6b6b; --pools:#4ecdc4; --calc:#ffd166; --tools:#94a3b8;
   }
   *{box-sizing:border-box;margin:0;padding:0}
   body{
@@ -64,7 +64,8 @@
     display:inline-block;margin-top:8px;font-size:11.5px;padding:2px 8px;border-radius:999px;
     border:1px solid var(--line);color:var(--muted);
   }
-  .multi{--c:var(--multi)} .puzzle{--c:var(--puzzle)} .games{--c:var(--games)} .pools{--c:var(--pools)} .calc{--c:var(--calc)} .utils{--c:var(--tools)}
+  .family{--c:var(--family)} .multi{--c:var(--multi)} .puzzle{--c:var(--puzzle)} .games{--c:var(--games)} .pools{--c:var(--pools)} .calc{--c:var(--calc)} .utils{--c:var(--tools)}
+  .icon.cai{background:#facc15;color:#7f1d1d;font-family:'Noto Serif SC','Songti SC','PingFang SC','Microsoft YaHei',serif;font-weight:900;font-size:27px}
   .empty{display:none;text-align:center;color:var(--muted);margin-top:40px}
   footer{text-align:center;color:var(--muted);font-size:13px;margin-top:56px}
   footer .footer-box{display:inline-block;padding:14px 22px;border-radius:14px;background:rgba(8,8,8,.85);border:1px solid var(--line);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
@@ -145,6 +146,7 @@
     <div class="tools">
       <input class="search" id="q" type="search" placeholder="Search apps…" aria-label="Search apps">
       <button class="chip active" data-f="all">All</button>
+      <button class="chip" data-f="family">🌳 Family</button>
       <button class="chip" data-f="multi">🎮 Multiplayer</button>
       <button class="chip" data-f="puzzle">🧩 Puzzles</button>
       <button class="chip" data-f="games">🃏 Games</button>
@@ -153,6 +155,18 @@
       <button class="chip" data-f="tools">🛠️ Utilities</button>
     </div>
   </header>
+
+  <section class="family" data-cat="family">
+    <h2>Family</h2>
+    <div class="grid">
+      <a class="card family" href="chuah_family_tree.html">
+        <div class="icon cai">蔡</div>
+        <div><h3>Chuah Family Tree 济阳蔡氏 <span class="arrow">→</span></h3>
+          <p>Our family genealogy, from Fujian to Taiping, Perak.</p>
+          <span class="tag">Genealogy · 族谱</span></div>
+      </a>
+    </div>
+  </section>
 
   <section class="multi" data-cat="multi">
     <h2>Multiplayer Games</h2>
