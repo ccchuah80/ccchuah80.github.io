@@ -4,7 +4,7 @@
 window.CHUAH_TREE = {
  "version": 1,
  "title": "济阳蔡氏家族谱",
- "updated": "2026-12-10T14:07:35.050Z",
+ "updated": "2026-12-10T14:10:38.719Z",
  "people": [
   {
    "id": "p001",
@@ -772,7 +772,7 @@ window.CHUAH_TREE = {
    "name": "庄子康",
    "gender": "M",
    "title": "",
-   "birth": "2025",
+   "birth": "2005",
    "hideBirth": false,
    "birthEnc": "",
    "death": "",
@@ -791,7 +791,7 @@ window.CHUAH_TREE = {
    "name": "庄子乐",
    "gender": "M",
    "title": "",
-   "birth": "2028",
+   "birth": "2008",
    "hideBirth": false,
    "birthEnc": "",
    "death": "",
