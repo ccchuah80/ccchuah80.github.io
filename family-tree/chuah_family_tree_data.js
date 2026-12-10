@@ -4,7 +4,7 @@
 window.CHUAH_TREE = {
  "version": 1,
  "title": "济阳蔡氏家族谱",
- "updated": "2026-12-10T14:28:03.778Z",
+ "updated": "2026-12-10T14:28:13.029Z",
  "people": [
   {
    "id": "p001",
@@ -897,7 +897,7 @@ window.CHUAH_TREE = {
    "birth": "",
    "hideBirth": true,
    "birthYearOnly": false,
-   "birthEnc": "6nYGgidfhDhqTQXkVXiB+CEA8/DDojzfetdAoGgruuAKuHSBTQc=",
+   "birthEnc": "noaZOLuTBoXJ24yAvS3EtG9FqnL1mbF319pVT1qMQhJWaTnBDyg=",
    "death": "",
    "deceased": false,
    "spouse": "黄碧英",
@@ -967,7 +967,7 @@ window.CHUAH_TREE = {
    "spouseBirth": "",
    "spouseHideBirth": true,
    "spouseBirthYearOnly": false,
-   "spouseBirthEnc": "78FrGZ74Zfch6QUXnVXj7c8p5aoCsasoKmAjvlVKClqRL65N4mI=",
+   "spouseBirthEnc": "rcV2QnDDe/qYYxS5z4k6YHb9A3P7CXF7tu6eaQy4+bkBjlpEUsw=",
    "spouseDeceased": false,
    "spouseDeath": "",
    "note": ""
@@ -981,7 +981,7 @@ window.CHUAH_TREE = {
    "birth": "2010",
    "hideBirth": true,
    "birthYearOnly": true,
-   "birthEnc": "kolMQ75e1R95U2AQwTZdbuq5ZnvsQu6WiHoAox8URFlvxaqrQkc=",
+   "birthEnc": "Zp1coWUawcLc0RWosiq0DD1xvM3V8i1kb+eq+Vtl8sNojPd+iWM=",
    "death": "",
    "deceased": false,
    "spouse": "",
@@ -1002,7 +1002,7 @@ window.CHUAH_TREE = {
    "birth": "2012",
    "hideBirth": true,
    "birthYearOnly": true,
-   "birthEnc": "hiHKUOzAGPnaQi1pRM2gfKHBvdZW72fNWBZYbEq2N8KchqC1xuc=",
+   "birthEnc": "DySyh6BCwnErcuBpMrhdTBSbR26FjdSpyYVNkyFUDlZbIe2XFoQ=",
    "death": "",
    "deceased": false,
    "spouse": "",
