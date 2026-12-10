@@ -513,14 +513,14 @@
           let e;
           if (p.deceased){ e = parseDate(p.death); if (!e) return null; }
           else { const n = new Date(); e = { y:n.getFullYear(), mo:n.getMonth() + 1, d:n.getDate(), exact:true }; }
-          let n = e.y - b.y, approx = true;
+          let n = e.y - b.y, approx = true;          // year only → simply this year − birth year
           if (b.exact && e.exact){ approx = false; if (e.mo < b.mo || (e.mo === b.mo && e.d < b.d)) n--; }
           if (n < 0 || n > 130) return null;
           return { n, approx, dead: !!p.deceased };
         }
         function ageText(p){
           const a = ageInfo(p);
-          return a ? (a.dead ? '享年' : '现年') + (a.approx ? '约' : '') + a.n + '岁' : '';
+          return a ? (a.dead ? '享年' : '现年') + a.n + '岁' : '';
         }
 
         function birthShown(p) { return p.hideBirth ? '' : (p.birth || ''); }   // 🔒 hidden birthdays are never shown

@@ -18,6 +18,7 @@ Newest changes are at the top. Dates are in Malaysia time (UTC+8).
 - Names made consistent in simplified Chinese (16 traditional names converted; 林月昇 kept). All dates use YYYY-MM-DD; the editor tidies dates automatically.
 - Tree editor: new ☁️ 保存到 GitHub button uploads the family data straight to GitHub using a personal access token kept in the browser.
 - Added the 崇字辈诗 above the 尚字辈诗 on the family tree page.
+- Ages from a birth year only are now simply current year − birth year (no more "约").
 - Fixed: saving a new hidden birthday no longer erases other hidden birthdays.
 
 ---
