@@ -13,6 +13,7 @@ Newest changes are at the top. Dates are in Malaysia time (UTC+8).
 - 农历 lunar dates on hover, and automatic ages (现年 / 享年).
 - Details panel lists descendants up to 玄孙辈 with 内/外 counts; deceased shown in red.
 - Chart no longer jumps when selecting (the selected person glows); both pages remember the last tree position after reload.
+- Removed the "共 N 位族人" total from the 源流世系 tab.
 - Fixed: saving a new hidden birthday no longer erases other hidden birthdays.
 
 ---

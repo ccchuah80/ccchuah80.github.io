@@ -311,7 +311,7 @@
             <div class="bg-white/90 backdrop-blur rounded-3xl p-6 sm:p-8 shadow-md border border-stone-200">
                 <span class="text-xs font-bold uppercase tracking-wider text-amber-700 bg-amber-100 px-3 py-1 rounded-full">溯源世系</span>
                 <h2 class="chinese-serif text-2xl sm:text-3xl font-bold text-stone-900 mt-2">蔡氏家族传承脉络</h2>
-                <p class="text-sm text-stone-500 mt-1">共 <b id="tv-count" class="text-stone-800">0</b> 位族人 · <span id="gen11-summary"></span>点选任一族人查看详情。</p>
+                <p class="text-sm text-stone-500 mt-1"><span id="gen11-summary"></span>点选任一族人查看详情。</p>
             </div>
             <div class="tv-layout">
                 <section class="tv-card">
@@ -753,7 +753,6 @@
         function tvDescCount(id) { let n = 0; const st = [id]; while (st.length) { kidsOf(st.pop()).forEach(k => { n++; st.push(k.id); }); } return n; }
 
         function renderTreeViewer() {
-            document.getElementById('tv-count').textContent = people.length;
             const lv = document.getElementById('tv-list'), cv = document.getElementById('tv-chart');
             lv.hidden = tv.view !== 'list'; cv.hidden = tv.view !== 'chart';
             document.querySelectorAll('#tv-seg button').forEach(b => b.classList.toggle('on', b.dataset.view === tv.view));
