@@ -121,6 +121,22 @@
   .sp-reset{width:100%;padding:7px;border-radius:9px;border:1px solid var(--line);background:transparent;
     color:var(--muted);cursor:pointer;font-size:12px}
   .sp-reset:hover{color:var(--text);border-color:var(--muted)}
+  /* ===== Easter egg: fake cracked screen ===== */
+  #crackLayer{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:60;transition:opacity .6s ease}
+  #crackLayer.fixing{opacity:0}
+  #crackLayer .cr{fill:none;stroke-linecap:round;stroke-linejoin:round}
+  #crackLayer .sh{stroke:rgba(0,0,0,.55);stroke-width:2.4}
+  #crackLayer .lt{stroke:rgba(255,255,255,.88);stroke-width:1.15}
+  #crackLayer .rg{stroke:rgba(255,255,255,.6);stroke-width:.9}
+  #crackLayer .draw{stroke-dasharray:1;stroke-dashoffset:1;animation:crackDraw .38s ease-out forwards}
+  @keyframes crackDraw{to{stroke-dashoffset:0}}
+  @media (prefers-reduced-motion:reduce){#crackLayer .draw{animation:none;stroke-dashoffset:0}}
+  .egg-toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);opacity:0;z-index:61;
+    display:flex;align-items:center;gap:12px;padding:10px 12px 10px 16px;border-radius:14px;
+    background:rgba(15,18,32,.96);border:1px solid var(--line);box-shadow:0 12px 30px #000c;color:var(--text);
+    font-size:13.5px;transition:.3s ease;pointer-events:none;max-width:calc(100vw - 24px)}
+  .egg-toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+  .egg-toast button{border:0;border-radius:10px;padding:7px 12px;background:var(--pools);color:#0f1220;font-weight:700;cursor:pointer;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -130,10 +146,11 @@
   <button class="settings-btn" id="settingsBtn" type="button" aria-label="Page settings" aria-expanded="false" title="Page settings">⚙️</button>
   <div class="settings-panel" id="settingsPanel" role="dialog" aria-label="Page settings">
     <div class="sp-title">Page settings</div>
-    <div class="sp-row"><span>Card transparency</span><b id="alphaVal">80%</b></div>
-    <input class="sp-range" id="alphaRange" type="range" min="0" max="95" step="5" value="80" aria-label="Card transparency">
+    <div class="sp-row"><span>Card transparency</span><b id="alphaVal">95%</b></div>
+    <input class="sp-range" id="alphaRange" type="range" min="0" max="95" step="5" value="95" aria-label="Card transparency">
     <div class="sp-row" id="avatarRow" hidden><span>Avatar</span><select id="avatarSelect" class="sp-select" aria-label="Background avatar"></select></div>
     <label class="sp-row sp-toggle"><span>Background image</span><input type="checkbox" id="bgToggle" checked><span class="switch"></span></label>
+    <label class="sp-row sp-toggle"><span>Easter egg 🥚</span><input type="checkbox" id="eggToggle" checked><span class="switch"></span></label>
     <button class="sp-reset" id="spReset" type="button">Reset to default</button>
   </div>
 </div>
@@ -483,7 +500,7 @@
 <script>
   // Floating page settings: card transparency + background image on/off (remembered on this device)
   (function(){
-    const DEFAULTS = { transparency: 80, bg: true, avatar: AVATARS[0] && AVATARS[0].id };
+    const DEFAULTS = { transparency: 95, bg: true, egg: true, avatar: AVATARS[0] && AVATARS[0].id };
     const KEY = 'cccMenuSettings';
     const root = document.documentElement;
     const box = document.getElementById('settings');
@@ -491,6 +508,7 @@
     const range = document.getElementById('alphaRange');
     const val = document.getElementById('alphaVal');
     const bgToggle = document.getElementById('bgToggle');
+    const eggToggle = document.getElementById('eggToggle');
     const avatarSelect = document.getElementById('avatarSelect');
     AVATARS.forEach(a => avatarSelect.add(new Option(a.name, a.id)));
     document.getElementById('avatarRow').hidden = AVATARS.length < 2;
@@ -504,6 +522,9 @@
       range.value = settings.transparency;
       val.textContent = settings.transparency + '%';
       bgToggle.checked = settings.bg;
+      eggToggle.checked = settings.egg !== false;
+      root.classList.toggle('egg-off', settings.egg === false);
+      if (settings.egg === false && window.cccFixScreen) window.cccFixScreen();
       avatarSelect.value = settings.avatar;
       if (settings.bg) setAvatar(settings.avatar);
       if (save) { try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch (e) {} }
@@ -521,9 +542,133 @@
     range.addEventListener('input', () => { settings.transparency = +range.value; apply(true); });
     avatarSelect.addEventListener('change', () => { settings.avatar = avatarSelect.value; apply(true); });
     bgToggle.addEventListener('change', () => { settings.bg = bgToggle.checked; apply(true); });
+    eggToggle.addEventListener('change', () => { settings.egg = eggToggle.checked; apply(true); });
     document.getElementById('spReset').addEventListener('click', () => { settings = { ...DEFAULTS }; apply(true); });
 
     apply(false);
+  })();
+</script>
+<svg id="crackLayer" aria-hidden="true"></svg>
+<div class="egg-toast" id="eggToast" role="status">
+  <span>😜 Gotcha! 屏幕没有坏 — just an Easter egg.</span>
+  <button type="button" id="eggFix">🔧 Fix screen</button>
+</div>
+<script>
+  /* Easter egg: a fake cracked screen.
+     Phones/tablets: scroll up and down quickly a few times.
+     Computers: wiggle the mouse left and right quickly.
+     Every trigger adds another crack; 10 s after the first one a "Gotcha" message offers to fix the screen.
+     Can be switched off in ⚙️ Page settings → Easter egg. */
+  (function(){
+    const root = document.documentElement;
+    const svg = document.getElementById('crackLayer');
+    const toast = document.getElementById('eggToast');
+    const NS = 'http://www.w3.org/2000/svg';
+    const MAX_CRACKS = 15, COOLDOWN = 900, TOAST_AFTER = 10000;
+    const touchDevice = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+    let cracks = 0, lastCrack = 0, toastTimer = null;
+    const on = () => !root.classList.contains('egg-off');
+    const rnd = (a, b) => a + Math.random() * (b - a);
+
+    function el(tag, attrs, parent){ const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); (parent || svg).appendChild(e); return e; }
+    function path(d, cls, g, delay){
+      // a dark copy just underneath gives the line depth, the light copy on top is the crack itself
+      el('path', { d, class: 'cr sh draw', pathLength: 1, style: `animation-delay:${delay}s`, transform: 'translate(.8 .8)' }, g);
+      el('path', { d, class: 'cr ' + cls + ' draw', pathLength: 1, style: `animation-delay:${delay}s` }, g);
+    }
+    // one jagged line starting at (x, y), heading at angle a, about len pixels long
+    function ray(x, y, a, len, pts){
+      let r = 0, cx = x, cy = y; const out = [[x, y]];
+      while (r < len){
+        const step = rnd(14, 42); r += step; a += rnd(-0.22, 0.22);
+        cx += Math.cos(a) * step; cy += Math.sin(a) * step; out.push([cx, cy]);
+      }
+      if (pts) pts.push(out);
+      return out;
+    }
+    const toD = p => 'M' + p.map(q => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join('L');
+    // point on a ray at distance ~r from the impact
+    function at(p, r){ let acc = 0; for (let i = 1; i < p.length; i++){ const d = Math.hypot(p[i][0] - p[i-1][0], p[i][1] - p[i-1][1]); if (acc + d >= r){ const t = (r - acc) / d; return [p[i-1][0] + (p[i][0] - p[i-1][0]) * t, p[i-1][1] + (p[i][1] - p[i-1][1]) * t]; } acc += d; } return null; }
+
+    function crack(x, y){
+      if (!on() || cracks >= MAX_CRACKS) return;
+      cracks++; lastCrack = Date.now();
+      svg.classList.remove('fixing');
+      const W = innerWidth, H = innerHeight;
+      const far = Math.hypot(Math.max(x, W - x), Math.max(y, H - y));
+      const g = el('g', {});
+      // soft glare around the impact
+      const id = 'gl' + cracks;
+      const grad = el('radialGradient', { id }, el('defs', {}, g));
+      el('stop', { offset: '0', 'stop-color': '#fff', 'stop-opacity': '.28' }, grad);
+      el('stop', { offset: '1', 'stop-color': '#fff', 'stop-opacity': '0' }, grad);
+      el('circle', { cx: x, cy: y, r: rnd(60, 110), fill: `url(#${id})` }, g);
+      // main cracks spreading out from the impact
+      const n = Math.round(rnd(9, 15)), rays = [], base = rnd(0, Math.PI * 2);
+      for (let i = 0; i < n; i++){
+        const a = base + i * (Math.PI * 2 / n) + rnd(-0.25, 0.25);
+        const p = ray(x, y, a, far * rnd(0.3, 1.05), rays);
+        path(toD(p), 'lt', g, rnd(0, 0.12));
+        // occasional side branches
+        for (let j = 3; j < p.length - 2; j++) if (Math.random() < 0.12){
+          const b = ray(p[j][0], p[j][1], a + (Math.random() < .5 ? -1 : 1) * rnd(0.35, 0.9), rnd(30, far * 0.35));
+          path(toD(b), 'lt', g, 0.12 + rnd(0, 0.1));
+        }
+      }
+      // spider-web rings linking neighbouring cracks
+      [rnd(28, 55), rnd(85, 140), rnd(170, 260)].forEach((rr, k) => {
+        for (let i = 0; i < rays.length; i++){
+          if (Math.random() < 0.28) continue;
+          const p1 = at(rays[i], rr * rnd(.9, 1.1)), p2 = at(rays[(i + 1) % rays.length], rr * rnd(.9, 1.1));
+          if (!p1 || !p2) continue;
+          const mx = (p1[0] + p2[0]) / 2 + rnd(-6, 6), my = (p1[1] + p2[1]) / 2 + rnd(-6, 6);
+          path(toD([p1, [mx, my], p2]), 'rg', g, 0.18 + k * 0.06);
+        }
+      });
+      // crushed centre: tiny shards and a white chip
+      for (let i = 0; i < 10; i++){ const a = rnd(0, 7), r = rnd(5, 20); path(toD([[x + Math.cos(a) * 3, y + Math.sin(a) * 3], [x + Math.cos(a) * r, y + Math.sin(a) * r]]), 'lt', g, 0); }
+      el('circle', { cx: x, cy: y, r: rnd(2.5, 4.5), fill: 'rgba(255,255,255,.85)' }, g);
+      if (!toastTimer && !toast.classList.contains('show')) toastTimer = setTimeout(() => { toast.classList.add('show'); toastTimer = null; }, TOAST_AFTER);
+    }
+    function fix(){
+      clearTimeout(toastTimer); toastTimer = null;
+      toast.classList.remove('show');
+      if (!cracks) return;
+      svg.classList.add('fixing');
+      setTimeout(() => { if (svg.classList.contains('fixing')){ svg.innerHTML = ''; cracks = 0; svg.classList.remove('fixing'); } }, 650);
+    }
+    window.cccFixScreen = fix;
+    document.getElementById('eggFix').addEventListener('click', fix);
+
+    // Counts quick back-and-forth movements; calls fire() when enough happen close together
+    function shakeDetector(minTravel, needed, windowMs, fire){
+      let dir = 0, travel = 0, flips = [];
+      return delta => {
+        if (!on()){ flips = []; travel = 0; return; }      // switched off in settings
+        if (Math.abs(delta) < 1) return;
+        const d = Math.sign(delta), now = performance.now();
+        if (d === dir){ travel += Math.abs(delta); return; }
+        if (travel >= minTravel) flips.push(now);          // a real change of direction after a decent move
+        dir = d; travel = Math.abs(delta);
+        flips = flips.filter(t => now - t < windowMs);
+        if (flips.length >= needed && Date.now() - lastCrack > COOLDOWN){ flips = []; fire(); }
+      };
+    }
+
+    let touchX = null, touchY = null;
+    addEventListener('touchstart', e => { const t = e.touches[0]; if (t){ touchX = t.clientX; touchY = t.clientY; } }, { passive: true });
+    if (touchDevice){
+      // phones: scroll up/down/up/down… (4 changes of direction within 2.5 s)
+      let lastY = scrollY;
+      const det = shakeDetector(60, 4, 2500, () => crack(
+        touchX != null ? touchX : innerWidth * rnd(.25, .75), touchY != null ? touchY : innerHeight * rnd(.3, .7)));
+      addEventListener('scroll', () => { const y = scrollY; det(y - lastY); lastY = y; }, { passive: true });
+    } else {
+      // computers: wiggle the mouse left/right (6 changes of direction within 1 s)
+      let lastX = null, mx = 0, my = 0;
+      const det = shakeDetector(35, 6, 1000, () => crack(mx, my));
+      addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; if (lastX != null) det(e.clientX - lastX); lastX = e.clientX; }, { passive: true });
+    }
   })();
 </script>
 </body>
