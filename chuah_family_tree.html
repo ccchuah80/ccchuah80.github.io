@@ -507,7 +507,7 @@
           } catch (e) { return ''; }
         }
         function ageInfo(p){
-          if (p.hideBirth) return null;
+          if (p.hideBirth && !p.birthYearOnly) return null;     // fully hidden: no age either
           const b = parseDate(p.birth);
           if (!b) return null;
           let e;
@@ -523,7 +523,7 @@
           return a ? (a.dead ? '享年' : '现年') + a.n + '岁' : '';
         }
 
-        function birthShown(p) { return p.hideBirth ? '' : (p.birth || ''); }   // 🔒 hidden birthdays are never shown
+        function birthShown(p) { return p.hideBirth && !p.birthYearOnly ? '' : (p.birth || ''); }   // 🔒 fully hidden: blank · year-only: the file only holds the year
         // a date with its lunar-calendar date as a hover / tap tooltip (only when the exact date is known)
         function dateHTML(s) {
             const l = lunarText(s);
@@ -544,7 +544,7 @@
         }
         function spouseHTML(p) { return esc(spouseText(p)); }
         // the spouse as a "person" so the same date / age helpers work
-        function spouseAsPerson(p) { return { birth: p.spouseHideBirth ? '' : (p.spouseBirth || ''), death: p.spouseDeath || '', deceased: !!p.spouseDeceased, hideBirth: !!p.spouseHideBirth }; }
+        function spouseAsPerson(p) { const full = p.spouseHideBirth && !p.spouseBirthYearOnly; return { birth: full ? '' : (p.spouseBirth || ''), death: p.spouseDeath || '', deceased: !!p.spouseDeceased, hideBirth: full }; }
         function countMF(list) { return { m: list.filter(k => k.gender === 'M').length, f: list.filter(k => k.gender === 'F').length }; }
         function kidsText(list) {
             if (!list.length) return '';

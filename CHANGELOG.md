@@ -8,6 +8,7 @@ Newest changes are at the top. Dates are in Malaysia time (UTC+8).
 ## 2026-12-10 (evening)
 
 ### Added
+- Family tree editor: birthday privacy now has three choices for people and spouses: 公开生日, 🔒 只隐藏月日 (the year and age stay visible), and 🔒 完全隐藏 (no date or age). The full date is always encrypted with the family password.
 - Main Menu Easter egg 🥚: scroll up and down quickly on a phone, or wiggle the mouse on a computer, and a fake cracked-screen appears (each repeat adds another crack). After 10 seconds a "Gotcha" message offers to fix the screen. Shaking an Android phone also triggers it. Cracks appear almost instantly as fine hairline cracks; the Gotcha message pops up in the centre. Can be switched off in ⚙️ Page settings.
 
 ### Changed

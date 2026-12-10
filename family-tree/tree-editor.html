@@ -258,7 +258,7 @@ footer a{color:#92400e}
 
 const STORE = 'chuahFamilyTree.v1';
 const GEN_CHAR = {1:'贻',2:'书',3:'方',4:'自',5:'远',6:'树',7:'德',8:'世',9:'尤',10:'长',11:'崇',12:'尚',13:'期'};
-const FIELDS = ['name','gender','title','birth','hideBirth','birthEnc','death','deceased','spouse','spouseBirth','spouseHideBirth','spouseBirthEnc','spouseDeceased','spouseDeath','note'];
+const FIELDS = ['name','gender','title','birth','hideBirth','birthYearOnly','birthEnc','death','deceased','spouse','spouseBirth','spouseHideBirth','spouseBirthYearOnly','spouseBirthEnc','spouseDeceased','spouseDeath','note'];
 
 /* ---------- Original data (from chuah_family_tree.html) ---------- */
 function P(name, gender, extra, kids){ return Object.assign({ name, gender }, extra || {}, { kids: kids || [] }); }
@@ -322,7 +322,7 @@ function seedTree(){
 
 let idSeq = 0;
 function uid(){ return 'p' + Date.now().toString(36) + (idSeq++).toString(36) + Math.random().toString(36).slice(2,5); }
-function blank(extra){ return Object.assign({ id:uid(), parentId:null, name:'', gender:'', title:'', birth:'', hideBirth:false, birthEnc:'', death:'', deceased:false, spouse:'', spouseBirth:'', spouseHideBirth:false, spouseBirthEnc:'', spouseDeceased:false, spouseDeath:'', note:'' }, extra || {}); }
+function blank(extra){ return Object.assign({ id:uid(), parentId:null, name:'', gender:'', title:'', birth:'', hideBirth:false, birthYearOnly:false, birthEnc:'', death:'', deceased:false, spouse:'', spouseBirth:'', spouseHideBirth:false, spouseBirthYearOnly:false, spouseBirthEnc:'', spouseDeceased:false, spouseDeath:'', note:'' }, extra || {}); }
 function flatten(node, parentId, out){
   const { kids, ...rest } = node;
   const p = blank(Object.assign({}, rest, { parentId }));
@@ -386,7 +386,7 @@ function lunarText(s){
   } catch (e) { return ''; }
 }
 function ageInfo(p){
-  if (p.hideBirth) return null;
+  if (p.hideBirth && !p.birthYearOnly) return null;     // fully hidden: no age either
   const b = parseDate(p.birth);
   if (!b) return null;
   let e;
@@ -425,11 +425,17 @@ async function decWith(key, s){
   return new TextDecoder().decode(await crypto.subtle.decrypt({ name:'AES-GCM', iv:u.slice(0, 12) }, key, u.slice(12)));
 }
 // [date field, hide flag, encrypted copy] — the person's own birthday and the spouse's
-const SECRET = [['birth','hideBirth','birthEnc'], ['spouseBirth','spouseHideBirth','spouseBirthEnc']];
+// [date field, hidden?, encrypted copy, year still shown?] — the person's own birthday and the spouse's
+const SECRET = [['birth','hideBirth','birthEnc','birthYearOnly'], ['spouseBirth','spouseHideBirth','spouseBirthEnc','spouseBirthYearOnly']];
+function yearOf(s){ const d = parseDate(s); return d ? String(d.y) : ''; }
+// what may be shown publicly for a hidden birthday: the year (year-only mode) or nothing
+function publicPart(p, f, y){ return p[y] ? yearOf(p[f]) : ''; }
+// true when this birthday has plain text that still needs encrypting
+function needsEncrypt(p, f, h, e){ return !!(p[h] && p[f] && !(p[e] && !decrypted.has(p.id + ':' + e))); }
 function isLocked(p, i = 0){ const [, h, e] = SECRET[i]; return !!(p && p[h] && p[e] && !cryptoKey); }
 function hasEncrypted(){ return data.people.some(p => SECRET.some(([, h, e]) => p[h] && p[e])); }
 // the draft kept in this browser never contains hidden birthdays in plain text
-function draftJSON(){ const d = clone(data); d.people.forEach(p => SECRET.forEach(([f, h]) => { if (p[h]) p[f] = ''; })); return JSON.stringify(d); }
+function draftJSON(){ const d = clone(data); d.people.forEach(p => SECRET.forEach(([f, h, e, y]) => { if (p[h]) p[f] = publicPart(p, f, y); })); return JSON.stringify(d); }
 // signature that ignores the ciphertext (it changes on every save)
 function peopleSig(people){ return sig((people || []).map(p => { const o = Object.assign({}, p); delete o.birthEnc; delete o.spouseBirthEnc; return o; })); }
 
@@ -497,7 +503,7 @@ async function unlock(){
 function lock(){
   if (dirty && !confirm('有尚未保存的修改。上锁后，未保存的隐藏生日修改会消失，其他修改会保留。继续？')) return;
   cryptoKey = null; decrypted.clear();
-  for (const list of [data.people, baseData ? baseData.people : []]) list.forEach(p => SECRET.forEach(([f, h, e]) => { if (p[h] && p[e]) p[f] = ''; }));
+  for (const list of [data.people, baseData ? baseData.people : []]) list.forEach(p => SECRET.forEach(([f, h, e, y]) => { if (p[h] && p[e]) p[f] = publicPart(p, f, y); }));
   index(); renderAll(); updateLockBtn(); save();
   toast('🔒 已上锁');
 }
@@ -517,7 +523,7 @@ function updateLockBtn(){
 }
 // before saving: encrypt every hidden birthday (asks for the password when needed)
 async function encryptHidden(){
-  const needKey = data.people.some(p => SECRET.some(([f, h]) => p[h] && p[f]));
+  const needKey = data.people.some(p => SECRET.some(([f, h, e]) => needsEncrypt(p, f, h, e)));
   if (needKey && !cryptoKey){
     if (data.crypto){
       const key = await askPassword('unlock'); if (!key) return false;
@@ -533,9 +539,8 @@ async function encryptHidden(){
   for (const p of data.people){
     for (const [f, h, e] of SECRET){
       if (!p[h]){ p[e] = ''; continue; }                     // not hidden: nothing encrypted
-      if (p[f]) p[e] = await encWith(cryptoKey, p[f]);       // (re-)encrypt the known date
-      else if (p[e] && decrypted.has(p.id + ':' + e)) p[e] = '';   // it was unlocked and then cleared on purpose
-      // otherwise keep the existing ciphertext exactly as it is
+      if (p[e] && !decrypted.has(p.id + ':' + e)) continue;  // still locked: keep the ciphertext exactly as it is
+      p[e] = p[f] ? await encWith(cryptoKey, p[f]) : '';     // (re-)encrypt the full date, or clear it if emptied
     }
   }
   return true;
@@ -575,7 +580,7 @@ function startEditor(site){
     if (!baseData) setStatus('⚠ 找不到 ' + DATA_FILE + '，使用内置资料');
   }
   if (baseData) data.crypto = baseData.crypto || data.crypto || null;   // the password settings always come from the file
-  if (baseData) { const bp = new Map(baseData.people.map(p => [p.id, p])); data.people.forEach(p => { const b = bp.get(p.id); if (b) SECRET.forEach(([f, h, e]) => { if (p[h] && !p[f] && b[e]) p[e] = b[e]; }); }); }
+  if (baseData) { const bp = new Map(baseData.people.map(p => [p.id, p])); data.people.forEach(p => { const b = bp.get(p.id); if (b) SECRET.forEach(([f, h, e]) => { if (p[h] && b[h] && !p[e] && b[e]) p[e] = b[e]; }); }); }
   index(); updateUndo(); renderAll(); updateLockBtn();
   restoreViewState();
 }
@@ -749,16 +754,24 @@ function renderEditor(){
       <div class="field"><label>性别 <small>Gender</small></label>
         <select data-f="gender"><option value="">未填</option><option value="M" ${p.gender==='M'?'selected':''}>男 Male</option><option value="F" ${p.gender==='F'?'selected':''}>女 Female</option></select></div>
       <div class="field full"><label>称谓 / 排行 <small>Title / rank</small></label><input data-f="title" value="${esc(p.title)}" placeholder="如：NO.1 长兄 · 大房、B.No 2"></div>
-      <div class="field"><label>出生 <small>Born · 可留空</small></label><input data-f="birth" value="${esc(p.birth)}" ${isLocked(p) ? 'disabled placeholder="🔒 已加密 · 请先解锁"' : 'placeholder="YYYY-MM-DD"'}><small class="hint" data-hint="birth"></small></div>
+      <div class="field"><label>出生 <small>Born · 可留空</small></label><input data-f="birth" value="${isLocked(p) && p.birthYearOnly ? esc(p.birth) + '-••-••' : esc(p.birth)}" ${isLocked(p) ? 'disabled placeholder="🔒 已加密 · 请先解锁"' : 'placeholder="YYYY-MM-DD"'}><small class="hint" data-hint="birth"></small></div>
       <div class="field"><label>逝世 <small>Died · 可留空</small></label><input data-f="death" value="${esc(p.death)}" placeholder="YYYY-MM-DD"><small class="hint" data-hint="death"></small></div>
       <label class="chk field"><input type="checkbox" data-f="deceased" ${p.deceased ? 'checked' : ''}> 已故 <small style="font-weight:400;color:#a8a29e">（无日期也可）</small></label>
-      <label class="chk field" title="族谱页不会显示此人的生日和年龄；生日会用家族密码加密后才写进资料文件。"><input type="checkbox" data-f="hideBirth" ${p.hideBirth ? 'checked' : ''} ${isLocked(p) ? 'disabled' : ''}> 🔒 隐藏生日</label>
+      <div class="field"><label>生日隐私 <small>族谱页显示</small></label><select data-priv="0" ${isLocked(p, 0) ? 'disabled title="请先解锁"' : ''}>
+        <option value="" ${!p.hideBirth ? 'selected' : ''}>公开生日</option>
+        <option value="year" ${p.hideBirth && p.birthYearOnly ? 'selected' : ''}>🔒 只隐藏月日（显示年份与年龄）</option>
+        <option value="full" ${p.hideBirth && !p.birthYearOnly ? 'selected' : ''}>🔒 完全隐藏（不显示年龄）</option>
+      </select></div>
       <div class="field full agebox" id="ageBox"></div>
       <div class="field full"><label>配偶 <small>Spouse</small></label><input data-f="spouse" value="${esc(p.spouse)}" placeholder="输入姓名"></div>
-      <div class="field"><label>配偶出生 <small>Born · 可留空</small></label><input data-f="spouseBirth" value="${esc(p.spouseBirth || '')}" ${isLocked(p, 1) ? 'disabled placeholder="🔒 已加密 · 请先解锁"' : 'placeholder="YYYY-MM-DD"'}><small class="hint" data-hint="spouseBirth"></small></div>
+      <div class="field"><label>配偶出生 <small>Born · 可留空</small></label><input data-f="spouseBirth" value="${isLocked(p, 1) && p.spouseBirthYearOnly ? esc(p.spouseBirth || '') + '-••-••' : esc(p.spouseBirth || '')}" ${isLocked(p, 1) ? 'disabled placeholder="🔒 已加密 · 请先解锁"' : 'placeholder="YYYY-MM-DD"'}><small class="hint" data-hint="spouseBirth"></small></div>
       <div class="field"><label>配偶逝世 <small>Died · 可留空</small></label><input data-f="spouseDeath" value="${esc(p.spouseDeath)}" placeholder="YYYY-MM-DD"><small class="hint" data-hint="spouseDeath"></small></div>
       <label class="chk field"><input type="checkbox" data-f="spouseDeceased" ${p.spouseDeceased ? 'checked' : ''}> 配偶已故</label>
-      <label class="chk field" title="族谱页不会显示配偶的生日和年龄；生日会用家族密码加密后才写进资料文件。"><input type="checkbox" data-f="spouseHideBirth" ${p.spouseHideBirth ? 'checked' : ''} ${isLocked(p, 1) ? 'disabled' : ''}> 🔒 隐藏配偶生日</label>
+      <div class="field"><label>配偶生日隐私 <small>族谱页显示</small></label><select data-priv="1" ${isLocked(p, 1) ? 'disabled title="请先解锁"' : ''}>
+        <option value="" ${!p.spouseHideBirth ? 'selected' : ''}>公开生日</option>
+        <option value="year" ${p.spouseHideBirth && p.spouseBirthYearOnly ? 'selected' : ''}>🔒 只隐藏月日（显示年份与年龄）</option>
+        <option value="full" ${p.spouseHideBirth && !p.spouseBirthYearOnly ? 'selected' : ''}>🔒 完全隐藏（不显示年龄）</option>
+      </select></div>
       <div class="field full agebox" id="spAgeBox"></div>
       <div class="field full"><label>备注 <small>Notes</small></label><textarea data-f="note" placeholder="居住地、事迹、喜讯…">${esc(p.note)}</textarea></div>
       <div class="field full"><label>父 / 母 <small>Parent — 移动到别的支脉</small></label>
@@ -794,22 +807,24 @@ function refreshDateHints(){
   const sb = document.getElementById('spAgeBox');
   if (sb){
     if (isLocked(p, 1)){
-      sb.innerHTML = '🔒 配偶生日已加密 <button class="btn sm" data-act="unlock" style="margin-left:6px">🔑 输入密码查看</button><span class="privacy">族谱页不显示配偶的生日与年龄。</span>';
+      const ya = p.spouseBirthYearOnly ? ageText({ birth:p.spouseBirth || '', death:p.spouseDeath || '', deceased:!!p.spouseDeceased }) : '';
+      sb.innerHTML = (ya ? '🎂 配偶' + ya + ' · ' : '') + '🔒 配偶生日已加密 <button class="btn sm" data-act="unlock" style="margin-left:6px">🔑 输入密码查看</button><span class="privacy">' + (p.spouseBirthYearOnly ? '族谱页只显示配偶的出生年份与年龄。' : '族谱页不显示配偶的生日与年龄。') + '</span>';
     } else {
       const a = p.spouse ? ageText({ birth:p.spouseBirth || '', death:p.spouseDeath || '', deceased:!!p.spouseDeceased }) : '';
       sb.innerHTML = (a ? '🎂 配偶' + a : '<span style="color:#a8a29e">填写配偶出生日期即可自动计算年龄</span>')
-        + (p.spouseHideBirth ? ' <span class="privacy">🔒 族谱页不显示配偶生日与年龄 · 保存时会用家族密码加密</span>' : '');
+        + (p.spouseHideBirth ? ' <span class="privacy">' + (p.spouseBirthYearOnly ? '🔒 族谱页只显示出生年份与年龄 · 月日会用家族密码加密' : '🔒 族谱页不显示配偶生日与年龄 · 保存时会用家族密码加密') + '</span>' : '');
     }
   }
   const box = document.getElementById('ageBox');
   if (box){
     if (isLocked(p)){
-      box.innerHTML = '🔒 生日已加密 <button class="btn sm" data-act="unlock" style="margin-left:6px">🔑 输入密码查看</button><span class="privacy">族谱页不显示此人的生日与年龄。</span>';
+      const ya = p.birthYearOnly ? ageText(p) : '';
+      box.innerHTML = (ya ? '🎂 ' + ya + ' · ' : '') + '🔒 生日已加密 <button class="btn sm" data-act="unlock" style="margin-left:6px">🔑 输入密码查看</button><span class="privacy">' + (p.birthYearOnly ? '族谱页只显示出生年份与年龄。' : '族谱页不显示此人的生日与年龄。') + '</span>';
       return;
     }
     const a = ageText(Object.assign({}, p, { hideBirth:false }));
     box.innerHTML = (a ? '🎂 ' + a : '<span style="color:#a8a29e">填写出生日期即可自动计算年龄</span>')
-      + (p.hideBirth ? ' <span class="privacy">🔒 族谱页不显示生日与年龄 · 保存时生日会用家族密码加密，网站上看不到</span>' : '');
+      + (p.hideBirth ? ' <span class="privacy">' + (p.birthYearOnly ? '🔒 族谱页只显示出生年份与年龄 · 月日会用家族密码加密' : '🔒 族谱页不显示生日与年龄 · 保存时生日会用家族密码加密，网站上看不到') + '</span>' : '');
   }
 }
 /* ---------- Remember where you were (view, open branches, selection, scroll) ---------- */
@@ -974,8 +989,8 @@ async function kvDel(k){ try { const db = await idb(); db.transaction('kv', 'rea
 function buildFileText(){
   const out = { version:1, title:data.title || '济阳蔡氏家族谱', updated:data.updated, people:data.people.map(p => {
     const o = { id:p.id, parentId:p.parentId || null };
-    FIELDS.forEach(f => { o[f] = p[f] == null ? (f === 'deceased' || f === 'spouseDeceased' || f === 'hideBirth' || f === 'spouseHideBirth' ? false : '') : p[f]; });
-    SECRET.forEach(([f, h, e]) => { if (o[h]) o[f] = ''; else o[e] = ''; });   // 🔒 only the encrypted copy is written
+    FIELDS.forEach(f => { o[f] = p[f] == null ? (['deceased','spouseDeceased','hideBirth','spouseHideBirth','birthYearOnly','spouseBirthYearOnly'].includes(f) ? false : '') : p[f]; });
+    SECRET.forEach(([f, h, e, y]) => { if (o[h]) o[f] = publicPart(o, f, y); else { o[e] = ''; o[y] = false; } });   // 🔒 full date only in the encrypted copy
     return o;
   }) };
   if (data.crypto) out.crypto = data.crypto;
@@ -1180,6 +1195,13 @@ editor.addEventListener('input', e => {
   save(); renderTree(); refreshDateHints(); if (f === 'hideBirth' || f === 'spouseHideBirth') updateLockBtn(); if (f === 'deceased' || f === 'name') renderStats();
 });
 editor.addEventListener('change', e => {
+  if (e.target.dataset && e.target.dataset.priv != null){
+    const p = byId.get(selected); if (!p) return;
+    const [, h, , y] = SECRET[+e.target.dataset.priv], v = e.target.value;
+    snapshot(); p[h] = v !== ''; p[y] = v === 'year';
+    save(); renderTree(); refreshDateHints(); updateLockBtn();
+    return;
+  }
   if (e.target.id === 'parentSel') setParent(e.target.value);
   if (e.target.dataset && e.target.dataset.f === 'gender') pendingSnap = true;
   const f = e.target.dataset && e.target.dataset.f;
