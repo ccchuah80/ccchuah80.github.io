@@ -16,6 +16,7 @@ Newest changes are at the top. Dates are in Malaysia time (UTC+8).
 - Removed the "共 N 位族人" total from the 源流世系 tab.
 - Details panel: ♂ is blue and ♀ is pink.
 - Names made consistent in simplified Chinese (16 traditional names converted; 林月昇 kept). All dates use YYYY-MM-DD; the editor tidies dates automatically.
+- Tree editor: new ☁️ 保存到 GitHub button uploads the family data straight to GitHub using a personal access token kept in the browser.
 - Fixed: saving a new hidden birthday no longer erases other hidden birthdays.
 
 ---

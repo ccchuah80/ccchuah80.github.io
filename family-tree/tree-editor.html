@@ -196,7 +196,8 @@ footer a{color:#92400e}
       <button class="btn dark sm" id="lockBtn" hidden></button>
       <button class="btn dark sm" id="undoBtn" title="Ctrl+Z">↶ 撤销</button>
       <a class="btn dark sm" href="../chuah_family_tree.html" style="text-decoration:none" title="查看族谱页">📖 族谱页</a>
-      <button class="btn gold sm" id="exportBtn" title="把修改写入 chuah_family_tree_data.js (Ctrl+S)">💾 保存到文件</button>
+      <button class="btn gold sm" id="exportBtn" title="把修改写入电脑里的 chuah_family_tree_data.js (Ctrl+S)">💾 保存到文件</button>
+      <button class="btn gold sm" id="ghBtn" title="直接上传到 GitHub，网站约 1 分钟后更新">☁️ 保存到 GitHub</button>
       <button class="btn dark sm" id="importBtn" title="打开其他资料文件 (.js / .json)">📂 打开文件</button>
       <button class="btn dark sm" id="resetBtn" title="放弃未保存的修改，重新载入文件">⟲ 放弃修改</button>
       <input type="file" id="importFile" accept=".js,.json,application/json,text/javascript" hidden>
@@ -242,6 +243,7 @@ footer a{color:#92400e}
 <footer>
   按 <b>💾 保存到文件</b> 把修改写入 family-tree 文件夹里的 <b>chuah_family_tree_data.js</b>，族谱页就会显示新资料；再把这个文件上传到 GitHub，网站就会更新。
   <button class="btn sm" id="changePwBtn" hidden style="font-size:11px;padding:2px 8px;margin-left:4px">🔑 更换家族密码</button>
+  <button class="btn sm" id="ghTokenBtn" style="font-size:11px;padding:2px 8px;margin-left:4px">☁️ GitHub 令牌</button>
   <button class="btn sm" id="forgetFileBtn" style="font-size:11px;padding:2px 8px;margin-left:4px">重新选择保存文件</button><br>
   Save to file writes your changes into family-tree/chuah_family_tree_data.js. Then upload that file to GitHub to update the website. · <a href="../chuah_family_tree.html">族谱页</a> · <a href="../index.html">← Main Menu</a>
 </footer>
@@ -988,6 +990,83 @@ async function pickFile(){
   if (h.name !== DATA_FILE && !confirm('你选的文件是「' + h.name + '」，不是 ' + DATA_FILE + '。\n族谱页只会读取 family-tree/' + DATA_FILE + '。仍然保存到这个文件吗？')) return null;
   return h;
 }
+/* ---------- ☁️ Save straight to GitHub ----------
+   Uses the GitHub API with a fine-grained personal access token that only has
+   "Contents: read & write" on the website repository. The token is kept in this
+   browser (localStorage) only — never in any file. */
+const GH = { owner:'ccchuah80', repo:'ccchuah80.github.io', branch:'main', path:'family-tree/' + DATA_FILE };
+const GH_TOKEN_KEY = 'chuahTreeEditor.ghToken';
+const GH_API = `https://api.github.com/repos/${GH.owner}/${GH.repo}/contents/${GH.path}`;
+function ghToken(){ try { return localStorage.getItem(GH_TOKEN_KEY) || ''; } catch (e) { return ''; } }
+function askToken(){
+  return new Promise(resolve => {
+    const back = document.getElementById('pwBack'), f = document.getElementById('pwForm');
+    const p1 = document.getElementById('pw1'), p2 = document.getElementById('pw2'), err = document.getElementById('pwErr');
+    document.getElementById('pwTitle').textContent = '☁️ GitHub 令牌 (token)';
+    document.getElementById('pwText').innerHTML = '贴上你在 GitHub 建立的 <b>fine-grained token</b>（只允许 <b>' + GH.repo + '</b> 的 <b>Contents: Read and write</b>）。令牌只会保存在这个浏览器，不会写进任何文件。<br><span style="color:#9a3412">只在自己的电脑或手机上输入。</span>';
+    p1.value = ''; p1.placeholder = 'github_pat_…'; p2.hidden = true; err.textContent = '';
+    back.hidden = false; setTimeout(() => p1.focus(), 30);
+    const done = v => { back.hidden = true; f.onsubmit = null; p1.placeholder = '家族密码 Password'; document.getElementById('pwCancel').onclick = null; resolve(v); };
+    document.getElementById('pwCancel').onclick = () => done(null);
+    f.onsubmit = async ev => {
+      ev.preventDefault();
+      const t = p1.value.trim();
+      if (!t) return;
+      err.textContent = '检查中…';
+      try {
+        const r = await fetch(GH_API + '?ref=' + GH.branch, { headers: ghHeaders(t), cache:'no-store' });
+        if (r.status === 401) throw new Error('令牌无效或已过期');
+        if (r.status === 404 || r.status === 403) throw new Error('这个令牌不能读取 ' + GH.repo + '，请检查权限');
+        if (!r.ok) throw new Error('GitHub 回应 ' + r.status);
+        try { localStorage.setItem(GH_TOKEN_KEY, t); } catch (e) {}
+        done(t);
+      } catch (e) { err.textContent = e.message || String(e); }
+    };
+  });
+}
+function ghHeaders(t){ return { 'Authorization':'Bearer ' + t, 'Accept':'application/vnd.github+json', 'X-GitHub-Api-Version':'2022-11-28' }; }
+function utf8ToB64(text){ return b64(new TextEncoder().encode(text)); }
+function b64ToUtf8(s){ return new TextDecoder().decode(unb64(s.replace(/\s/g, ''))); }
+let ghBusy = false;
+async function saveToGitHub(){
+  if (ghBusy) return;
+  let token = ghToken() || await askToken();
+  if (!token) return;
+  normAllDates();
+  if (!(await encryptHidden())){ toast('未上传：需要家族密码才能保存隐藏的生日'); return; }
+  ghBusy = true; const btn = document.getElementById('ghBtn'); btn.disabled = true; btn.textContent = '☁️ 上传中…';
+  try {
+    // 1. read the file currently on GitHub (to get its version and check nobody changed it meanwhile)
+    let r = await fetch(GH_API + '?ref=' + GH.branch, { headers: ghHeaders(token), cache:'no-store' });
+    if (r.status === 401){ try { localStorage.removeItem(GH_TOKEN_KEY); } catch (e) {} throw new Error('GitHub 令牌无效或已过期，请重新输入'); }
+    if (!r.ok) throw new Error('无法读取 GitHub 上的文件（' + r.status + '）');
+    const cur = await r.json();
+    let remote = null;
+    try { remote = parseDataText(b64ToUtf8(cur.content || '')); } catch (e) {}
+    if (remote && baseData && (remote.updated || '') !== (baseData.updated || '')
+        && !confirm('GitHub 上的族谱资料在你打开编辑器之后被改过（' + fmtDate(remote.updated) + '）。\n上传会用你的版本取代它。确定要上传吗？\n\n（取消后可以按“⟲ 放弃修改”重新载入最新资料再改）')) return;
+    // 2. upload the new version
+    data.updated = new Date().toISOString();
+    const { out, text } = buildFileText();
+    r = await fetch(GH_API, { method:'PUT', headers: Object.assign({ 'Content-Type':'application/json' }, ghHeaders(token)),
+      body: JSON.stringify({ message:'Update family tree data (tree editor)', content: utf8ToB64(text), sha: cur.sha, branch: GH.branch }) });
+    if (r.status === 409 || r.status === 422) throw new Error('GitHub 上的文件刚刚被改过，请再按一次上传');
+    if (r.status === 403 || r.status === 404) throw new Error('这个令牌没有写入权限（需要 Contents: Read and write）');
+    if (!r.ok) throw new Error('上传失败（' + r.status + '）');
+    baseData = clone(Object.assign({}, out, { people: clone(data.people) }));
+    data.baseSig = peopleSig(data.people);
+    try { localStorage.setItem(STORE, draftJSON()); } catch (e) {}
+    document.getElementById('banner').hidden = true;
+    const t = new Date();
+    markClean('☁️ 已上传到 GitHub ' + String(t.getHours()).padStart(2,'0') + ':' + String(t.getMinutes()).padStart(2,'0'));
+    toast(location.protocol === 'file:' ? '已上传 · 网站约 1 分钟后更新 · 你电脑的文件夹请在 GitHub Desktop 按 Pull' : '已上传到 GitHub · 网站约 1 分钟后更新');
+  } catch (e) {
+    alert('☁️ 上传到 GitHub 失败：' + (e.message || e));
+  } finally {
+    ghBusy = false; btn.disabled = false; btn.textContent = '☁️ 保存到 GitHub';
+  }
+}
+
 async function saveToFile(){
   normAllDates();
   if (!(await encryptHidden())){ toast('未保存：需要家族密码才能保存隐藏的生日'); return; }
@@ -1120,6 +1199,13 @@ document.getElementById('search').addEventListener('input', e => {
 });
 document.getElementById('undoBtn').onclick = undo;
 document.getElementById('exportBtn').onclick = saveToFile;
+document.getElementById('ghBtn').onclick = saveToGitHub;
+document.getElementById('ghTokenBtn').onclick = async () => {
+  if (ghToken() && confirm('这个浏览器已保存 GitHub 令牌。\n按“确定”删除它（之后上传会再问），按“取消”可以换一个新的。')){
+    try { localStorage.removeItem(GH_TOKEN_KEY); } catch (e) {} toast('已删除此浏览器里的 GitHub 令牌'); return;
+  }
+  if (await askToken()) toast('GitHub 令牌已保存在此浏览器');
+};
 document.getElementById('lockBtn').onclick = () => cryptoKey ? lock() : unlock();
 document.getElementById('changePwBtn').onclick = changePassword;
 document.getElementById('forgetFileBtn').onclick = () => { fileHandle = null; kvDel('dataFile'); toast(HAS_FS ? '下次保存时会请你重新选择文件' : '此浏览器会以下载方式保存'); };
