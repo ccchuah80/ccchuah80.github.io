@@ -8,7 +8,7 @@ Newest changes are at the top. Dates are in Malaysia time (UTC+8).
 ## 2026-12-10 (evening)
 
 ### Added
-- Main Menu Easter egg 🥚: scroll up and down quickly on a phone, or wiggle the mouse on a computer, and a fake cracked-screen appears (each repeat adds another crack). After 10 seconds a "Gotcha" message offers to fix the screen. Can be switched off in ⚙️ Page settings.
+- Main Menu Easter egg 🥚: scroll up and down quickly on a phone, or wiggle the mouse on a computer, and a fake cracked-screen appears (each repeat adds another crack). After 10 seconds a "Gotcha" message offers to fix the screen. Shaking an Android phone also triggers it. Cracks appear almost instantly as fine hairline cracks; the Gotcha message pops up in the centre. Can be switched off in ⚙️ Page settings.
 
 ### Changed
 - Main Menu cards are now 95% transparent by default.
