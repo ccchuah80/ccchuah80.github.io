@@ -153,6 +153,8 @@
         .tv-chip:hover{border-color:#d97706;background:#fffbeb}
         .tv-chip.dead{border-color:#dc2626;background:#fef2f2;color:#991b1b}
         .tv-chip.dead:hover{border-color:#b91c1c;background:#fee2e2}
+        .sex-m{color:#2563eb;font-weight:700}
+        .sex-f{color:#db2777;font-weight:700}
         .tv-out{font-size:9px;color:#075985;background:#e0f2fe;border-radius:4px;padding:0 3px;margin-left:2px;font-family:Inter,sans-serif}
         .tv-empty{padding:40px 24px;text-align:center;color:#78716c}
         .tv-close{display:none;position:absolute;right:12px;top:12px}
@@ -370,7 +372,7 @@
                     <button onclick="quickSearch('蔡尚文')" class="px-3 py-1 rounded-lg bg-stone-100 hover:bg-amber-100 text-stone-700 text-xs font-medium">蔡尚文 (美国)</button>
                     <button onclick="quickSearch('隽汐')" class="px-3 py-1 rounded-lg bg-stone-100 hover:bg-amber-100 text-stone-700 text-xs font-medium">隽汐·隽沂双胞胎</button>
                     <button onclick="quickSearch('周振雄')" class="px-3 py-1 rounded-lg bg-stone-100 hover:bg-amber-100 text-stone-700 text-xs font-medium">外孙 周振雄</button>
-                    <button onclick="quickSearch('陈展鐘')" class="px-3 py-1 rounded-lg bg-stone-100 hover:bg-amber-100 text-stone-700 text-xs font-medium">外孙 陈展鐘</button>
+                    <button onclick="quickSearch('陈展钟')" class="px-3 py-1 rounded-lg bg-stone-100 hover:bg-amber-100 text-stone-700 text-xs font-medium">外孙 陈展钟</button>
                     <button onclick="quickSearch('郭氏串娘')" class="px-3 py-1 rounded-lg bg-stone-100 hover:bg-amber-100 text-stone-700 text-xs font-medium">祖母 郭氏串娘</button>
                 </div>
             </div>
@@ -863,7 +865,7 @@
                     if (!levels.length) return '<div class="tv-dsec"><h4>子女 (0)</h4><span class="text-xs text-stone-400">尚无子女记录</span></div>';
                     return levels.map((lv, i) => `<div class="tv-dsec">
                         <h4>${lv.term} (${lv.list.length})${levelSummary(lv, i) ? ' · ' + levelSummary(lv, i) : ''}</h4>
-                        ${i >= 2 ? '' : `<div class="tv-chips">${lv.list.map(d => `<span class="tv-chip${d.person.deceased ? ' dead' : ''}" data-pid="${d.person.id}" title="父/母：${esc(d.parent.name)}">${d.person.gender === 'F' ? '♀' : d.person.gender === 'M' ? '♂' : ''} ${esc(d.person.name)}${d.outer ? '<sup class="tv-out">外</sup>' : ''}</span>`).join('')}</div>`}
+                        ${i >= 2 ? '' : `<div class="tv-chips">${lv.list.map(d => `<span class="tv-chip${d.person.deceased ? ' dead' : ''}" data-pid="${d.person.id}" title="父/母：${esc(d.parent.name)}">${d.person.gender === 'F' ? '<span class="sex-f">♀</span>' : d.person.gender === 'M' ? '<span class="sex-m">♂</span>' : ''} ${esc(d.person.name)}${d.outer ? '<sup class="tv-out">外</sup>' : ''}</span>`).join('')}</div>`}
                     </div>`).join('') + (more ? `<div class="tv-dsec text-xs text-stone-500">另有第五代以后的后代 ${more} 位</div>` : '');
                 })()}
                 <div class="tv-dsec" style="display:flex;gap:6px;flex-wrap:wrap">
