@@ -4,7 +4,7 @@
 window.CHUAH_TREE = {
  "version": 1,
  "title": "济阳蔡氏家族谱",
- "updated": "2026-12-09T18:14:16.710Z",
+ "updated": "2026-12-10T00:54:24.504Z",
  "people": [
   {
    "id": "p001",
@@ -740,7 +740,7 @@ window.CHUAH_TREE = {
    "death": "2005-08-25",
    "deceased": true,
    "spouse": "吴福来",
-   "spouseBirth": "",
+   "spouseBirth": "1947-05-16",
    "spouseHideBirth": false,
    "spouseBirthEnc": "",
    "spouseDeceased": false,
