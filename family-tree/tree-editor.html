@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>族谱编辑器 | Chuah Family Tree Editor</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;700;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;700;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{--ink:#1c1917;--ink2:#44403c;--muted:#78716c;--line:#e7e5e4;--card:#fffdf8;--gold:#d97706;--goldbg:#fef3c7;--crim:#9f1239;--crimbg:#ffe4e6;--male:#2563eb;--female:#db2777;--conn:#c8b27a}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;overflow-x:hidden;font-family:Inter,system-ui,sans-serif;color:var(--ink);background:#f5efe0;background-image:radial-gradient(#e6d8b8 1px,transparent 1px);background-size:22px 22px;min-height:100vh}
+body{margin:0;overflow-x:hidden;font-family:var(--ccc-font);color:var(--ink);background:#f5efe0;background-image:radial-gradient(#e6d8b8 1px,transparent 1px);background-size:22px 22px;min-height:100vh}
 .serif{font-family:'Noto Serif SC','Songti SC',serif}
 button{font-family:inherit}
 
@@ -24,7 +24,7 @@ header{position:sticky;top:0;z-index:30;background:rgba(28,25,23,.97);color:#fef
 .saved{font-size:11px;color:#a8a29e;margin-right:4px}
 .saved.dirty{color:#fbbf24;font-weight:600}
 
-.btn{border:1px solid transparent;border-radius:10px;padding:7px 12px;font-weight:600;font-size:13px;cursor:pointer;background:#f5f5f4;color:var(--ink2);transition:background .15s;white-space:nowrap}
+.btn{border:1px solid transparent;border-radius:12px;padding:7px 12px;font-weight:600;font-size:13px;cursor:pointer;background:#f5f5f4;color:var(--ink2);transition:background .15s;white-space:nowrap}
 .btn:hover{background:#e7e5e4}
 .btn:disabled{opacity:.4;cursor:default}
 .btn.dark{background:#292524;color:#fde68a;border-color:rgba(217,119,6,.35)}
@@ -37,19 +37,19 @@ header{position:sticky;top:0;z-index:30;background:rgba(28,25,23,.97);color:#fef
 
 main{max-width:1320px;margin:0 auto;padding:18px 16px 48px}
 .stats{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
-.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:9px 14px;box-shadow:0 1px 3px rgba(0,0,0,.05);min-width:84px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 14px;box-shadow:0 1px 3px rgba(0,0,0,.05);min-width:84px}
 .stat b{font:700 20px 'Noto Serif SC',serif;display:block;line-height:1.2}
 .stat span{font-size:11px;color:var(--muted)}
 .stat.total{background:linear-gradient(135deg,#292524,#451a03);color:#fef3c7;border-color:rgba(217,119,6,.4)}
 .stat.total span{color:#fcd34d}
 
 .layout{display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:18px;align-items:start}
-.card{background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
 .phead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:14px 16px;border-bottom:1px solid var(--line)}
 .phead h2{margin:0 auto 0 0;font:700 18px 'Noto Serif SC',serif}
-.search{flex:1 1 200px;min-width:0;padding:8px 12px;border-radius:10px;border:1px solid #d6d3d1;background:#fafaf9;font-size:14px}
+.search{flex:1 1 200px;min-width:0;padding:8px 12px;border-radius:12px;border:1px solid #d6d3d1;background:#fafaf9;font-size:14px}
 input:focus,textarea:focus,select:focus{outline:2px solid var(--gold);outline-offset:0;background:#fff}
-.seg{display:inline-flex;background:#f0ede6;border-radius:10px;padding:3px}
+.seg{display:inline-flex;background:#f0ede6;border-radius:12px;padding:3px}
 .seg button{border:0;background:none;padding:5px 11px;border-radius:8px;font-weight:600;font-size:12px;cursor:pointer;color:var(--muted)}
 .seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .subbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:8px 16px;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)}
@@ -93,7 +93,7 @@ ul.tl.root{border:0;padding:0;margin:0}
 .ft>ul{padding-top:0}
 .ft>ul>li{padding-top:0}
 .ft>ul>li::before,.ft>ul>li::after{display:none}
-.nb{border:1px solid #e0d3b0;background:#fff;border-radius:10px;padding:5px 9px;min-width:60px;cursor:pointer;text-align:center;white-space:nowrap;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.nb{border:1px solid #e0d3b0;background:#fff;border-radius:12px;padding:5px 9px;min-width:60px;cursor:pointer;text-align:center;white-space:nowrap;box-shadow:0 1px 2px rgba(0,0,0,.05)}
 .nb:hover{border-color:var(--gold)}
 .nb.M{border-top:3px solid var(--male)}.nb.F{border-top:3px solid var(--female)}
 .nb.dead{background:#f5f5f4}
@@ -106,7 +106,7 @@ ul.tl.root{border:0;padding:0;margin:0}
 .nb .n{font:700 14px 'Noto Serif SC',serif;display:block}
 .nb .s{font-size:10.5px;color:var(--muted);display:block}
 .nb .t{font-size:10px;color:var(--gold);display:block}
-.leaves{border:1px dashed #d8c89e;background:#fffbf0;border-radius:10px;padding:5px;display:flex;flex-direction:column;gap:3px}
+.leaves{border:1px dashed #d8c89e;background:#fffbf0;border-radius:12px;padding:5px;display:flex;flex-direction:column;gap:3px}
 .leaves .nb{padding:3px 8px}
 .leaves .nb .n{font-size:13px}
 
@@ -114,7 +114,7 @@ ul.tl.root{border:0;padding:0;margin:0}
 .editor{position:sticky;top:84px;max-height:calc(100vh - 100px);overflow:auto}
 .ed-empty{padding:40px 24px;text-align:center;color:var(--muted)}
 .ed-empty .big{font-size:40px;opacity:.35;font-family:'Noto Serif SC',serif}
-.ed-head{padding:16px 18px 12px;border-bottom:1px solid var(--line);background:linear-gradient(135deg,#fffbeb,#fff7ed);border-radius:20px 20px 0 0;position:relative}
+.ed-head{padding:16px 18px 12px;border-bottom:1px solid var(--line);background:linear-gradient(135deg,#fffbeb,#fff7ed);border-radius:12px 12px 0 0;position:relative}
 .ed-head h3{margin:6px 0 4px;font:900 24px 'Noto Serif SC',serif}
 .crumbs{font-size:11.5px;color:var(--muted);line-height:1.7}
 .crumbs a{color:#92400e;cursor:pointer;text-decoration:none}
@@ -125,7 +125,7 @@ ul.tl.root{border:0;padding:0;margin:0}
 .field.full{grid-column:1/-1}
 .field label{font-size:11.5px;font-weight:600;color:var(--ink2)}
 .field label small{font-weight:400;color:#a8a29e}
-.field input,.field select,.field textarea{width:100%;padding:8px 10px;border:1px solid #d6d3d1;border-radius:9px;background:#fafaf9;font-size:14px;font-family:inherit;color:var(--ink)}
+.field input,.field select,.field textarea{width:100%;padding:8px 10px;border:1px solid #d6d3d1;border-radius:12px;background:#fafaf9;font-size:14px;font-family:inherit;color:var(--ink)}
 .field textarea{min-height:70px;resize:vertical}
 label.chk{display:flex;flex-direction:row;align-items:center;gap:8px;font-size:13px;cursor:pointer;font-weight:600;color:var(--ink2)}
 .chk input{width:18px;height:18px;accent-color:var(--crim)}
@@ -139,11 +139,11 @@ label.chk{display:flex;flex-direction:row;align-items:center;gap:8px;font-size:1
 .chip.dead:hover{border-color:#b91c1c;background:#fee2e2}
 .sex-m{color:#2563eb;font-weight:700}
 .sex-f{color:#db2777;font-weight:700}
-.out-mark{font-size:9px;color:#075985;background:#e0f2fe;border-radius:4px;padding:0 3px;margin-left:2px;font-family:Inter,sans-serif}
+.out-mark{font-size:9px;color:#075985;background:#e0f2fe;border-radius:4px;padding:0 3px;margin-left:2px;font-family:'Plus Jakarta Sans',sans-serif}
 .chip:hover{border-color:var(--gold);background:#fffbeb}
 .muted{color:var(--muted);font-size:12px}
 .backdrop{display:none}
-.banner{background:#fff7ed;border:1px solid #fdba74;color:#7c2d12;border-radius:14px;padding:12px 14px;margin-bottom:14px;font-size:13.5px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.banner{background:#fff7ed;border:1px solid #fdba74;color:#7c2d12;border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:13.5px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .banner[hidden]{display:none}
 .banner b{font-weight:700}
 .banner .sp{flex:1}
@@ -152,7 +152,7 @@ label.chk{display:flex;flex-direction:row;align-items:center;gap:8px;font-size:1
 .pw-box{background:#fffdf8;border-radius:18px;padding:20px;width:min(380px,100%);box-shadow:0 20px 50px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:10px}
 .pw-box h3{margin:0;font-size:19px}
 .pw-box p{margin:0;font-size:13px;color:var(--ink2);line-height:1.6}
-.pw-box input{padding:10px 12px;border:1px solid #d6d3d1;border-radius:10px;font-size:15px}
+.pw-box input{padding:10px 12px;border:1px solid #d6d3d1;border-radius:12px;font-size:15px}
 .pw-box input[hidden]{display:none}
 .pw-err{font-size:12px;color:var(--crim);min-height:16px}
 .pw-btns{display:flex;justify-content:flex-end;gap:8px}
@@ -166,7 +166,7 @@ footer a{color:#92400e}
   ul.tl{padding-left:12px;margin-left:6px}
   #listView{overflow-x:auto}
   #listView,#chartView{max-height:none}
-  .editor{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:60;max-height:82vh;border-radius:20px 20px 0 0;transform:translateY(105%);transition:transform .25s;box-shadow:0 -10px 30px rgba(0,0,0,.25)}
+  .editor{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:60;max-height:82vh;border-radius:12px 12px 0 0;transform:translateY(105%);transition:transform .25s;box-shadow:0 -10px 30px rgba(0,0,0,.25)}
   .editor.open{transform:none}
   .closeEd{display:inline-block}
   .backdrop{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:55}
@@ -181,12 +181,14 @@ footer a{color:#92400e}
   .stat{min-width:0;flex:1 1 28%}
 }
 </style>
+<link rel="stylesheet" href="../assets/ccc.css">
 </head>
-<body>
+<body class="ccc-family">
 
 <header>
   <div class="hwrap">
-    <a class="seal" href="../index.html" title="返回主菜单 Main Menu">蔡</a>
+    <a class="ccc-home" href="../index.html" title="Back to Main Menu"><span class="ccc-logo">CCC</span><span class="ccc-home-arrow">←</span><span class="ccc-home-text">Main Menu</span></a>
+    <a class="seal" href="../chuah_family_tree.html" title="族谱页">蔡</a>
     <div class="htitle">
       <h1>济阳蔡氏族谱 · 编辑器</h1>
       <p>Chuah Family Tree Editor</p>

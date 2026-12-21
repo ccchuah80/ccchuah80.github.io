@@ -13,7 +13,7 @@
   }
   *{box-sizing:border-box;margin:0;padding:0}
   body{
-    font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans SC",sans-serif;
+    font-family:"Plus Jakarta Sans","Noto Sans SC",system-ui,-apple-system,"Segoe UI",sans-serif;
     background:transparent;
     color:var(--text);min-height:100vh;line-height:1.5;
   }
@@ -24,7 +24,7 @@
     background:linear-gradient(135deg,var(--games),var(--pools));font-weight:800;font-size:22px;
     color:#0f1220;margin-bottom:14px;box-shadow:0 10px 30px #0006;
   }
-  h1{font-size:clamp(26px,5vw,38px);letter-spacing:-.5px}
+  h1{font-family:'Fredoka','Plus Jakarta Sans',sans-serif;font-weight:600;font-size:clamp(28px,5vw,40px);letter-spacing:0}
   header p{color:var(--muted);margin-top:6px}
   .tools{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:24px 0 8px}
   .search{
@@ -47,7 +47,7 @@
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px}
   a.card{
     display:flex;gap:14px;align-items:flex-start;text-decoration:none;color:inherit;
-    background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;
+    background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;
     position:relative;overflow:hidden;transition:transform .15s,background .15s,border-color .15s;
   }
   a.card::after{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--c)}
@@ -68,7 +68,7 @@
   .icon.cai{background:#facc15;color:#7f1d1d;font-family:'Noto Serif SC','Songti SC','PingFang SC','Microsoft YaHei',serif;font-weight:900;font-size:27px}
   .empty{display:none;text-align:center;color:var(--muted);margin-top:40px}
   footer{text-align:center;color:var(--muted);font-size:13px;margin-top:56px}
-  footer .footer-box{display:inline-block;padding:14px 22px;border-radius:14px;background:rgba(8,8,8,.85);border:1px solid var(--line);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+  footer .footer-box{display:inline-block;padding:14px 22px;border-radius:12px;background:rgba(8,8,8,.85);border:1px solid var(--line);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
   footer a{color:var(--pools)}
   footer .thanks{margin-top:10px;font-size:12.5px;line-height:1.6;opacity:.85}
 
@@ -101,7 +101,7 @@
     transition:transform .25s ease,border-color .15s}
   .settings-btn:hover{border-color:var(--pools)}
   .settings.open .settings-btn{transform:rotate(60deg);border-color:var(--pools)}
-  .settings-panel{position:absolute;top:52px;right:0;width:250px;padding:14px 16px;border-radius:14px;
+  .settings-panel{position:absolute;top:52px;right:0;width:250px;padding:14px 16px;border-radius:12px;
     background:rgba(15,18,32,.96);border:1px solid var(--line);box-shadow:0 14px 34px #000a;
     transform-origin:top right;transform:scale(.9);opacity:0;pointer-events:none;transition:.16s ease}
   .settings.open .settings-panel{transform:scale(1);opacity:1;pointer-events:auto}
@@ -116,9 +116,9 @@
   .sp-toggle input:checked + .switch{background:var(--pools)}
   .sp-toggle input:checked + .switch::after{left:19px}
   .sp-toggle input:focus-visible + .switch{outline:2px solid var(--pools);outline-offset:2px}
-  .sp-select{background:#1c2140;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:4px 6px;font-size:12px;max-width:140px}
+  .sp-select{background:#1c2140;color:var(--text);border:1px solid var(--line);border-radius:12px;padding:4px 8px;font-size:12px;max-width:140px}
   #avatarRow{margin-bottom:12px}
-  .sp-reset{width:100%;padding:7px;border-radius:9px;border:1px solid var(--line);background:transparent;
+  .sp-reset{width:100%;padding:7px;border-radius:12px;border:1px solid var(--line);background:transparent;
     color:var(--muted);cursor:pointer;font-size:12px}
   .sp-reset:hover{color:var(--text);border-color:var(--muted)}
   /* ===== Easter egg: fake cracked screen ===== */
@@ -133,14 +133,15 @@
   @keyframes crackDraw{to{stroke-dashoffset:0}}
   @media (prefers-reduced-motion:reduce){#crackLayer .draw{animation:none;stroke-dashoffset:0}}
   .egg-toast{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.85);opacity:0;z-index:61;
-    display:flex;flex-direction:column;align-items:center;gap:16px;padding:24px 28px;border-radius:18px;text-align:center;
+    display:flex;flex-direction:column;align-items:center;gap:16px;padding:24px 28px;border-radius:12px;text-align:center;
     background:rgba(15,18,32,.97);border:1px solid var(--line);box-shadow:0 18px 50px #000d;color:var(--text);
     font-size:clamp(15px,4.4vw,20px);font-weight:600;transition:.3s ease;pointer-events:none;width:max-content;max-width:calc(100vw - 32px)}
   .egg-toast span{white-space:nowrap}
   @media (max-width:420px){.egg-toast{padding:20px 18px}}
   .egg-toast.show{opacity:1;transform:translate(-50%,-50%) scale(1);pointer-events:auto}
-  .egg-toast button{border:0;border-radius:12px;padding:11px 22px;background:var(--pools);color:#0f1220;font-size:16px;font-weight:700;cursor:pointer;white-space:nowrap}
+  .egg-toast button{border:0;border-radius:12px;padding:11px 22px;background:#6366f1;color:#fff;font-size:16px;font-weight:700;cursor:pointer;white-space:nowrap}
 </style>
+<link rel="stylesheet" href="assets/ccc.css">   <!-- shared fonts (Plus Jakarta Sans + Fredoka); the Main Menu keeps its own colours -->
 </head>
 <body>
 <div id="bg-art" aria-hidden="true"><pre></pre></div>

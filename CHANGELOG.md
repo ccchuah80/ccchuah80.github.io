@@ -5,6 +5,18 @@ Newest changes are at the top. Dates are in Malaysia time (UTC+8).
 
 ---
 
+## 2026-12-21
+
+### Added
+- `assets/ccc.css` — one shared style for every page: Plus Jakarta Sans text with Fredoka titles, indigo main buttons, 12 px corners, and a **← Main Menu** button (with the CCC logo) at the top-left of every page.
+
+### Changed
+- Games (Tic-Tac-Toe, Dots, Fix the L-Block) and the SVG Editor now use the shared style: slate background, indigo main buttons (L-Block and SVG Editor were blue), 12 px corners, Fredoka titles.
+- Main Menu keeps its own background and colours; it now uses the shared fonts, 12 px corners and an indigo "Fix screen" button.
+- Family tree page and editor keep their cream & gold colours; they now use Plus Jakarta Sans text (Chinese headings stay Noto Serif SC), 12 px corners and the Main Menu button.
+
+---
+
 ## 2026-12-10 (evening)
 
 ### Added

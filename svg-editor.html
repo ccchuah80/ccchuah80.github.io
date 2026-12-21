@@ -4,31 +4,33 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SVG Editor</title>
+<link rel="stylesheet" href="assets/ccc.css">
 <style>
   :root {
-    --bg: #1e1f24; --panel: #26282e; --panel2: #2d3037; --border: #3a3d45;
-    --text: #e4e6eb; --muted: #9aa0ab; --accent: #4f8cff; --err: #ff6b6b; --ok: #4cd18a;
+    /* mapped onto the shared CCC style (assets/ccc.css) */
+    --bg: var(--ccc-bg-bottom); --panel: rgba(15,23,42,.82); --panel2: var(--ccc-panel-solid); --border: var(--ccc-border-strong);
+    --text: var(--ccc-text); --muted: var(--ccc-muted); --accent: var(--ccc-accent); --err: var(--ccc-danger); --ok: var(--ccc-ok);
   }
   * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
-    font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; overflow: hidden; }
+  html { background: var(--bg); }
+  html, body { margin: 0; height: 100%; color: var(--text); font-size: 13px; line-height: 1.4; overflow: hidden; }
 
   /* Toolbar */
-  .toolbar { display: flex; align-items: center; gap: 6px; padding: 8px 10px;
-    background: var(--panel); border-bottom: 1px solid var(--border); height: 46px; }
-  .toolbar .title { font-weight: 600; margin-right: 8px; }
+  .toolbar { gap: 6px; height: var(--ccc-topbar-h); flex-wrap: nowrap; overflow-x: auto; }   /* phones: scroll the buttons sideways */
+  .toolbar .ccc-pagetitle { margin-right: 6px; }
   .toolbar .file { color: var(--muted); margin-left: 8px; white-space: nowrap;
     overflow: hidden; text-overflow: ellipsis; max-width: 30vw; }
   .toolbar .file.dirty::after { content: " •"; color: var(--accent); }
   .spacer { flex: 1; }
   button { background: var(--panel2); color: var(--text); border: 1px solid var(--border);
-    border-radius: 6px; padding: 5px 10px; cursor: pointer; font: inherit; }
+    border-radius: var(--ccc-radius); padding: 6px 12px; cursor: pointer; font: 600 13px var(--ccc-font); }
   button:hover { border-color: var(--accent); }
   button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary:hover { background: var(--ccc-accent-hover); }
   button.icon { padding: 5px 8px; min-width: 30px; }
 
   /* Layout */
-  .main { display: flex; height: calc(100% - 46px - 26px); }
+  .main { display: flex; height: calc(100% - var(--ccc-topbar-h) - 26px); }
   .pane { display: flex; flex-direction: column; min-width: 0; }
   #codePane { flex: 0 0 50%; }
   #viewPane { flex: 1 1 auto; }
@@ -40,10 +42,10 @@
   .splitter:hover, .splitter.drag { background: var(--accent); }
 
   /* Code editor */
-  .editor { flex: 1; display: flex; overflow: hidden; background: #1a1b20; }
+  .editor { flex: 1; display: flex; overflow: hidden; background: rgba(9,13,22,.7); }
   .gutter { padding: 10px 8px 10px 0; text-align: right; color: #5b606b; user-select: none;
     font: 13px/20px Consolas, "Cascadia Code", Menlo, monospace; overflow: hidden;
-    min-width: 44px; background: #1a1b20; border-right: 1px solid var(--border); white-space: pre; }
+    min-width: 44px; background: rgba(9,13,22,.5); border-right: 1px solid var(--border); white-space: pre; }
   textarea#code { flex: 1; resize: none; border: 0; outline: 0; padding: 10px 12px; margin: 0;
     background: transparent; color: var(--text); font: 13px/20px Consolas, "Cascadia Code", Menlo, monospace;
     white-space: pre; overflow: auto; tab-size: 2; }
@@ -61,9 +63,9 @@
     justify-content: center; padding: 24px; }
   #render { display: block; outline: 1px dashed rgba(79,140,255,.6); }
   #zoomPct { width: 64px; text-align: center; background: var(--panel2); color: var(--text);
-    border: 1px solid var(--border); border-radius: 6px; padding: 5px 4px; font: inherit; }
+    border: 1px solid var(--border); border-radius: var(--ccc-radius); padding: 5px 4px; font: inherit; }
   select { background: var(--panel2); color: var(--text); border: 1px solid var(--border);
-    border-radius: 6px; padding: 5px; font: inherit; }
+    border-radius: var(--ccc-radius); padding: 5px 8px; font: inherit; }
 
   /* Collapsed / maximized states */
   .main.hide-code #codePane, .main.hide-code .splitter { display: none; }
@@ -80,10 +82,11 @@
   body.dragging .drop-hint { display: flex; }
 </style>
 </head>
-<body>
+<body class="ccc">
 
-<div class="toolbar">
-  <span class="title">SVG Editor</span>
+<header class="ccc-topbar toolbar">
+  <a class="ccc-home" href="index.html" title="Back to Main Menu"><span class="ccc-logo">CCC</span><span class="ccc-home-arrow">←</span><span class="ccc-home-text">Main Menu</span></a>
+  <h1 class="ccc-pagetitle">SVG Editor</h1>
   <button id="btnNew" title="New (Ctrl+Alt+N)">New</button>
   <button id="btnOpen" title="Open (Ctrl+O)">Open…</button>
   <button id="btnSave" class="primary" title="Save (Ctrl+S)">Save</button>
@@ -93,7 +96,7 @@
   <button id="btnFormat" title="Re-indent the SVG code">Format</button>
   <button id="btnWrap" title="Toggle word wrap">Wrap: Off</button>
   <input type="file" id="fileInput" accept=".svg,image/svg+xml" hidden>
-</div>
+</header>
 
 <div class="main" id="main">
   <section class="pane" id="codePane">

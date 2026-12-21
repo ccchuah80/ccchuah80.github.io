@@ -1,0 +1,123 @@
+/* =====================================================================
+   CCC shared style — used by every page on ccchuah80.github.io
+   Link it in <head>:   <link rel="stylesheet" href="assets/ccc.css">
+   (from a sub-folder:   href="../assets/ccc.css")
+   Add class="ccc" to <body> for the standard dark look,
+   or class="ccc ccc-family" for the light family-tree look.
+   ===================================================================== */
+@import url("https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap");
+
+:root{
+  /* background (slate gradient) */
+  --ccc-bg-top:#1e293b;
+  --ccc-bg-bottom:#090d16;
+  /* surfaces */
+  --ccc-panel:rgba(30,41,59,.82);
+  --ccc-panel-solid:#1e293b;
+  --ccc-panel-2:#0f172a;
+  --ccc-border:rgba(148,163,184,.18);
+  --ccc-border-strong:rgba(148,163,184,.35);
+  /* text */
+  --ccc-text:#f8fafc;
+  --ccc-muted:#94a3b8;
+  /* brand colour for main buttons (indigo) */
+  --ccc-accent:#6366f1;
+  --ccc-accent-hover:#4f46e5;
+  --ccc-accent-text:#ffffff;
+  --ccc-ok:#34d399;
+  --ccc-danger:#f87171;
+  /* shape & type */
+  --ccc-radius:12px;
+  --ccc-radius-pill:999px;
+  --ccc-font:'Plus Jakarta Sans','Noto Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --ccc-font-title:'Fredoka','Plus Jakarta Sans','Noto Sans SC',sans-serif;
+  --ccc-topbar-h:56px;
+}
+
+/* ---------- page ---------- */
+body.ccc{
+  margin:0;min-height:100vh;color:var(--ccc-text);font-family:var(--ccc-font);
+  background:radial-gradient(circle at 50% 0%,var(--ccc-bg-top) 0%,var(--ccc-bg-bottom) 100%) fixed;
+  background-color:var(--ccc-bg-bottom);
+  -webkit-font-smoothing:antialiased;
+}
+.ccc-title{font-family:var(--ccc-font-title);font-weight:600;letter-spacing:.01em}
+
+/* ---------- top bar: logo (back to Main Menu) · page title · actions ---------- */
+.ccc-topbar{
+  position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:10px;
+  min-height:var(--ccc-topbar-h);padding:8px 14px;box-sizing:border-box;
+  background:rgba(9,13,22,.86);border-bottom:1px solid var(--ccc-border);
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+}
+.ccc-logo{
+  flex:none;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;text-decoration:none;
+  background:linear-gradient(135deg,#ff6b6b,#4ecdc4);color:#0f1220;font:800 12px var(--ccc-font);letter-spacing:-.04em;
+  box-shadow:0 4px 12px #0006;transition:transform .15s;
+}
+.ccc-logo:hover{transform:translateY(-1px) scale(1.04)}
+.ccc-pagetitle{font-family:var(--ccc-font-title);font-weight:600;font-size:18px;line-height:1.15;margin:0;white-space:nowrap}
+.ccc-pagetitle small{display:block;font:500 11px var(--ccc-font);color:var(--ccc-muted);letter-spacing:.02em}
+.ccc-actions{margin-left:auto;display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+
+/* ---------- buttons ---------- */
+.ccc-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  padding:7px 13px;border-radius:var(--ccc-radius);border:1px solid var(--ccc-border-strong);
+  background:var(--ccc-panel-solid);color:var(--ccc-text);font:600 13px var(--ccc-font);
+  cursor:pointer;transition:background .15s,border-color .15s,transform .1s;white-space:nowrap;text-decoration:none;
+}
+.ccc-btn:hover{border-color:var(--ccc-accent);background:#26344d}
+.ccc-btn:active{transform:scale(.97)}
+.ccc-btn:disabled{opacity:.45;cursor:default;transform:none}
+.ccc-btn-primary{background:var(--ccc-accent);border-color:var(--ccc-accent);color:var(--ccc-accent-text)}
+.ccc-btn-primary:hover{background:var(--ccc-accent-hover);border-color:var(--ccc-accent-hover)}
+.ccc-btn-ghost{background:transparent}
+.ccc-btn-sm{padding:5px 10px;font-size:12px}
+.ccc-btn:focus-visible{outline:2px solid var(--ccc-accent);outline-offset:2px}
+
+/* ---------- panels, chips, inputs ---------- */
+.ccc-panel{background:var(--ccc-panel);border:1px solid var(--ccc-border);border-radius:var(--ccc-radius);box-shadow:0 10px 30px #0005}
+.ccc-chip{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:var(--ccc-radius-pill);
+  border:1px solid var(--ccc-border-strong);font:600 11px var(--ccc-font);color:var(--ccc-muted)}
+.ccc-input,.ccc select,.ccc input[type=text],.ccc input[type=search]{
+  background:var(--ccc-panel-2);color:var(--ccc-text);border:1px solid var(--ccc-border-strong);
+  border-radius:var(--ccc-radius);padding:7px 10px;font:500 13px var(--ccc-font)}
+.ccc-input:focus,.ccc select:focus,.ccc input[type=text]:focus,.ccc input[type=search]:focus{outline:2px solid var(--ccc-accent);outline-offset:0}
+
+/* ---------- small screens ---------- */
+@media (max-width:640px){
+  .ccc-topbar{padding:8px 10px;gap:8px;flex-wrap:wrap}
+  .ccc-pagetitle{font-size:16px}
+  .ccc-actions{width:100%;justify-content:flex-start}
+}
+
+/* ---------- "Back to Main Menu" button (top-left of every page) ---------- */
+.ccc-home{
+  flex:none;display:inline-flex;align-items:center;gap:7px;padding:4px 12px 4px 4px;
+  border-radius:var(--ccc-radius);border:1px solid var(--ccc-border-strong);
+  background:var(--ccc-panel-solid);color:var(--ccc-text);text-decoration:none;
+  font:600 13px var(--ccc-font);line-height:1;white-space:nowrap;transition:border-color .15s,background .15s;
+}
+.ccc-home:hover{border-color:var(--ccc-accent);background:#26344d}
+.ccc-home .ccc-logo{width:28px;height:28px;border-radius:8px;font-size:10px;box-shadow:none}
+.ccc-home .ccc-home-arrow{font-size:15px;opacity:.85}
+@media (max-width:640px){.ccc-home .ccc-home-text{display:none}.ccc-home{padding:4px 9px 4px 4px}}
+
+/* ---------- 12 px corners for Tailwind pages ---------- */
+body.ccc .rounded-2xl,body.ccc .rounded-3xl{border-radius:var(--ccc-radius)}
+
+/* =====================================================================
+   Family variant (family tree page + editor): keeps its own cream & gold
+   page colours; shares the fonts, 12 px corners and Main Menu button.
+   Use <body class="ccc-family"> (without "ccc").
+   ===================================================================== */
+body.ccc-family{
+  --ccc-text:#1c1917;--ccc-muted:#78716c;--ccc-border:#e7e5e4;--ccc-border-strong:rgba(217,119,6,.35);
+  --ccc-panel:#fffdf8;--ccc-panel-solid:#292524;--ccc-panel-2:#fafaf9;
+  --ccc-accent:#d97706;--ccc-accent-hover:#b45309;
+  font-family:var(--ccc-font);
+}
+body.ccc-family .ccc-home{color:#fde68a}
+body.ccc-family .ccc-home:hover{background:#44403c;border-color:#d97706}
+body.ccc-family .rounded-2xl,body.ccc-family .rounded-3xl,body.ccc-family button.rounded-lg{border-radius:var(--ccc-radius)}

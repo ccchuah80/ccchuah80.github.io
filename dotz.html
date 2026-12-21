@@ -106,20 +106,22 @@
       75% { transform: translateX(5px); }
     }
   </style>
+  <link rel="stylesheet" href="assets/ccc.css">
 </head>
-<body class="flex flex-col items-center justify-between p-3 sm:p-6">
+<body class="ccc flex flex-col items-center justify-between p-3 sm:p-6">
 
   <!-- Header & Top Controls -->
   <header class="w-full max-w-5xl flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-800/80">
     <div class="flex items-center gap-3">
-      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-rose-500 via-amber-400 to-blue-600 p-0.5 shadow-lg shrink-0">
+      <a class="ccc-home" href="index.html" title="Back to Main Menu"><span class="ccc-logo">CCC</span><span class="ccc-home-arrow">←</span><span class="ccc-home-text">Main Menu</span></a>
+      <div class="hidden sm:block w-10 h-10 rounded-xl bg-gradient-to-br from-rose-500 via-amber-400 to-blue-600 p-0.5 shadow-lg shrink-0">
         <div class="w-full h-full bg-slate-900 rounded-[10px] flex items-center justify-center">
           <span class="font-game text-base bg-gradient-to-r from-rose-400 to-blue-400 bg-clip-text text-transparent font-bold">X·O</span>
         </div>
       </div>
       <div>
         <div class="flex flex-wrap items-center gap-2">
-          <h1 class="text-lg sm:text-2xl font-extrabold tracking-tight text-white leading-tight">
+          <h1 class="ccc-title text-lg sm:text-2xl font-bold text-white leading-tight">
             Dots (Tochki)
           </h1>
           <span id="headerGridBadge" class="text-[10px] sm:text-xs font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
