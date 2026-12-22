@@ -150,6 +150,9 @@ dialog::backdrop{background:rgba(2,6,23,.78);backdrop-filter:blur(3px)}
 .question .qen{font-size:1.25rem;font-weight:600}
 .question .qhint{color:var(--muted);font-size:.85rem;margin-top:6px}
 .question .play{font-size:2.4rem;padding:10px 22px;border-radius:999px}
+.question .say-ans{margin-top:12px;padding:6px 14px;border-radius:999px;font-weight:600}
+.question .say-ans .zh{font-size:1.15rem}
+.question .say-ans small{color:var(--accent-soft)}
 .choices{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .choices button{padding:12px 8px;font-weight:600;min-height:58px}
 .choices button .zh{font-size:1.35rem;font-weight:700}
@@ -546,7 +549,13 @@ function finish(ok) {
   if (ok) score++; else { missed.push(w); setStatus(w, 'r'); }
   $('feedback').textContent = ok ? `✓ Correct! ${w.hz} (${w.py}) = ${w.en}` : `✗ It's ${w.hz} (${w.py}) = ${w.en}. Marked for revision.`;
   $('feedback').style.color = ok ? '#34d399' : '#f87171';
-  if (!ok || quiz.current.kind !== 'listen') say(w.hz);
+  // no automatic read-out: a speaker button appears under the question; tap it only if needed
+  if (speech && quiz.current.kind !== 'listen') {
+    const b = el('button', '', 'say-ans'); b.type = 'button';
+    b.append('🔊 ', el('span', w.hz, 'zh'), ' ', el('small', w.py));
+    b.title = 'Hear it'; b.onclick = () => say(w.hz);
+    $('qText').append(b);
+  }
   $('qHead').textContent = `Question ${qi + 1} of ${quiz.length} · Score ${score}`;
   $('nextQ').textContent = qi === quiz.length - 1 ? 'See results' : 'Next question';
   $('nextQ').hidden = false;
