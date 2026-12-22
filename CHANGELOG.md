@@ -8,12 +8,17 @@ Newest changes are at the top. Dates are in Malaysia time (UTC+8).
 ## 2026-12-22
 
 ### Added
+- **中文 Mandarin** (`mandarin.html`): everyday Chinese characters by situation — 19 categories (问候 Greeting, 家庭, 数字, 餐厅, 学校, 购物 Shopping, 公共交通, 方向, 旅行, 天气与时间, 身体与健康, 情绪, 运动, 游戏, 电脑和电子产品, 科技 Technology, 社交媒体, 节日, 马来西亚), each in 4 levels 基本 / 初级 / 中级 / 高级 with at least 20 words per level — 1,523 words with lowercase pinyin, 🔊 pronunciation, example sentences, stroke-order animation and tracing (笔顺 / 练习, Hanzi Writer), ★/↻ marks and a quiz. Added to the Main Menu (Learning).
+- `learning-data/` folder for the learning word lists: `mandarin-data.js`, and `vocab-data.js` (the Vocabulary word list, moved out of `vocabulary.html`).
+- **Vocabulary** (`vocabulary.html`): Year 4 to Year 12 word list (1,350 words) with meanings, synonyms/antonyms, examples, pronunciation, mastered/revise marks and quizzes — restyled in the CCC dark theme with the Main Menu button. Added to the Main Menu in a new **📚 Learning** group (with a Learning filter button; phone filter grid is now 3 × 3).
 - Main Menu: **What's New 📝** section above Feedback & Ideas (folded until clicked) — one short line per date: [App] Added / Rebuild / Updated. Edit the `CHANGES` list near the bottom of `index.html`.
 - **Win the Square** (`win-the-square.html`): new Dots & Boxes game — draw lines, close a box to claim it and go again, most squares wins. 2 players, vs Bot (Easy / Medium / Hard — Hard plays the endgame perfectly) and online rooms. Board sizes 3×3 to 8×8; added to the Main Menu (Multiplayer Games).
 - **TicTacToe Mastermind** (`tictactoe-mastermind/`): trains a neural-network bot for Double Layer Tic-Tac-Toe by self-play (double-click `train.command`). One bot plays both Classic and Alive mode. Rules copied from the page and checked move for move; a perfect-play solver grades the bot on Classic positions. Comes with a starter bot (80 iterations).
 - Double Layer Tic-Tac-Toe: **🤖 vs Bot** in New Match — choose a bot, difficulty (Easy / Medium / Hard / Expert) and your side.
 
 ### Changed
+- Every page now tells the browser its colour (`theme-color`), so Safari's tab bar and the phone status bar match the page (dark on the apps, dark brown on the family tree pages) instead of a bright grey guess.
+- Safari 26 ignores `theme-color` and takes the bar colour from the page itself: the Main Menu's page background is now a solid colour behind the portrait (it was see-through), and the shared style gives every dark page a solid page colour too.
 - Main Menu: What's New and Feedback & Ideas now slide open and closed smoothly (no animation if the device asks for reduced motion).
 
 ---

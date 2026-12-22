@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- colour of the browser bar (Safari tab bar, phone status bar) -->
+  <meta name="theme-color" content="#0f172a">
+  <meta name="color-scheme" content="dark">
+<title>Vocabulary — Year 4 to Year 12</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* CCC dark theme (matches the other apps on ccchuah80.github.io; shared parts come from assets/ccc.css) */
+:root{
+  --card:rgba(30,41,59,.82);--card-solid:#1e293b;--deep:#0f172a;
+  --ink:#f8fafc;--muted:#94a3b8;--line:rgba(148,163,184,.22);--line-strong:rgba(148,163,184,.38);
+  --accent:#6366f1;--accent-hover:#4f46e5;--accent-soft:#a5b4fc;
+  --ok:#34d399;--ok-deep:#059669;--bad:#f87171;--bad-deep:#e11d48;--warn:#fbbf24;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif;color:var(--ink);-webkit-tap-highlight-color:transparent}
+main{max-width:960px;margin:0 auto;padding:14px 14px 48px}
+
+/* header */
+.top{display:flex;align-items:center;gap:12px;padding:4px 0 14px;margin-bottom:16px;border-bottom:1px solid var(--line)}
+.top .badge{width:40px;height:40px;flex:none;border-radius:12px;display:grid;place-items:center;font-size:20px;
+  background:linear-gradient(135deg,#6366f1,#22d3ee);box-shadow:0 6px 16px #0006}
+h1{margin:0;font-family:'Fredoka','Plus Jakarta Sans',sans-serif;font-weight:600;font-size:1.55rem;line-height:1.15}
+p.sub{margin:2px 0 0;color:var(--muted);font-size:.9rem}
+@media (max-width:560px){.top .badge{display:none}h1{font-size:1.25rem}p.sub{font-size:.8rem}}
+
+/* inputs & buttons */
+input{width:100%;padding:12px 14px;font:inherit;border:1px solid var(--line-strong);border-radius:12px;background:var(--deep);color:var(--ink)}
+input::placeholder{color:#64748b}
+button{font:inherit;cursor:pointer;color:var(--ink);background:var(--card-solid);border:1px solid var(--line-strong);border-radius:12px;transition:background .15s,border-color .15s,transform .1s}
+button:hover:not(:disabled){border-color:var(--accent)}
+button:active:not(:disabled){transform:scale(.97)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+button{-webkit-user-select:none;user-select:none}
+button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+[hidden]{display:none!important}
+
+/* tabs + year filters */
+.tabs{display:flex;gap:8px;margin:0 0 14px;padding:4px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
+.tabs button{flex:1;padding:10px;font-weight:700;border-color:transparent;background:transparent;color:var(--muted)}
+.tabs button[aria-pressed=true]{background:var(--accent);color:#fff;box-shadow:0 6px 18px rgba(99,102,241,.35)}
+#filters{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#filters button{padding:7px 14px;border-radius:999px;font-size:.88rem;font-weight:600;color:var(--muted)}
+#filters button[aria-pressed=true]{color:#fff;box-shadow:0 0 14px rgba(99,102,241,.45)}
+#count{color:var(--muted);font-size:.85rem;margin-top:8px}
+
+/* word grid */
+h2{font-family:'Fredoka','Plus Jakarta Sans',sans-serif;font-weight:600;font-size:1.1rem;margin:24px 0 10px;color:var(--accent-soft);
+  display:flex;align-items:center;gap:8px}
+h2::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.grid button{padding:12px 8px;overflow-wrap:anywhere;background:var(--card);font-weight:600}
+.grid button:hover{background:#26344d}
+.grid button.mastered{background:rgba(16,185,129,.14);border:2px solid var(--ok-deep);color:#6ee7b7}
+.grid button.mastered::before{content:"★ "}
+.grid button.revise{background:rgba(244,63,94,.12);border:2px solid var(--bad-deep);color:#fda4af}
+.grid button.revise::before{content:"↻ "}
+
+/* word box */
+dialog{width:min(460px,92vw);max-height:90vh;overflow:auto;border:1px solid var(--line-strong);border-radius:16px;padding:22px;
+  background:var(--deep);color:var(--ink);box-shadow:0 24px 60px #000c}
+dialog::backdrop{background:rgba(2,6,23,.78);backdrop-filter:blur(3px)}
+dialog h3{margin:0;overflow-wrap:anywhere}
+dialog h3#w{font-family:'Fredoka','Plus Jakarta Sans',sans-serif;font-weight:600;font-size:2.1rem;line-height:1.15}
+@media (max-width:420px){dialog h3#w.long{font-size:1.55rem}}
+#w:focus{outline:none}
+.head{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-start;margin-bottom:8px}
+.word{display:flex;align-items:center;gap:8px}
+.word h3{min-width:0}
+.yearline{display:flex;align-items:center;gap:6px;margin-top:2px}
+.tag{color:var(--muted);font-size:.75rem;margin:0}
+#say{flex:none;border:0;background:none;padding:4px 2px;font-size:1rem;line-height:1}
+.pair{margin-left:auto;max-width:100%;padding:8px 12px;border-radius:12px;background:rgba(139,92,246,.12);border-left:4px solid #8b5cf6;font-size:.9rem}
+.pair p{line-height:1.3;margin:0}
+.syn{color:var(--ok);font-weight:600}
+.ant{color:var(--bad);font-weight:600}
+.label{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--accent-soft);font-weight:700;margin:18px 0 6px}
+dialog p{margin:0;line-height:1.35}
+#repbox{margin-top:10px;padding:6px 12px;border-radius:12px;background:rgba(99,102,241,.12);border-left:4px solid var(--accent)}
+#repbox .label{margin:0 0 2px}
+#rep{color:var(--warn);font-weight:700}
+#e{margin:0;padding-left:20px;line-height:1.35}
+#e li{margin-bottom:2px}
+mark{background:none;color:var(--accent-soft);font-weight:800;padding:0}
+.rate,.nav{display:flex;gap:8px}
+.rate{margin-top:6px}
+.rate button{flex:1;padding:10px 4px;font-size:.88rem;font-weight:600}
+.rate button[data-s=r][aria-pressed=true]{color:#fff;background:var(--bad-deep);border-color:var(--bad-deep)}
+.rate button[data-s=m][aria-pressed=true]{color:#fff;background:var(--ok-deep);border-color:var(--ok-deep)}
+.nav{align-items:center;margin-top:8px}
+.nav button{flex:1;padding:12px;font-size:1.1rem}
+.nav span{color:var(--muted);font-size:.85rem;white-space:nowrap}
+#close{margin-top:8px;width:100%;padding:10px;font-weight:600}
+
+/* quiz */
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:8px;box-shadow:0 10px 30px #0005}
+.panel label{display:block;margin:0 0 12px;font-weight:600;font-size:.9rem;color:#cbd5e1}
+select{display:block;width:100%;margin-top:4px;padding:10px;font:inherit;border:1px solid var(--line-strong);border-radius:12px;background:var(--deep);color:var(--ink)}
+.main-btn{width:100%;padding:12px;margin-top:12px;background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+.main-btn:hover:not(:disabled){background:var(--accent-hover);border-color:var(--accent-hover)}
+#qWarn{color:var(--warn);font-size:.88rem}
+.question{font-size:1.15rem;line-height:1.6;margin:8px 0 16px}
+.choices{display:grid;gap:8px}
+.choices button{padding:12px;text-align:left;font-weight:600}
+.choices button.right{background:rgba(16,185,129,.16);border:2px solid var(--ok-deep);color:#6ee7b7;opacity:1}
+.choices button.wrong{background:rgba(244,63,94,.14);border:2px solid var(--bad-deep);color:#fda4af;opacity:1}
+.hint{font:600 1.4rem ui-monospace,Menlo,Consolas,monospace;letter-spacing:.05em;margin:0 0 12px;overflow-wrap:anywhere;white-space:pre-wrap;color:var(--accent-soft)}
+.row{display:flex;gap:8px;margin-top:8px}
+.row button{flex:1;padding:10px}
+#feedback{font-weight:600;margin-top:12px;line-height:1.5}
+/* keep this page's roomier fields (the shared style makes them smaller) */
+body.ccc #search,body.ccc #answer{padding:12px 14px;font:500 15px 'Plus Jakarta Sans',sans-serif;border-radius:12px}
+body.ccc select{padding:10px;font:500 15px 'Plus Jakarta Sans',sans-serif}
+</style>
+<link rel="stylesheet" href="assets/ccc.css">
+</head>
+<body class="ccc">
+<main>
+<header class="top">
+<a class="ccc-home" href="index.html" title="Back to Main Menu"><span class="ccc-logo">CCC</span><span class="ccc-home-arrow">←</span><span class="ccc-home-text">Main Menu</span></a>
+<div class="badge" aria-hidden="true">📚</div>
+<div><h1>Vocabulary: Year 4 to Year 12</h1>
+<p class="sub">Tap a word to see its meaning and an example.</p></div>
+</header>
+<div class="tabs">
+<button id="tabWords" aria-pressed="true">Words</button>
+<button id="tabQuiz" aria-pressed="false">Quiz</button>
+</div>
+<div id="filters" role="group" aria-label="Filter by year"></div>
+<div id="words">
+<input id="search" type="search" placeholder="Search for a word" aria-label="Search for a word">
+<div id="count" aria-live="polite"></div>
+<div id="list"></div>
+</div>
+<section id="quiz" hidden>
+<div class="panel" id="setup">
+<label>Question
+<select id="qKind"><option value="def">Which word best describes this?</option><option value="blank">Fill in the blank</option><option value="mix">Mix of both</option></select></label>
+<label>Answer by
+<select id="qMode"><option value="mcq">Multiple choice</option><option value="hint">Typing, with letter hints</option></select></label>
+<label>Words
+<select id="qPool"><option value="all">All words</option><option value="revise">Need revision only</option><option value="open">Not yet mastered</option></select></label>
+<label>Number of questions
+<select id="qNum"><option>10</option><option>20</option><option>30</option></select></label>
+<div id="qWarn" role="alert"></div>
+<button class="main-btn" id="start">Start quiz</button>
+</div>
+<div class="panel" id="play" hidden>
+<div class="label" id="qHead"></div>
+<div class="question" id="qText"></div>
+<div class="choices" id="choices"></div>
+<form id="typed" autocomplete="off">
+<p class="hint" id="pattern"></p>
+<input id="answer" aria-label="Your answer" placeholder="Type the word" autocapitalize="off" autocorrect="off" spellcheck="false">
+<div class="row"><button type="button" id="more">Show a letter</button><button type="button" id="giveUp">I don't know</button><button type="submit" id="check">Check</button></div>
+</form>
+<div id="feedback" aria-live="polite"></div>
+<button class="main-btn" id="nextQ" hidden>Next question</button>
+<div class="row"><button id="quit">End quiz</button></div>
+</div>
+</section>
+</main>
+<dialog id="box" aria-labelledby="w">
+<div class="head">
+<div><div class="word"><h3 id="w" tabindex="-1" autofocus></h3></div><div class="yearline"><button id="say" aria-label="Hear the word" title="Hear the word">🔊</button><div class="tag" id="t"></div></div></div>
+<div class="pair"><p class="syn" id="syn"></p><p class="ant" id="ant"></p></div>
+</div>
+<div class="label">Definition</div><p><em id="pos"></em> · <span id="d"></span></p>
+<div id="repbox"><div class="label">Best used to replace</div><p id="rep"></p></div>
+<div class="label">Examples</div><ul id="e"></ul>
+<div class="label">How well do you know it?</div>
+<div class="rate">
+<button data-s="r">↻ Need revision</button>
+<button data-s="">Not rated</button>
+<button data-s="m">★ Mastered</button>
+</div>
+<div class="nav">
+<button id="prev" aria-label="Previous word">←</button>
+<span id="place"></span>
+<button id="next" aria-label="Next word">→</button>
+</div>
+<button id="close">Close</button>
+</dialog>
+<script src="learning-data/vocab-data.js"></script>
+<script>
+// Word list: learning-data/vocab-data.js
+const WORDS = window.VOCAB_WORDS || [];
+const $ = id => document.getElementById(id);
+const KEY = "vocab-mastery-v1";
+let year = 0, order = [], pos = 0;
+let status = {};
+try { status = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
+
+function el(tag, text, cls){
+  const n = document.createElement(tag);
+  if (text) n.textContent = text;
+  if (cls) n.className = cls;
+  return n;
+}
+const inYear = () => WORDS.filter(w => !year || w[0] === year);
+// by year, then mastered words last, then A to Z
+const sortWords = list => list.sort((a, b) => a[0] - b[0]
+  || (status[a[1]] === "m") - (status[b[1]] === "m")
+  || a[1].localeCompare(b[1]));
+const shownWords = () => {
+  const q = $("search").value.trim().toLowerCase();
+  return sortWords(inYear().filter(w => w[1].toLowerCase().includes(q)));
+};
+
+function render(){
+  const shown = shownWords();
+  const all = inYear();
+  const m = all.filter(w => status[w[1]] === "m").length;
+  const r = all.filter(w => status[w[1]] === "r").length;
+  $("list").replaceChildren();
+  $("count").textContent = (shown.length ? shown.length + " words" : "No words found. Try another search or year.")
+    + " · ★ " + m + " mastered · ↻ " + r + " need revision";
+  for (let y = 4; y <= 12; y++){
+    const group = shown.filter(w => w[0] === y);
+    if (!group.length) continue;
+    const grid = el("div", "", "grid");
+    group.forEach(w => {
+      const s = status[w[1]];
+      const b = el("button", w[1], s === "m" ? "mastered" : s === "r" ? "revise" : "");
+      if (s) b.setAttribute("aria-label", w[1] + (s === "m" ? ", mastered" : ", needs revision"));
+      b.onclick = () => {
+        order = shownWords();   // fixed while the box is open, so arrows stay in step
+        pos = order.indexOf(w);
+        showWord();
+        $("box").showModal();
+        $("box").scrollTop = 0;
+      };
+      grid.append(b);
+    });
+    $("list").append(el("h2", "Year " + y), grid);
+  }
+}
+
+function marked(s){
+  const li = el("li");
+  s.split("*").forEach((part, i) => li.append(i % 2 ? el("mark", part) : part));
+  return li;
+}
+function showRating(){
+  const s = status[order[pos][1]] || "";
+  document.querySelectorAll(".rate button").forEach(b => b.setAttribute("aria-pressed", b.dataset.s === s));
+}
+function showWord(){
+  const w = order[pos];
+  $("w").textContent = w[1];
+  $("w").classList.toggle("long", w[1].length > 12);
+  $("t").textContent = "Year " + w[0];
+  $("pos").textContent = w[2];
+  $("d").textContent = w[3];
+  $("syn").textContent = "Synonym: " + (w[4] === "-" ? "N/A" : w[4]);
+  $("ant").textContent = "Antonym: " + (w[5] === "-" ? "N/A" : w[5]);
+  $("repbox").hidden = !w[7];
+  $("rep").textContent = w[7] || "";
+  $("e").replaceChildren(...w[6].map(marked));
+  $("place").textContent = (pos + 1) + " of " + order.length;
+  $("prev").disabled = pos === 0;
+  $("next").disabled = pos === order.length - 1;
+  showRating();
+}
+function step(d){
+  if (pos + d < 0 || pos + d >= order.length) return;
+  pos += d;
+  showWord();
+  $("box").scrollTop = 0;
+}
+function setStatus(word, s){
+  if (s) status[word] = s; else delete status[word];
+  try { localStorage.setItem(KEY, JSON.stringify(status)); } catch (e) {}
+}
+
+document.querySelectorAll(".rate button").forEach(b => b.onclick = () => {
+  setStatus(order[pos][1], b.dataset.s);
+  showRating();
+  render();
+});
+$("prev").onclick = () => step(-1);
+$("next").onclick = () => step(1);
+$("box").addEventListener("keydown", e => {
+  if (e.key === "ArrowLeft") step(-1);
+  if (e.key === "ArrowRight") step(1);
+});
+
+[0,4,5,6,7,8,9,10,11,12].forEach(y => {
+  const b = el("button", y ? "Year " + y : "All");
+  b.setAttribute("aria-pressed", y === 0);
+  b.onclick = () => {
+    year = y;
+    [...$("filters").children].forEach(c => c.setAttribute("aria-pressed", c === b));
+    $("qWarn").textContent = "";
+    render();
+  };
+  $("filters").append(b);
+});
+$("search").oninput = render;
+$("close").onclick = () => $("box").close();
+$("box").onclick = e => { if (e.target === $("box")) { const r = $("box").getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) $("box").close(); } };
+
+// ---------- quiz ----------
+let quiz = [], qi = 0, score = 0, missed = [], shownLetters = new Set();
+
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+function tab(isQuiz){
+  $("words").hidden = isQuiz;
+  $("quiz").hidden = !isQuiz;
+  $("tabWords").setAttribute("aria-pressed", !isQuiz);
+  $("tabQuiz").setAttribute("aria-pressed", isQuiz);
+  if (!isQuiz) endQuiz();
+}
+function endQuiz(){
+  $("play").hidden = true;
+  $("setup").hidden = false;
+  $("filters").hidden = false;
+  render();
+}
+
+function start(pool){
+  if (!pool){
+    const want = $("qPool").value;
+    pool = inYear().filter(w => want === "all" || (want === "revise" ? status[w[1]] === "r" : status[w[1]] !== "m"));
+  }
+  if (!pool.length){
+    $("qWarn").textContent = "No words match. Choose another year or word group, or mark some words first.";
+    return;
+  }
+  $("qWarn").textContent = "";
+  quiz = shuffle([...pool]).slice(0, +$("qNum").value);
+  qi = 0; score = 0; missed = [];
+  $("setup").hidden = true;
+  $("filters").hidden = true;
+  $("play").hidden = false;
+  ask();
+}
+
+function ask(){
+  const w = quiz[qi];
+  const kind = $("qKind").value === "mix" ? (Math.random() < .5 ? "def" : "blank") : $("qKind").value;
+  const sentence = w[6][1];                       // the longer example gives the most context
+  const inSentence = sentence.split("*")[1];
+  const typing = $("qMode").value === "hint";
+  const answer = typing && kind === "blank" ? inSentence : w[1];
+  quiz.current = { w, kind, answer };
+  $("qHead").textContent = "Question " + (qi + 1) + " of " + quiz.length + " · Score " + score;
+  if (kind === "def"){
+    $("qText").replaceChildren("Which word best describes this: ", el("em", w[2]), " · " + w[3] + "?");
+  } else {
+    const parts = sentence.split("*");
+    const note = !typing && inSentence.toLowerCase() !== w[1].toLowerCase() ? " (the ending of the word may change)" : "";
+    $("qText").replaceChildren("Fill in the blank: " + parts[0] + "________" + parts[2] + note);
+  }
+  $("feedback").textContent = "";
+  $("nextQ").hidden = true;
+  $("choices").hidden = typing;
+  $("typed").hidden = !typing;
+  if (typing){
+    shownLetters = new Set();
+    const n = Math.max(1, Math.floor(answer.length / 5));
+    shuffle([...answer].map((c, i) => i)).slice(0, n).forEach(i => shownLetters.add(i));
+    drawPattern();
+    $("answer").value = "";
+    ["answer","check","more","giveUp"].forEach(id => $(id).disabled = false);
+    $("answer").focus();
+  } else {
+    // wrong choices: same word type and year first, never a synonym of the answer
+    const fair = x => x !== w && x[1] !== w[4] && x[4] !== w[1] && (x[4] === "-" || x[4] !== w[4]);
+    let others = shuffle(WORDS.filter(x => x[0] === w[0] && x[2] === w[2] && fair(x))).slice(0, 3);
+    if (others.length < 3) others = others.concat(shuffle(WORDS.filter(x => x[2] === w[2] && fair(x) && !others.includes(x))).slice(0, 3 - others.length));
+    $("choices").replaceChildren(...shuffle([w, ...others]).map(x => {
+      const b = el("button", x[1]);
+      b.onclick = () => {
+        [...$("choices").children].forEach(c => { c.disabled = true; if (c.textContent === w[1]) c.className = "right"; });
+        if (x !== w) b.className = "wrong";
+        finish(x === w);
+      };
+      return b;
+    }));
+  }
+}
+
+function drawPattern(){
+  const a = quiz.current.answer;
+  $("pattern").textContent = [...a].map((c, i) => !/[a-z]/i.test(c) || shownLetters.has(i) ? c.toUpperCase() : "_").join(" ");
+  $("answer").placeholder = "Type the word (" + a.length + " letters)";
+  $("more").disabled = shownLetters.size >= a.length - 1;
+}
+
+function finish(ok){
+  const { w, answer } = quiz.current;
+  if (ok) score++; else { missed.push(w); setStatus(w[1], "r"); }
+  $("feedback").textContent = ok ? "✓ Correct!" : "✗ The answer is “" + answer + "” (" + w[3] + "). Marked for revision.";
+  $("feedback").style.color = ok ? "#34d399" : "#f87171";
+  $("qHead").textContent = "Question " + (qi + 1) + " of " + quiz.length + " · Score " + score;
+  $("nextQ").textContent = qi === quiz.length - 1 ? "See results" : "Next question";
+  $("nextQ").hidden = false;
+  $("nextQ").focus({ preventScroll: true });
+}
+
+function lock(){ ["answer","check","more","giveUp"].forEach(id => $(id).disabled = true); }
+$("typed").onsubmit = e => {
+  e.preventDefault();
+  const guess = $("answer").value.trim().toLowerCase();
+  if (!guess || $("answer").disabled) return;
+  lock();
+  finish(guess === quiz.current.answer.toLowerCase());
+};
+$("giveUp").onclick = () => { lock(); finish(false); };
+$("more").onclick = () => {
+  const left = [...quiz.current.answer].map((c, i) => i).filter(i => !shownLetters.has(i));
+  shownLetters.add(shuffle(left)[0]);
+  drawPattern();
+  $("answer").focus();
+};
+
+function results(){
+  $("qHead").textContent = "Results";
+  $("qText").textContent = "You scored " + score + " out of " + quiz.length + ".";
+  $("choices").hidden = false;
+  $("typed").hidden = true;
+  $("nextQ").hidden = true;
+  $("feedback").textContent = missed.length ? "To revise: " + missed.map(w => w[1]).join(", ") : "Every answer was correct.";
+  $("feedback").style.color = "";
+  const again = el("button", "Retry the ones I missed");
+  again.onclick = () => start(missed);
+  $("choices").replaceChildren(...(missed.length ? [again] : []));
+}
+
+$("tabWords").onclick = () => tab(false);
+$("tabQuiz").onclick = () => tab(true);
+$("start").onclick = () => start();
+$("nextQ").onclick = () => { if (++qi < quiz.length) ask(); else results(); };
+$("quit").onclick = endQuiz;
+// ---------- pronunciation (the browser's built-in speech) ----------
+const speech = window.speechSynthesis;
+if (speech){
+  let voices = speech.getVoices();
+  speech.onvoiceschanged = () => voices = speech.getVoices();
+  $("say").onclick = () => {
+    speech.cancel();
+    const u = new SpeechSynthesisUtterance(order[pos][1]);
+    u.lang = "en-GB";                       // British, to match the spelling
+    const gb = voices.filter(v => v.lang.replace("_", "-") === "en-GB");
+    u.voice = gb.find(v => v.localService) || gb[0] || null;
+    u.rate = 0.85;                          // a little slower than normal
+    speech.speak(u);
+  };
+  $("box").addEventListener("close", () => speech.cancel());
+} else $("say").hidden = true;
+
+render();
+</script>
+</body>
+</html>

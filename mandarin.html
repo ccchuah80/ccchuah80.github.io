@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- colour of the browser bar (Safari tab bar, phone status bar) -->
+<meta name="theme-color" content="#0f172a">
+<meta name="color-scheme" content="dark">
+<title>中文 Mandarin — Learn Chinese Characters</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --card:rgba(30,41,59,.82);--card-solid:#1e293b;--deep:#0f172a;
+  --ink:#f8fafc;--muted:#94a3b8;--line:rgba(148,163,184,.22);--line-strong:rgba(148,163,184,.38);
+  --accent:#6366f1;--accent-hover:#4f46e5;--accent-soft:#a5b4fc;
+  --ok:#34d399;--ok-deep:#059669;--bad:#f87171;--bad-deep:#e11d48;--warn:#fbbf24;
+  /* level colours */
+  --l0:#34d399;--l1:#60a5fa;--l2:#fbbf24;--l3:#f472b6;
+  --zh:'Noto Sans SC','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif;color:var(--ink);-webkit-tap-highlight-color:transparent}
+main{max-width:1000px;margin:0 auto;padding:14px 14px 48px}
+.zh{font-family:var(--zh)}
+[hidden]{display:none!important}
+
+/* header */
+.top{display:flex;align-items:center;gap:12px;padding:4px 0 14px;margin-bottom:16px;border-bottom:1px solid var(--line)}
+.top .badge{width:40px;height:40px;flex:none;border-radius:12px;display:grid;place-items:center;font:700 20px var(--zh);color:#fff;
+  background:linear-gradient(135deg,#ef4444,#f59e0b);box-shadow:0 6px 16px #0006}
+h1{margin:0;font-family:'Fredoka','Plus Jakarta Sans',sans-serif;font-weight:600;font-size:1.55rem;line-height:1.15}
+h1 .zh{font-weight:700}
+p.sub{margin:2px 0 0;color:var(--muted);font-size:.9rem}
+.draft{margin-left:auto;font-size:.7rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--warn);
+  border:1px solid rgba(251,191,36,.45);background:rgba(251,191,36,.1);border-radius:999px;padding:3px 10px;white-space:nowrap}
+@media (max-width:560px){.top .badge{display:none}h1{font-size:1.25rem}p.sub{font-size:.8rem}}
+
+/* inputs & buttons */
+input,select{font:500 15px 'Plus Jakarta Sans',sans-serif;border:1px solid var(--line-strong);border-radius:12px;background:var(--deep);color:var(--ink)}
+input{width:100%;padding:12px 14px}
+input::placeholder{color:#64748b}
+select{display:block;width:100%;margin-top:4px;padding:10px}
+button{font:inherit;cursor:pointer;color:var(--ink);background:var(--card-solid);border:1px solid var(--line-strong);border-radius:12px;
+  transition:background .15s,border-color .15s,transform .1s;-webkit-user-select:none;user-select:none}
+button:hover:not(:disabled){border-color:var(--accent)}
+button:active:not(:disabled){transform:scale(.97)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+
+.tabs{display:flex;gap:8px;margin:0 0 14px;padding:4px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
+.tabs button{flex:1;padding:10px;font-weight:700;border-color:transparent;background:transparent;color:var(--muted)}
+.tabs button[aria-pressed=true]{background:var(--accent);color:#fff;box-shadow:0 6px 18px rgba(99,102,241,.35)}
+
+/* filters */
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.filters button{padding:7px 14px;border-radius:999px;font-size:.88rem;font-weight:600;color:var(--muted)}
+.filters button .zh{font-weight:700}
+.filters button[aria-pressed=true]{color:#fff;box-shadow:0 0 14px rgba(99,102,241,.45)}
+#levelFilters button[data-l]{--c:var(--muted)}
+#levelFilters button[aria-pressed=true][data-l]{background:var(--c);border-color:var(--c);color:#0b1020;box-shadow:0 0 14px var(--c)}
+.tools{display:flex;gap:10px;align-items:center;margin-top:6px}
+.tools input{flex:1}
+.switch{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;font-size:.85rem;font-weight:600;color:var(--muted);cursor:pointer}
+.switch input{appearance:none;width:38px;height:22px;padding:0;border-radius:999px;background:#334155;position:relative;cursor:pointer;flex:none;border:0;transition:background .15s}
+.switch input::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .15s}
+.switch input:checked{background:var(--accent)}
+.switch input:checked::after{transform:translateX(16px)}
+#count{color:var(--muted);font-size:.85rem;margin-top:8px}
+
+/* list */
+.cat{margin-top:26px}
+.cat h2{font-family:'Fredoka','Plus Jakarta Sans',sans-serif;font-weight:600;font-size:1.2rem;margin:0 0 6px;display:flex;align-items:center;gap:8px}
+.cat h2 .zh{font-weight:700;color:var(--accent-soft)}
+.lvl{display:flex;align-items:center;gap:8px;margin:14px 0 8px;font-size:.8rem;font-weight:800;letter-spacing:.06em;color:var(--c)}
+.lvl .zh{font-size:.95rem;letter-spacing:.1em}
+.lvl::after{content:"";flex:1;height:1px;background:var(--line)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px}
+.tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:12px 6px 10px;min-height:86px;background:var(--card);position:relative}
+.tile:hover{background:#26344d}
+.tile .hz{font:700 1.55rem/1.1 var(--zh);letter-spacing:.04em}
+.tile .py{font-size:.78rem;color:var(--accent-soft);font-weight:600}
+.tile::before{content:"";position:absolute;left:8px;right:8px;top:0;height:3px;border-radius:0 0 3px 3px;background:var(--c);opacity:.8}
+.tile.mastered{background:rgba(16,185,129,.14);border:2px solid var(--ok-deep)}
+.tile.mastered .hz::before{content:"★ ";font-size:.8rem;color:var(--ok);vertical-align:middle}
+.tile.revise{background:rgba(244,63,94,.12);border:2px solid var(--bad-deep)}
+.tile.revise .hz::before{content:"↻ ";font-size:.8rem;color:#fda4af;vertical-align:middle}
+
+/* word card */
+dialog{width:min(520px,94vw);max-height:92vh;overflow:auto;border:1px solid var(--line-strong);border-radius:16px;padding:20px;
+  background:var(--deep);color:var(--ink);box-shadow:0 24px 60px #000c}
+dialog::backdrop{background:rgba(2,6,23,.78);backdrop-filter:blur(3px)}
+.cardtop{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:.72rem;font-weight:700;padding:3px 9px;border-radius:999px;border:1px solid var(--line-strong);color:var(--muted)}
+.chip.level{color:#0b1020;background:var(--c);border-color:var(--c)}
+.big{text-align:center;margin:10px 0 6px}
+.big .hz{font:700 3.6rem/1.1 var(--zh);letter-spacing:.06em;outline:none}
+.big .py{display:flex;align-items:center;justify-content:center;gap:6px;font-size:1.3rem;color:var(--accent-soft);font-weight:600;margin-top:8px}
+.big .en{font-size:1.05rem;margin-top:2px}
+.big .strokes{outline:none}
+.big .hz.fallback{display:block!important;font:700 3.6rem/1.1 var(--zh);letter-spacing:.06em}
+.say{border:0;background:none;padding:2px 4px;font-size:1.1rem;line-height:1}
+.label{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--accent-soft);font-weight:700;margin:16px 0 6px;display:flex;align-items:center;gap:8px}
+.ex{padding:10px 12px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
+.ex .exzh{font:500 1.15rem/1.5 var(--zh)}
+.ex .expy{color:var(--accent-soft);font-size:.88rem;margin-top:2px}
+.ex .exen{color:var(--muted);font-size:.88rem;margin-top:2px}
+.ex mark{background:none;color:var(--warn);font-weight:800}
+
+/* stroke order */
+.strokes{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.sbox{width:var(--sz,112px);height:var(--sz,112px);border-radius:12px;border:1px solid var(--line-strong);position:relative;
+  background:
+    linear-gradient(to right,transparent calc(50% - .5px),rgba(148,163,184,.25) calc(50% - .5px),rgba(148,163,184,.25) calc(50% + .5px),transparent calc(50% + .5px)),
+    linear-gradient(to bottom,transparent calc(50% - .5px),rgba(148,163,184,.25) calc(50% - .5px),rgba(148,163,184,.25) calc(50% + .5px),transparent calc(50% + .5px)),
+    linear-gradient(45deg,transparent calc(50% - .5px),rgba(148,163,184,.13) calc(50% - .5px),rgba(148,163,184,.13) calc(50% + .5px),transparent calc(50% + .5px)),
+    linear-gradient(-45deg,transparent calc(50% - .5px),rgba(148,163,184,.13) calc(50% - .5px),rgba(148,163,184,.13) calc(50% + .5px),transparent calc(50% + .5px)),
+    #0b1222}
+.sbox.done{border-color:var(--ok-deep);box-shadow:0 0 12px rgba(16,185,129,.35)}
+.srow{display:flex;gap:8px;margin-top:10px}
+.srow button{flex:1;padding:9px 6px;font-size:1rem;font-weight:700}
+.srow button .zh{font-size:1.05rem}
+.srow button small{font-size:.72rem;font-weight:600;color:var(--muted)}
+#strokeMsg{text-align:center;color:var(--muted);font-size:.82rem;margin-top:8px;min-height:1.2em}
+
+.rate,.nav,.row{display:flex;gap:8px}
+.rate{margin-top:6px}
+.rate button{flex:1;padding:10px 4px;font-size:.88rem;font-weight:600}
+.rate button[data-s=r][aria-pressed=true]{color:#fff;background:var(--bad-deep);border-color:var(--bad-deep)}
+.rate button[data-s=m][aria-pressed=true]{color:#fff;background:var(--ok-deep);border-color:var(--ok-deep)}
+.nav{align-items:center;margin-top:8px}
+.nav button{flex:1;padding:12px;font-size:1.1rem}
+.nav span{color:var(--muted);font-size:.85rem;white-space:nowrap}
+#close{margin-top:8px;width:100%;padding:10px;font-weight:600}
+
+/* quiz */
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:8px;box-shadow:0 10px 30px #0005}
+.panel label{display:block;margin:0 0 12px;font-weight:600;font-size:.9rem;color:#cbd5e1}
+.main-btn{width:100%;padding:12px;margin-top:12px;background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+.main-btn:hover:not(:disabled){background:var(--accent-hover);border-color:var(--accent-hover)}
+#qWarn{color:var(--warn);font-size:.88rem}
+.qhead{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--accent-soft);font-weight:700}
+.question{margin:10px 0 16px;text-align:center}
+.question .qhz{font:700 3rem/1.2 var(--zh)}
+.question .qpy{color:var(--accent-soft);font-weight:600}
+.question .qen{font-size:1.25rem;font-weight:600}
+.question .qhint{color:var(--muted);font-size:.85rem;margin-top:6px}
+.question .play{font-size:2.4rem;padding:10px 22px;border-radius:999px}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.choices button{padding:12px 8px;font-weight:600;min-height:58px}
+.choices button .zh{font-size:1.35rem;font-weight:700}
+.choices button small{display:block;color:var(--accent-soft);font-size:.75rem;font-weight:600}
+.choices button.right{background:rgba(16,185,129,.16);border:2px solid var(--ok-deep);color:#6ee7b7;opacity:1}
+.choices button.wrong{background:rgba(244,63,94,.14);border:2px solid var(--bad-deep);color:#fda4af;opacity:1}
+#feedback{font-weight:600;margin-top:12px;line-height:1.5;text-align:center}
+.row button{flex:1;padding:10px}
+@media (max-width:420px){.choices{grid-template-columns:1fr}}
+</style>
+<link rel="stylesheet" href="assets/ccc.css">
+</head>
+<body class="ccc">
+<main>
+<header class="top">
+<a class="ccc-home" href="index.html" title="Back to Main Menu"><span class="ccc-logo">CCC</span><span class="ccc-home-arrow">←</span><span class="ccc-home-text">Main Menu</span></a>
+<div class="badge" aria-hidden="true">中</div>
+<div><h1><span class="zh">中文</span> Mandarin</h1>
+<p class="sub">Everyday Chinese characters by situation — tap a word to hear it and see how it's written.</p></div>
+</header>
+
+<div class="tabs">
+<button id="tabWords" aria-pressed="true">Words</button>
+<button id="tabQuiz" aria-pressed="false">Quiz</button>
+</div>
+
+<div class="filters" id="catFilters" role="group" aria-label="Category"></div>
+<div class="filters" id="levelFilters" role="group" aria-label="Level"></div>
+
+<div id="words">
+  <div class="tools">
+    <input id="search" type="search" placeholder="Search 汉字, pinyin or English" aria-label="Search">
+  </div>
+  <div id="count" aria-live="polite"></div>
+  <div id="list"></div>
+</div>
+
+<section id="quiz" hidden>
+  <div class="panel" id="setup">
+    <label>Question
+      <select id="qKind">
+        <option value="zh2en">汉字 → English</option>
+        <option value="en2zh">English → 汉字</option>
+        <option value="listen">Listening 🔊 → 汉字</option>
+        <option value="mix">Mix of all three</option>
+      </select></label>
+    <label>Words
+      <select id="qPool"><option value="all">All words</option><option value="revise">Need revision only</option><option value="open">Not yet mastered</option></select></label>
+    <label>Number of questions
+      <select id="qNum"><option>10</option><option>20</option><option>30</option></select></label>
+    <p style="color:var(--muted);font-size:.85rem;margin:0">Uses the category and level chosen above.</p>
+    <div id="qWarn" role="alert"></div>
+    <button class="main-btn" id="start">Start quiz</button>
+  </div>
+  <div class="panel" id="play" hidden>
+    <div class="qhead" id="qHead"></div>
+    <div class="question" id="qText"></div>
+    <div class="choices" id="choices"></div>
+    <div id="feedback" aria-live="polite"></div>
+    <button class="main-btn" id="nextQ" hidden>Next question</button>
+    <div class="row" style="margin-top:8px"><button id="quit">End quiz</button></div>
+  </div>
+</section>
+</main>
+
+<dialog id="box" aria-labelledby="hz">
+  <div class="cardtop">
+    <div class="tags"><span class="chip" id="cCat"></span><span class="chip level" id="cLvl"></span></div>
+  </div>
+  <div class="big">
+    <div class="strokes" id="strokes" tabindex="-1" aria-labelledby="hz"></div>
+    <div class="hz" id="hz" hidden></div>
+    <div class="py"><button class="say" id="say" aria-label="Hear the word" title="Hear the word">🔊</button><span id="py"></span></div>
+    <div class="en" id="en"></div>
+  </div>
+  <div class="srow">
+    <button id="sPlay"><span class="zh">笔顺</span> <small>Stroke order</small></button>
+    <button id="sPractise"><span class="zh">练习</span> <small>Practise</small></button>
+  </div>
+  <div id="strokeMsg"></div>
+
+  <div class="label">Example <button class="say" id="sayEx" aria-label="Hear the example" title="Hear the example">🔊</button></div>
+  <div class="ex"><div class="exzh" id="exzh"></div><div class="expy" id="expy"></div><div class="exen" id="exen"></div></div>
+
+
+  <div class="label">How well do you know it?</div>
+  <div class="rate">
+    <button data-s="r">↻ Need revision</button>
+    <button data-s="">Not rated</button>
+    <button data-s="m">★ Mastered</button>
+  </div>
+  <div class="nav">
+    <button id="prev" aria-label="Previous word">←</button>
+    <span id="place"></span>
+    <button id="next" aria-label="Next word">→</button>
+  </div>
+  <button id="close">Close</button>
+</dialog>
+
+<script src="learning-data/mandarin-data.js"></script>
+<script>
+// =====================================================================
+// Data: learning-data/mandarin-data.js (window.MANDARIN). Flatten to one list of words.
+// word = { hz, py, en, ex:[zh,py,en], cat, level, key }
+// =====================================================================
+const LEVELS = ['基本', '初级', '中级', '高级'];
+const LEVEL_EN = { 基本: 'Basic', 初级: 'Beginner', 中级: 'Intermediate', 高级: 'Advanced' };
+const LEVEL_C = { 基本: 'var(--l0)', 初级: 'var(--l1)', 中级: 'var(--l2)', 高级: 'var(--l3)' };
+const CATS = window.MANDARIN || [];
+const WORDS = [];
+CATS.forEach(c => LEVELS.forEach(l => (c.levels[l] || []).forEach(w =>
+  WORDS.push({ hz: w[0], py: w[1], en: w[2], ex: [w[3], w[4], w[5]], cat: c, level: l, key: c.id + ':' + w[0] }))));
+
+const $ = id => document.getElementById(id);
+const KEY = 'mandarin-mastery-v1';
+let status = {};
+try { status = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
+let catSel = 'all', lvlSel = 'all', order = [], pos = 0;
+const showPy = true;   // pinyin is always shown
+
+function el(tag, text, cls) { const n = document.createElement(tag); if (text) n.textContent = text; if (cls) n.className = cls; return n; }
+// "zhōng wén" -> "zhongwen" so searches work without tone marks
+const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ü/g, 'u').replace(/[\s'’]/g, '').toLowerCase();
+
+const inFilter = () => WORDS.filter(w => (catSel === 'all' || w.cat.id === catSel) && (lvlSel === 'all' || w.level === lvlSel));
+function shownWords() {
+  const q = $('search').value.trim(), qp = plain(q), ql = q.toLowerCase();
+  return inFilter().filter(w => !q || w.hz.includes(q) || plain(w.py).includes(qp) || w.en.toLowerCase().includes(ql));
+}
+
+// ---------- filters ----------
+function buildFilters() {
+  const cf = $('catFilters');
+  const mk = (label, val, html) => {
+    const b = el('button'); b.innerHTML = html || label; b.dataset.v = val;
+    b.setAttribute('aria-pressed', val === catSel);
+    b.onclick = () => { catSel = val; [...cf.children].forEach(x => x.setAttribute('aria-pressed', x === b)); $('qWarn').textContent = ''; render(); };
+    return b;
+  };
+  cf.append(mk('All', 'all'), ...CATS.map(c => mk('', c.id, `${c.icon} <span class="zh">${c.zh}</span> ${c.en}`)));
+  const lf = $('levelFilters');
+  const ml = (val) => {
+    const b = el('button');
+    b.innerHTML = val === 'all' ? 'All levels' : `<span class="zh">${val}</span> ${LEVEL_EN[val]}`;
+    if (val !== 'all') { b.dataset.l = val; b.style.setProperty('--c', LEVEL_C[val]); }
+    b.setAttribute('aria-pressed', val === lvlSel);
+    b.onclick = () => { lvlSel = val; [...lf.children].forEach(x => x.setAttribute('aria-pressed', x === b)); $('qWarn').textContent = ''; render(); };
+    return b;
+  };
+  lf.append(ml('all'), ...LEVELS.map(ml));
+}
+
+// ---------- list ----------
+function render() {
+  const shown = shownWords(), all = inFilter();
+  const m = all.filter(w => status[w.key] === 'm').length, r = all.filter(w => status[w.key] === 'r').length;
+  $('count').textContent = (shown.length ? shown.length + ' words' : 'No words found. Try another search, category or level.')
+    + ' · ★ ' + m + ' mastered · ↻ ' + r + ' need revision';
+  const list = $('list'); list.replaceChildren();
+  CATS.forEach(c => {
+    const inCat = shown.filter(w => w.cat === c);
+    if (!inCat.length) return;
+    const sec = el('section', '', 'cat');
+    const h = el('h2'); h.innerHTML = `${c.icon} <span class="zh">${c.zh}</span> ${c.en}`;
+    sec.append(h);
+    LEVELS.forEach(l => {
+      const g = inCat.filter(w => w.level === l);
+      if (!g.length) return;
+      const lh = el('div', '', 'lvl'); lh.style.setProperty('--c', LEVEL_C[l]);
+      lh.innerHTML = `<span class="zh">${l}</span> ${LEVEL_EN[l]}`;
+      const grid = el('div', '', 'grid');
+      g.forEach(w => {
+        const s = status[w.key];
+        const b = el('button', '', 'tile' + (s === 'm' ? ' mastered' : s === 'r' ? ' revise' : ''));
+        b.style.setProperty('--c', LEVEL_C[l]);
+        b.append(el('span', w.hz, 'hz'), el('span', w.py, 'py'));
+        b.setAttribute('aria-label', `${w.hz}, ${w.py}` + (s === 'm' ? ', mastered' : s === 'r' ? ', needs revision' : ''));
+        b.onclick = () => { order = shownWords(); pos = order.indexOf(w); showWord(); $('box').showModal(); $('box').scrollTop = 0; };
+        grid.append(b);
+      });
+      sec.append(lh, grid);
+    });
+    list.append(sec);
+  });
+}
+
+// ---------- word card ----------
+function marked(s, cls) {
+  const d = el('div', '', cls);
+  s.split('*').forEach((part, i) => d.append(i % 2 ? el('mark', part) : part));
+  return d;
+}
+function showWord() {
+  const w = order[pos];
+  $('cCat').textContent = `${w.cat.icon} ${w.cat.zh} ${w.cat.en}`;
+  $('cLvl').textContent = `${w.level} ${LEVEL_EN[w.level]}`;
+  $('cLvl').style.setProperty('--c', LEVEL_C[w.level]);
+  $('hz').textContent = w.hz;
+  $('py').textContent = w.py;
+  $('en').textContent = w.en;
+  $('exzh').replaceWith(Object.assign(marked(w.ex[0], 'exzh'), { id: 'exzh' }));
+  $('expy').replaceWith(Object.assign(marked(w.ex[1], 'expy'), { id: 'expy' }));
+  $('exen').textContent = w.ex[2];
+  $('place').textContent = (pos + 1) + ' of ' + order.length;
+  $('prev').disabled = pos === 0;
+  $('next').disabled = pos === order.length - 1;
+  document.querySelectorAll('.rate button').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === (status[w.key] || '')));
+  showStrokes(w.hz);
+}
+function step(d) { if (pos + d < 0 || pos + d >= order.length) return; pos += d; showWord(); $('box').scrollTop = 0; }
+function setStatus(w, s) {
+  if (s) status[w.key] = s; else delete status[w.key];
+  try { localStorage.setItem(KEY, JSON.stringify(status)); } catch (e) {}
+}
+document.querySelectorAll('.rate button').forEach(b => b.onclick = () => {
+  setStatus(order[pos], b.dataset.s);
+  document.querySelectorAll('.rate button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  render();
+});
+$('prev').onclick = () => step(-1);
+$('next').onclick = () => step(1);
+$('close').onclick = () => $('box').close();
+$('box').addEventListener('keydown', e => { if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); });
+$('box').onclick = e => {
+  if (e.target !== $('box')) return;
+  const r = $('box').getBoundingClientRect();
+  if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) $('box').close();
+};
+
+
+// =====================================================================
+// Stroke order — Hanzi Writer (free, MIT licence; stroke data from the
+// Make Me a Hanzi project). Loaded only when a word card is first opened,
+// and each character's strokes are fetched as needed (needs internet).
+// =====================================================================
+const HW_URL = 'https://cdn.jsdelivr.net/npm/hanzi-writer@3.7.3/dist/hanzi-writer.min.js';
+let hwReady = null, writers = [], strokeGen = 0;
+function loadHW() {
+  if (!hwReady) hwReady = new Promise((ok, bad) => {
+    if (window.HanziWriter) return ok();
+    const s = document.createElement('script'); s.src = HW_URL; s.onload = ok;
+    s.onerror = () => { hwReady = null; bad(new Error('offline')); };
+    document.head.appendChild(s);
+  });
+  return hwReady;
+}
+const isHan = ch => /\p{Script=Han}/u.test(ch);
+async function showStrokes(word) {
+  const gen = ++strokeGen, box = $('strokes');
+  box.replaceChildren(); writers = [];
+  $('hz').classList.remove('fallback');
+  $('strokeMsg').textContent = '';
+  const chars = [...word].filter(isHan);
+  try { await loadHW(); } catch (e) {
+    if (gen !== strokeGen) return;
+    $('hz').classList.add('fallback');            // offline: show the plain characters instead
+    $('strokeMsg').textContent = 'Stroke order needs an internet connection.';
+    return;
+  }
+  if (gen !== strokeGen) return;
+  // box size: as big as fits in one row (max 118px); measured once the card is open
+  const room = Math.max(200, box.clientWidth || $('box').clientWidth - 40);
+  const size = Math.floor(Math.min(118, (room - 10 * (chars.length - 1)) / chars.length));
+  chars.forEach(ch => {
+    const d = el('div', '', 'sbox'); d.style.setProperty('--sz', size + 'px'); box.append(d);
+    const w = HanziWriter.create(d, ch, {
+      width: size, height: size, padding: Math.round(size / 14),
+      strokeColor: '#f8fafc', radicalColor: '#a5b4fc', outlineColor: '#334155',
+      drawingColor: '#fbbf24', highlightColor: '#34d399',
+      strokeAnimationSpeed: 1.1, delayBetweenStrokes: 220, showCharacter: true, showOutline: true,
+      onLoadCharDataError: () => { d.title = 'No stroke data for ' + ch; }
+    });
+    writers.push({ w, d, ch });
+  });
+  $('strokeMsg').textContent = 'The main part of each character (radical) is shown in purple.';
+}
+async function playAll() {
+  const gen = strokeGen;
+  writers.forEach(x => { x.w.cancelQuiz(); x.d.classList.remove('done'); x.w.hideCharacter(); });
+  $('strokeMsg').textContent = 'Watch the order of the strokes…';
+  for (const x of writers) {
+    if (gen !== strokeGen) return;
+    await new Promise(r => x.w.animateCharacter({ onComplete: r }));
+  }
+  if (gen === strokeGen) $('strokeMsg').textContent = 'Now try 练习 Practise.';
+}
+function practise() {
+  let i = 0;
+  const gen = strokeGen;
+  writers.forEach(x => { x.w.cancelQuiz(); x.d.classList.remove('done'); });
+  const next = () => {
+    if (gen !== strokeGen) return;
+    if (i >= writers.length) { $('strokeMsg').textContent = '🎉 Well done — all characters written!'; return; }
+    const x = writers[i];
+    $('strokeMsg').textContent = `Trace ${x.ch} with your finger or mouse (${i + 1} of ${writers.length}). After 3 mistakes a hint appears.`;
+    x.w.quiz({
+      showHintAfterMisses: 3, highlightOnComplete: true,
+      onComplete: () => { x.d.classList.add('done'); i++; setTimeout(next, 450); }
+    });
+  };
+  writers.forEach(x => x.w.hideCharacter());
+  next();
+}
+$('sPlay').onclick = () => { if (writers.length) playAll(); };
+$('sPractise').onclick = () => { if (writers.length) practise(); };
+$('box').addEventListener('close', () => { strokeGen++; if (window.speechSynthesis) speechSynthesis.cancel(); });
+
+// =====================================================================
+// Pronunciation: the device's built-in Mandarin voice
+// =====================================================================
+const speech = window.speechSynthesis;
+let voices = [];
+if (speech) { voices = speech.getVoices(); speech.onvoiceschanged = () => voices = speech.getVoices(); }
+function say(text) {
+  if (!speech) return;
+  speech.cancel();
+  const u = new SpeechSynthesisUtterance(text.replace(/\*/g, ''));
+  u.lang = 'zh-CN';
+  const zh = voices.filter(v => /^zh[-_](CN|Hans)/i.test(v.lang) || v.lang === 'cmn-CN');
+  u.voice = zh.find(v => v.localService) || zh[0] || null;
+  u.rate = 0.8;
+  speech.speak(u);
+}
+if (speech) {
+  $('say').onclick = () => say(order[pos].hz);
+  $('sayEx').onclick = () => say(order[pos].ex[0]);
+} else { $('say').hidden = $('sayEx').hidden = true; }
+
+// =====================================================================
+// Quiz
+// =====================================================================
+let quiz = [], qi = 0, score = 0, missed = [];
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+function tab(isQuiz) {
+  $('words').hidden = isQuiz; $('quiz').hidden = !isQuiz;
+  $('tabWords').setAttribute('aria-pressed', !isQuiz); $('tabQuiz').setAttribute('aria-pressed', isQuiz);
+  endQuiz();
+}
+function endQuiz() {
+  $('play').hidden = true; $('setup').hidden = false;
+  $('catFilters').hidden = $('levelFilters').hidden = false;
+  render();
+}
+function start(pool) {
+  if (!pool) {
+    const want = $('qPool').value;
+    pool = inFilter().filter(w => want === 'all' || (want === 'revise' ? status[w.key] === 'r' : status[w.key] !== 'm'));
+  }
+  if (pool.length < 1) { $('qWarn').textContent = 'No words match. Choose another category, level or word group, or mark some words first.'; return; }
+  $('qWarn').textContent = '';
+  quiz = shuffle([...pool]).slice(0, +$('qNum').value);
+  qi = 0; score = 0; missed = [];
+  $('setup').hidden = true; $('play').hidden = false;
+  $('catFilters').hidden = $('levelFilters').hidden = true;
+  ask();
+}
+function ask() {
+  const w = quiz[qi];
+  const k = $('qKind').value, kind = k === 'mix' ? ['zh2en', 'en2zh', 'listen'][Math.floor(Math.random() * 3)] : k;
+  quiz.current = { w, kind };
+  $('qHead').textContent = `Question ${qi + 1} of ${quiz.length} · Score ${score}`;
+  const q = $('qText'); q.replaceChildren();
+  if (kind === 'zh2en') {
+    q.append(el('div', w.hz, 'qhz'), el('div', showPy ? w.py : '', 'qpy'), el('div', 'What does this mean?', 'qhint'));
+  } else if (kind === 'en2zh') {
+    q.append(el('div', w.en, 'qen'), el('div', 'Which characters mean this?', 'qhint'));
+  } else {
+    const b = el('button', '🔊', 'play'); b.onclick = () => say(w.hz);
+    q.append(b, el('div', 'Listen, then pick the word you hear.', 'qhint'));
+    setTimeout(() => say(w.hz), 250);
+  }
+  // wrong answers: same level first, then any level; never the same characters or meaning
+  const fair = x => x !== w && x.hz !== w.hz && x.en !== w.en;
+  let others = shuffle(WORDS.filter(x => x.level === w.level && fair(x))).slice(0, 3);
+  if (others.length < 3) others = others.concat(shuffle(WORDS.filter(x => fair(x) && !others.includes(x))).slice(0, 3 - others.length));
+  $('choices').replaceChildren(...shuffle([w, ...others]).map(x => {
+    const b = el('button');
+    if (kind === 'zh2en') b.textContent = x.en;
+    else { b.append(el('span', x.hz, 'zh')); if (showPy && kind !== 'listen') b.append(el('small', x.py)); }
+    b.onclick = () => {
+      [...$('choices').children].forEach((c, i) => { c.disabled = true; });
+      b.className = x === w ? 'right' : 'wrong';
+      [...$('choices').children].forEach(c => { if (c._w === w) c.className = 'right'; });
+      finish(x === w);
+    };
+    b._w = x;
+    return b;
+  }));
+  $('feedback').textContent = ''; $('nextQ').hidden = true;
+}
+function finish(ok) {
+  const { w } = quiz.current;
+  if (ok) score++; else { missed.push(w); setStatus(w, 'r'); }
+  $('feedback').textContent = ok ? `✓ Correct! ${w.hz} (${w.py}) = ${w.en}` : `✗ It's ${w.hz} (${w.py}) = ${w.en}. Marked for revision.`;
+  $('feedback').style.color = ok ? '#34d399' : '#f87171';
+  if (!ok || quiz.current.kind !== 'listen') say(w.hz);
+  $('qHead').textContent = `Question ${qi + 1} of ${quiz.length} · Score ${score}`;
+  $('nextQ').textContent = qi === quiz.length - 1 ? 'See results' : 'Next question';
+  $('nextQ').hidden = false;
+  $('nextQ').focus({ preventScroll: true });
+}
+function results() {
+  $('qHead').textContent = 'Results';
+  $('qText').replaceChildren(el('div', `You scored ${score} out of ${quiz.length}.`, 'qen'));
+  $('feedback').textContent = missed.length ? 'To revise: ' + missed.map(w => w.hz).join('、') : 'Every answer was correct! 🎉';
+  $('feedback').style.color = '';
+  $('nextQ').hidden = true;
+  const again = el('button', 'Retry the ones I missed'); again.onclick = () => start(missed);
+  $('choices').replaceChildren(...(missed.length ? [again] : []));
+}
+$('tabWords').onclick = () => tab(false);
+$('tabQuiz').onclick = () => tab(true);
+$('start').onclick = () => start();
+$('nextQ').onclick = () => { if (++qi < quiz.length) ask(); else results(); };
+$('quit').onclick = endQuiz;
+
+$('search').oninput = render;
+buildFilters();
+render();
+</script>
+</body>
+</html>

@@ -3,13 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- colour of the browser bar (Safari tab bar, phone status bar) -->
+  <meta name="theme-color" content="#080808">
+  <meta name="color-scheme" content="dark">
 <title>CCC Apps · Main Menu</title>
 <meta name="description" content="Main menu of web apps by CCC — scorecards, game trackers, prediction pools and calculators.">
 <style>
   :root{
     --bg:#0f1220; --bg2:#161a2e; --card:#1c2140; --card-h:#242a52;
     --text:#eef0ff; --muted:#9aa1c7; --line:#2c335e;
-    --family:#facc15;--multi:#a78bfa; --puzzle:#34d399; --games:#ff6b6b; --pools:#4ecdc4; --calc:#ffd166; --tools:#94a3b8;
+    --family:#facc15;--multi:#a78bfa; --puzzle:#34d399; --games:#ff6b6b; --pools:#4ecdc4; --calc:#ffd166; --learn:#60a5fa; --tools:#94a3b8;
   }
   *{box-sizing:border-box;margin:0;padding:0}
   body{
@@ -64,7 +67,7 @@
     display:inline-block;margin-top:8px;font-size:11.5px;padding:2px 8px;border-radius:999px;
     border:1px solid var(--line);color:var(--muted);
   }
-  .family{--c:var(--family)} .multi{--c:var(--multi)} .puzzle{--c:var(--puzzle)} .games{--c:var(--games)} .pools{--c:var(--pools)} .calc{--c:var(--calc)} .utils{--c:var(--tools)}
+  .family{--c:var(--family)} .multi{--c:var(--multi)} .puzzle{--c:var(--puzzle)} .games{--c:var(--games)} .pools{--c:var(--pools)} .calc{--c:var(--calc)} .learn{--c:var(--learn)} .utils{--c:var(--tools)}
   .icon.cai{background:#facc15;color:#7f1d1d;font-family:'Noto Serif SC','Songti SC','PingFang SC','Microsoft YaHei',serif;font-weight:900;font-size:27px}
   .empty{display:none;text-align:center;color:var(--muted);margin-top:40px}
   footer{text-align:center;color:var(--muted);font-size:13px;margin-top:56px}
@@ -74,7 +77,11 @@
 
   /* ===== Static ASCII-art portrait background ===== */
   html{background:var(--avatar-bg,#080808)}
-  body{background:transparent !important}
+  /* Safari 26 colours its tab bar from the body's background colour, so the body gets the same solid
+     colour as the portrait background. position + z-index keep the portrait layers (z-index -1/-2)
+     drawn above that colour. */
+  body{background:var(--avatar-bg,#080808) !important;position:relative;z-index:0;min-height:100vh}
+  html.no-bg body{background:inherit !important}
   #bg-art{
     position:fixed; inset:0; z-index:-2; overflow:hidden;
     display:flex; align-items:center; justify-content:center;
@@ -106,11 +113,11 @@
   .chip.active{background:color-mix(in srgb,var(--g) 85%,#000);border-color:var(--g);color:#0b0e1c;font-weight:700;
     box-shadow:0 0 22px color-mix(in srgb,var(--g) 75%,transparent),0 0 44px color-mix(in srgb,var(--g) 35%,transparent)}
   .chip[data-f=family]{--g:var(--family)} .chip[data-f=multi]{--g:var(--multi)} .chip[data-f=puzzle]{--g:var(--puzzle)}
-  .chip[data-f=games]{--g:var(--games)} .chip[data-f=pools]{--g:var(--pools)} .chip[data-f=calc]{--g:var(--calc)} .chip[data-f=tools]{--g:var(--tools)}
+  .chip[data-f=games]{--g:var(--games)} .chip[data-f=pools]{--g:var(--pools)} .chip[data-f=calc]{--g:var(--calc)} .chip[data-f=learn]{--g:var(--learn)} .chip[data-f=tools]{--g:var(--tools)}
   .chip[data-f=all] .ic{display:none}            /* "All" has no icon on computers */
   @media (max-width:600px){
     .search{max-width:none;padding:13px 18px;text-align:center;background-image:none}
-    .chiprow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:100%}
+    .chiprow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}
     .chip{flex-direction:column;gap:2px;padding:10px 4px;border-radius:12px;font-size:12px}
     .chip .ic{font-size:22px;line-height:1}
     .chip[data-f=all] .ic{display:inline}
@@ -260,6 +267,7 @@
         <button class="chip" data-f="games"><span class="ic" aria-hidden="true">🃏</span><span class="lb">Games</span></button>
         <button class="chip" data-f="pools"><span class="ic" aria-hidden="true">🏆</span><span class="lb">Pools</span></button>
         <button class="chip" data-f="calc"><span class="ic" aria-hidden="true">🧮</span><span class="lb">Calculators</span></button>
+        <button class="chip" data-f="learn"><span class="ic" aria-hidden="true">📚</span><span class="lb">Languages</span></button>
         <button class="chip" data-f="tools"><span class="ic" aria-hidden="true">🛠️</span><span class="lb">Utilities</span></button>
       </div>
     </div>
@@ -375,6 +383,24 @@
         <div><h3>IAL UMS Converter <span class="arrow">→</span></h3>
           <p>Convert Pearson Edexcel International A Level raw marks to UMS by subject, unit and series.</p>
           <span class="tag">IAL-Scorer · FriendlyFexr</span></div>
+      </a>
+    </div>
+  </section>
+
+  <section class="learn" data-cat="learn">
+    <h2>Language Learning</h2>
+    <div class="grid">
+      <a class="card learn" href="vocabulary.html">
+        <div class="icon">📚</div>
+        <div><h3>English Vocab <span class="arrow">→</span></h3>
+          <p>1,350 words for Year 4 to Year 12 with meanings, synonyms, examples and pronunciation. Mark words as mastered and test yourself with quizzes.</p>
+          <span class="tag">Year 4–12 · Quiz</span></div>
+      </a>
+      <a class="card learn" href="mandarin.html">
+        <div class="icon">中</div>
+        <div><h3>中文 Mandarin <span class="arrow">→</span></h3>
+          <p>Everyday Chinese characters by situation — 19 topics from 问候 and 餐厅 to 科技 and 马来西亚, 1,500+ words — in 4 levels from 基本 to 高级, with pinyin, pronunciation and stroke-order practice.</p>
+          <span class="tag">基本 → 高级 · 笔顺 · Quiz</span></div>
       </a>
     </div>
   </section>
@@ -926,6 +952,8 @@
   // (The full details stay in CHANGELOG.md.)
   const CHANGES = [
     { date: '2026-12-22', items: [
+      ['English Vocab', 'Added', 'vocabulary.html'],
+      ['中文 Mandarin', 'Added', 'mandarin.html'],
       ['Win the Square', 'Added', 'win-the-square.html'],
       ['Double Layer Tic-Tac-Toe', 'Updated', 'double-layer-tic-tac-toe.html'] ] },
     { date: '2026-12-21', items: [

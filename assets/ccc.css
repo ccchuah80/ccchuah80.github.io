@@ -41,6 +41,8 @@ body.ccc{
   background-color:var(--ccc-bg-bottom);
   -webkit-font-smoothing:antialiased;
 }
+/* solid page colour behind everything (Safari 26 uses the page colour for its tab bar) */
+html:has(> body.ccc){background-color:var(--ccc-bg-bottom)}
 .ccc-title{font-family:var(--ccc-font-title);font-weight:600;letter-spacing:.01em}
 
 /* ---------- top bar: logo (back to Main Menu) · page title · actions ---------- */
