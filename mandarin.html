@@ -51,6 +51,11 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 button:disabled{opacity:.4;cursor:default}
 button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
 
+.sound-tip{display:flex;align-items:flex-start;gap:10px;margin:0 0 12px;padding:10px 12px;border-radius:12px;
+  background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.35);color:#fde68a;font-size:.88rem;line-height:1.45}
+.sound-tip[hidden]{display:none}
+.sound-tip b{color:#fbbf24}
+.sound-tip .x{margin-left:auto;flex:none;border:0;background:none;color:#fde68a;font-size:1rem;padding:0 2px;line-height:1.3}
 .tabs{display:flex;gap:8px;margin:0 0 14px;padding:4px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
 .tabs button{flex:1;padding:10px;font-weight:700;border-color:transparent;background:transparent;color:var(--muted)}
 .tabs button[aria-pressed=true]{background:var(--accent);color:#fff;box-shadow:0 6px 18px rgba(99,102,241,.35)}
@@ -113,6 +118,17 @@ dialog::backdrop{background:rgba(2,6,23,.78);backdrop-filter:blur(3px)}
 
 /* stroke order */
 .strokes{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+/* full-screen practise */
+.pfull{position:fixed;inset:0;z-index:20;background:var(--deep);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;
+  padding:16px;touch-action:none;overscroll-behavior:contain;-webkit-user-select:none;user-select:none}
+.pf-top{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 16px 10px}
+.pf-msg{font-weight:700;color:var(--accent-soft);font-size:.95rem}
+.pf-x{width:42px;height:42px;border-radius:999px;font-size:1.1rem;padding:0;flex:none}
+.pf-word{text-align:center}
+.pf-word .py{color:var(--accent-soft);font-weight:600;font-size:1.2rem}
+.pf-word .en{color:var(--muted);font-size:.95rem}
+.pf-stage .sbox.done{border-color:var(--ok-deep)}
+.pf-hint{color:var(--muted);font-size:.82rem;text-align:center}
 .sbox{width:var(--sz,112px);height:var(--sz,112px);border-radius:12px;border:1px solid var(--line-strong);position:relative;
   background:
     linear-gradient(to right,transparent calc(50% - .5px),rgba(148,163,184,.25) calc(50% - .5px),rgba(148,163,184,.25) calc(50% + .5px),transparent calc(50% + .5px)),
@@ -174,6 +190,11 @@ dialog::backdrop{background:rgba(2,6,23,.78);backdrop-filter:blur(3px)}
 <p class="sub">Everyday Chinese characters by situation — tap a word to hear it and see how it's written.</p></div>
 </header>
 
+<div class="sound-tip" id="soundTip" role="note" hidden>
+  <span aria-hidden="true">🔇</span>
+  <span><b>No sound?</b> Turn off <b>Silent mode</b> — phones mute the spoken words when silent is on (iPhone: the side switch or Action button, or Control Centre). Also turn up the volume.</span>
+  <button class="x" id="soundTipX" aria-label="Hide this tip" title="Hide">✕</button>
+</div>
 <div class="tabs">
 <button id="tabWords" aria-pressed="true">Words</button>
 <button id="tabQuiz" aria-pressed="false">Quiz</button>
@@ -390,6 +411,11 @@ $('box').onclick = e => {
 // =====================================================================
 const HW_URL = 'https://cdn.jsdelivr.net/npm/hanzi-writer@3.7.3/dist/hanzi-writer.min.js';
 let hwReady = null, writers = [], strokeGen = 0;
+const HW_OPTS = {
+  strokeColor: '#f8fafc', radicalColor: '#a5b4fc', outlineColor: '#334155',
+  drawingColor: '#fbbf24', highlightColor: '#34d399',
+  strokeAnimationSpeed: 1.1, delayBetweenStrokes: 220, showCharacter: true, showOutline: true
+};
 function loadHW() {
   if (!hwReady) hwReady = new Promise((ok, bad) => {
     if (window.HanziWriter) return ok();
@@ -419,10 +445,7 @@ async function showStrokes(word) {
   chars.forEach(ch => {
     const d = el('div', '', 'sbox'); d.style.setProperty('--sz', size + 'px'); box.append(d);
     const w = HanziWriter.create(d, ch, {
-      width: size, height: size, padding: Math.round(size / 14),
-      strokeColor: '#f8fafc', radicalColor: '#a5b4fc', outlineColor: '#334155',
-      drawingColor: '#fbbf24', highlightColor: '#34d399',
-      strokeAnimationSpeed: 1.1, delayBetweenStrokes: 220, showCharacter: true, showOutline: true,
+      ...HW_OPTS, width: size, height: size, padding: Math.round(size / 14),
       onLoadCharDataError: () => { d.title = 'No stroke data for ' + ch; }
     });
     writers.push({ w, d, ch });
@@ -439,40 +462,91 @@ async function playAll() {
   }
   if (gen === strokeGen) $('strokeMsg').textContent = 'Now try 练习 Practise.';
 }
+// 练习 Practise: opens full screen, one big character at a time.
+// When the last character is traced it waits 500 ms, then closes by itself.
 function practise() {
-  let i = 0;
-  const gen = strokeGen;
+  const gen = strokeGen, chars = writers.map(x => x.ch);
   writers.forEach(x => { x.w.cancelQuiz(); x.d.classList.remove('done'); });
+  const ov = el('div', '', 'pfull'), msg = el('div', '', 'pf-msg'), xBtn = el('button', '✕', 'pf-x');
+  xBtn.type = 'button'; xBtn.setAttribute('aria-label', 'Stop practising');
+  const top = el('div', '', 'pf-top'); top.append(msg, xBtn);
+  const word = el('div', '', 'pf-word'); word.append(el('div', $('py').textContent, 'py'), el('div', $('en').textContent, 'en'));
+  const stage = el('div', '', 'pf-stage');
+  ov.append(top, word, stage, el('div', 'Trace each stroke in order. After 3 mistakes a hint appears.', 'pf-hint'));
+  $('box').append(ov);
+  let i = 0, w = null, over = false;
+  const close = finished => {
+    if (over) return; over = true;
+    if (w) w.cancelQuiz();
+    ov.remove(); removeEventListener('resize', fit);
+    if (finished) {
+      writers.forEach(x => { x.d.classList.add('done'); x.w.showCharacter(); });
+      $('strokeMsg').textContent = '🎉 Well done — all characters written!';
+    } else $('strokeMsg').textContent = '';
+  };
+  ov._close = close;
+  xBtn.onclick = () => close(false);
+  const size = () => Math.floor(Math.max(160, Math.min(innerWidth - 32, innerHeight - 200, 560)));
+  const fit = () => { const d = stage.firstChild; if (d && w) { const s = size(); d.style.setProperty('--sz', s + 'px'); w.updateDimensions({ width: s, height: s, padding: Math.round(s / 14) }); } };
+  addEventListener('resize', fit);
   const next = () => {
-    if (gen !== strokeGen) return;
-    if (i >= writers.length) { $('strokeMsg').textContent = '🎉 Well done — all characters written!'; return; }
-    const x = writers[i];
-    $('strokeMsg').textContent = `Trace ${x.ch} with your finger or mouse (${i + 1} of ${writers.length}). After 3 mistakes a hint appears.`;
-    x.w.quiz({
+    if (over) return;
+    if (gen !== strokeGen) return close(false);
+    if (i >= chars.length) return setTimeout(() => close(true), 500);   // done: pause 500 ms, then close
+    const s = size(), d = el('div', '', 'sbox');
+    d.style.setProperty('--sz', s + 'px'); stage.replaceChildren(d);
+    msg.textContent = chars.length > 1 ? `练习 · ${chars[i]} (${i + 1} of ${chars.length})` : `练习 · ${chars[i]}`;
+    w = HanziWriter.create(d, chars[i], { ...HW_OPTS, width: s, height: s, padding: Math.round(s / 14), showCharacter: false });
+    w.quiz({
       showHintAfterMisses: 3, highlightOnComplete: true,
-      onComplete: () => { x.d.classList.add('done'); i++; setTimeout(next, 450); }
+      onComplete: () => { d.classList.add('done'); i++; setTimeout(next, i >= chars.length ? 0 : 500); }
     });
   };
-  writers.forEach(x => x.w.hideCharacter());
   next();
 }
 $('sPlay').onclick = () => { if (writers.length) playAll(); };
 $('sPractise').onclick = () => { if (writers.length) practise(); };
-$('box').addEventListener('close', () => { strokeGen++; if (window.speechSynthesis) speechSynthesis.cancel(); });
+$('box').addEventListener('close', () => { strokeGen++; document.querySelectorAll('.pfull').forEach(o => o._close ? o._close(false) : o.remove()); if (window.speechSynthesis) speechSynthesis.cancel(); });
 
 // =====================================================================
 // Pronunciation: the device's built-in Mandarin voice
 // =====================================================================
 const speech = window.speechSynthesis;
 let voices = [];
-if (speech) { voices = speech.getVoices(); speech.onvoiceschanged = () => voices = speech.getVoices(); }
+const loadVoices = () => { voices = speech.getVoices() || []; };
+if (speech) {
+  loadVoices();
+  if ('onvoiceschanged' in speech) speech.onvoiceschanged = loadVoices;
+  else if (speech.addEventListener) speech.addEventListener('voiceschanged', loadVoices);
+  // iPhone / iPad Safari only lets a page speak after a tap: the first tap anywhere
+  // plays a silent word, which unlocks speech for the rest of the visit.
+  const unlock = () => {
+    try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speech.speak(u); } catch (e) {}
+    removeEventListener('touchend', unlock); removeEventListener('click', unlock);
+  };
+  addEventListener('touchend', unlock); addEventListener('click', unlock);
+}
+// Sound tip for phones and tablets (hidden for good once closed)
+(() => {
+  const mobile = /iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent) ||
+    (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));   // iPadOS reports itself as a Mac
+  let hidden = false; try { hidden = localStorage.getItem('mandarin-sound-tip') === 'off'; } catch (e) {}
+  if (!mobile || hidden || !speech) return;
+  $('soundTip').hidden = false;
+  $('soundTipX').onclick = () => { $('soundTip').hidden = true; try { localStorage.setItem('mandarin-sound-tip', 'off'); } catch (e) {} };
+})();
+function zhVoice() {
+  if (!voices.length) loadVoices();
+  const zh = voices.filter(v => /^(zh|cmn)[-_](CN|Hans)/i.test(v.lang));
+  return zh.find(v => v.localService) || zh[0] || null;
+}
 function say(text) {
   if (!speech) return;
-  speech.cancel();
+  if (speech.speaking || speech.pending) speech.cancel();   // iPhone: cancel() right before speak() can drop the new word
+  if (speech.paused) speech.resume();
   const u = new SpeechSynthesisUtterance(text.replace(/\*/g, ''));
   u.lang = 'zh-CN';
-  const zh = voices.filter(v => /^zh[-_](CN|Hans)/i.test(v.lang) || v.lang === 'cmn-CN');
-  u.voice = zh.find(v => v.localService) || zh[0] || null;
+  const v = zhVoice(); if (v) u.voice = v;                 // only set a voice when one was found
   u.rate = 0.8;
   speech.speak(u);
 }
