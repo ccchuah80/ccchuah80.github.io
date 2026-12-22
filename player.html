@@ -5,11 +5,12 @@
 <body>
 <script>
 // Tiny hosted player: lets the 0580 Practice app play YouTube videos even when it is opened as a local file.
-// Usage: player.html?v=VIDEOID
-const id = (new URLSearchParams(location.search).get("v") || "").match(/^[\w-]{11}$/);
+// Usage: player.html?v=VIDEOID&s=START_SECONDS&e=END_SECONDS (s and e optional)
+const q = new URLSearchParams(location.search), id = (q.get("v") || "").match(/^[\w-]{11}$/);
+const s = Math.max(0, parseInt(q.get("s")) || 0), e = Math.max(0, parseInt(q.get("e")) || 0);
 if (id) {
   const f = document.createElement("iframe");
-  f.src = "https://www.youtube.com/embed/" + id[0] + "?rel=0&playsinline=1&origin=" + encodeURIComponent(location.origin);
+  f.src = "https://www.youtube.com/embed/" + id[0] + "?rel=0&playsinline=1" + (s ? "&start=" + s : "") + (e ? "&end=" + e : "") + "&origin=" + encodeURIComponent(location.origin);
   f.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen";
   f.allowFullscreen = true;
   document.body.appendChild(f);
