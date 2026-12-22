@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Video player</title>
+<style>html,body{margin:0;height:100%;background:#000}iframe{position:absolute;inset:0;width:100%;height:100%;border:0}</style></head>
+<body>
+<script>
+// Tiny hosted player: lets the 0580 Practice app play YouTube videos even when it is opened as a local file.
+// Usage: player.html?v=VIDEOID
+const id = (new URLSearchParams(location.search).get("v") || "").match(/^[\w-]{11}$/);
+if (id) {
+  const f = document.createElement("iframe");
+  f.src = "https://www.youtube.com/embed/" + id[0] + "?rel=0&playsinline=1&origin=" + encodeURIComponent(location.origin);
+  f.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen";
+  f.allowFullscreen = true;
+  document.body.appendChild(f);
+}
+</script>
+</body></html>

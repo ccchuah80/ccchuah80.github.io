@@ -5,12 +5,31 @@ Newest changes are at the top. Dates are in Malaysia time (UTC+8).
 
 ---
 
+## 2026-12-22
+
+### Added
+- Main Menu: **What's New 📝** section above Feedback & Ideas (folded until clicked) — one short line per date: [App] Added / Rebuild / Updated. Edit the `CHANGES` list near the bottom of `index.html`.
+- **Win the Square** (`win-the-square.html`): new Dots & Boxes game — draw lines, close a box to claim it and go again, most squares wins. 2 players, vs Bot (Easy / Medium / Hard — Hard plays the endgame perfectly) and online rooms. Board sizes 3×3 to 8×8; added to the Main Menu (Multiplayer Games).
+- **TicTacToe Mastermind** (`tictactoe-mastermind/`): trains a neural-network bot for Double Layer Tic-Tac-Toe by self-play (double-click `train.command`). One bot plays both Classic and Alive mode. Rules copied from the page and checked move for move; a perfect-play solver grades the bot on Classic positions. Comes with a starter bot (80 iterations).
+- Double Layer Tic-Tac-Toe: **🤖 vs Bot** in New Match — choose a bot, difficulty (Easy / Medium / Hard / Expert) and your side.
+
+### Changed
+- Main Menu: What's New and Feedback & Ideas now slide open and closed smoothly (no animation if the device asks for reduced motion).
+
+---
+
 ## 2026-12-21
 
 ### Added
+- **Dotz Mastermind** (`dotz-mastermind/`): trains a neural-network bot for Dots by self-play on the MacBook (double-click `train.command`). Rules copied from dotz.html and checked move for move.
+- Dots (dotz.html): **🤖 vs Bot** in New Game — choose a bot, difficulty (Easy / Medium / Hard / Expert) and your side (X or O).
+- Main Menu: new **Feedback & Ideas 💡** section at the bottom (folded away until clicked; full page width). Visitors pick an app, choose Bug / Idea / Praise, write a message and (optionally) a name. Answers go privately to the "CCC Apps Feedback" Google Form. Includes a hidden anti-spam box (honeypot), a 30-second wait between messages, and `index.html?app=…#feedback` to pre-select an app.
 - `assets/ccc.css` — one shared style for every page: Plus Jakarta Sans text with Fredoka titles, indigo main buttons, 12 px corners, and a **← Main Menu** button (with the CCC logo) at the top-left of every page.
 
 ### Changed
+- Main Menu background avatar: new default **🔄 Auto (every hour)** in Page settings — the avatar changes on every o'clock (CCC portrait → Matrix → Detail → …). Picking one avatar by hand still keeps it.
+- Main Menu search & filter buttons: computer — wide round search bar with the buttons in one row below; phone — search bar with a 4 × 2 grid of icon tiles. Buttons now glow in their category colour (Main Menu only).
+- Fix the L-Block (computer): click a shape to pick it up — it follows the mouse; click the board to place it at the nearest spot without any rotation; Arrow keys / R rotate; after placing, the next block stays in hand with the same rotation. Esc or right-click puts it down. Removed the "drag away to change shape" feature that rotated blocks by accident.
 - Games (Tic-Tac-Toe, Dots, Fix the L-Block) and the SVG Editor now use the shared style: slate background, indigo main buttons (L-Block and SVG Editor were blue), 12 px corners, Fredoka titles.
 - Main Menu keeps its own background and colours; it now uses the shared fonts, 12 px corners and an indigo "Fix screen" button.
 - Family tree page and editor keep their cream & gold colours; they now use Plus Jakarta Sans text (Chinese headings stay Noto Serif SC), 12 px corners and the Main Menu button.

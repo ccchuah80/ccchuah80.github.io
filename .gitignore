@@ -10,3 +10,20 @@
 # Windows folder files
 Thumbs.db
 desktop.ini
+
+# Dotz Mastermind training files (stay on this Mac; only dotz-mastermind/Bots/ goes online)
+dotz-mastermind/.venv/
+dotz-mastermind/checkpoints/
+dotz-mastermind/data/
+dotz-mastermind/training_log.csv
+dotz-mastermind/tests/games.json
+__pycache__/
+
+# TicTacToe Mastermind training files (stay on this Mac; only tictactoe-mastermind/Bots/ goes online)
+tictactoe-mastermind/.venv/
+tictactoe-mastermind/checkpoints/
+tictactoe-mastermind/data/
+tictactoe-mastermind/training_log.csv
+tictactoe-mastermind/games.json
+tictactoe-mastermind/tests/games.json
+dotz-mastermind/games.json

@@ -8,6 +8,8 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- PeerJS for Direct Browser-to-Browser WebRTC DataChannel -->
   <script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
+  <!-- Dotz bot (neural network trained by dotz-mastermind/trainer.py) -->
+  <script src="dotz-mastermind/dotz-bot.js"></script>
   <!-- Google Fonts: Fredoka & Plus Jakarta Sans -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -463,6 +465,41 @@
           <p class="text-[10px] text-amber-300/90 mt-1.5">
             Even values between 6 and 30 (odd numbers auto-adjust to the nearest even number).
           </p>
+        </div>
+      </div>
+
+      <!-- Opponent: 2 players or the Dotz bot -->
+      <div class="p-3.5 rounded-2xl bg-slate-800/70 border border-slate-700/70 mb-3.5 text-left">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Opponent</div>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button type="button" id="setupVsHuman" onclick="setBotOption('on', false)" class="py-1.5 px-2 rounded-xl text-xs font-bold border transition">👥 2 Players</button>
+          <button type="button" id="setupVsBot" onclick="setBotOption('on', true)" class="py-1.5 px-2 rounded-xl text-xs font-bold border transition">🤖 vs Bot</button>
+        </div>
+        <div id="botOptionsBox" class="hidden mt-3 pt-3 border-t border-slate-700/70 space-y-2.5">
+          <div class="flex items-center gap-2">
+            <label for="botSelect" class="text-xs font-bold text-slate-300 w-20 shrink-0">Bot</label>
+            <select id="botSelect" onchange="setBotOption('file', this.value)"
+              class="flex-1 px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-600 text-white text-xs focus:outline-none focus:border-indigo-400">
+              <option value="">Loading bots…</option>
+            </select>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold text-slate-300 w-20 shrink-0">Difficulty</span>
+            <div class="grid grid-cols-4 gap-1.5 flex-1">
+              <button type="button" id="botLvl0" onclick="setBotOption('level', 0)" class="py-1.5 rounded-xl text-xs font-bold border transition">Easy</button>
+              <button type="button" id="botLvl1" onclick="setBotOption('level', 1)" class="py-1.5 rounded-xl text-xs font-bold border transition">Medium</button>
+              <button type="button" id="botLvl2" onclick="setBotOption('level', 2)" class="py-1.5 rounded-xl text-xs font-bold border transition">Hard</button>
+              <button type="button" id="botLvl3" onclick="setBotOption('level', 3)" class="py-1.5 rounded-xl text-xs font-bold border transition">Expert</button>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold text-slate-300 w-20 shrink-0">You play</span>
+            <div class="grid grid-cols-2 gap-1.5 flex-1">
+              <button type="button" id="botHumanP1" onclick="setBotOption('human', 'P1')" class="py-1.5 rounded-xl text-xs font-bold border transition">X (Player 1)</button>
+              <button type="button" id="botHumanP2" onclick="setBotOption('human', 'P2')" class="py-1.5 rounded-xl text-xs font-bold border transition">O (Player 2)</button>
+            </div>
+          </div>
+          <p id="botNote" class="text-[10px] text-slate-400"></p>
         </div>
       </div>
 
@@ -993,8 +1030,10 @@
       } else {
         btn.innerHTML = '🌐<span class="hidden sm:inline"> Online</span>';
         btn.className = 'px-3 py-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700/80 text-xs sm:text-sm font-semibold text-slate-200 transition active:scale-95';
-        badge.textContent = 'Local 2P';
-        badge.className = badgeBase + 'bg-slate-800/90 text-slate-400 border-slate-700/80';
+        const vsBot = typeof bot !== 'undefined' && bot.on;
+        badge.textContent = vsBot ? `vs Bot • ${(BOT_LEVELS[bot.level] || BOT_LEVELS[1]).name}` : 'Local 2P';
+        badge.className = badgeBase + (vsBot ? 'bg-indigo-500/20 text-indigo-300 border-indigo-500/40'
+                                             : 'bg-slate-800/90 text-slate-400 border-slate-700/80');
       }
     }
 
@@ -1307,7 +1346,11 @@
         state.isCustomGrid = state.pendingSetup.isCustomGrid;
         state.crossOpening = state.pendingSetup.crossOpening;
         state.majorityWin = state.pendingSetup.majorityWin;
+        bot.on = pendingBot.on && !!pendingBot.file && !isOnlineMatch();
+        bot.file = pendingBot.file; bot.level = pendingBot.level; bot.human = pendingBot.human;
       }
+      bot.gen++; bot.thinking = false;
+      renderOnlineUI();
 
       let startingPlayer = starterChoice;
       if (starterChoice === 'RANDOM') {
@@ -1337,6 +1380,7 @@
         document.getElementById('turnStatusText').textContent = note;
       }
       broadcastState(note);
+      if (isBotTurn()) maybeBotMove();
     }
 
     // --- Encirclement & Territory Detection Engine ---
@@ -1637,6 +1681,13 @@
     function handleIntersectionClick(r, c) {
       if (state.winner) return;
 
+      if (isBotTurn()) {
+        playSound('invalid');
+        const hint = document.getElementById('helperHint');
+        hint.textContent = '🤖 Wait for the bot to move.';
+        return;
+      }
+
       if (isOnlineMatch() && state.currentTurn !== net.localSeat) {
         playSound('invalid');
         const hint = document.getElementById('helperHint');
@@ -1671,6 +1722,7 @@
       const applied = applyMoveInternal(r, c, movingPlayer, true);
 
       if (applied) broadcastState('', state.lastCaptureCount);
+      if (applied) maybeBotMove();
     }
 
     function finishMatch(winPlayer, stats) {
@@ -2139,9 +2191,99 @@
     }
 
     // --- Boot Game on Load ---
+    // --- Play vs the Dotz bot ---
+    const BOT_LEVELS = [
+      { name: 'Easy', sims: 0, temperature: 1 },      // network only, sometimes picks weaker moves
+      { name: 'Medium', sims: 0, temperature: 0 },    // network's favourite move
+      { name: 'Hard', sims: 120, temperature: 0 },    // + tree search
+      { name: 'Expert', sims: 480, temperature: 0 }
+    ];
+    const bot = { on: false, file: '', level: 1, human: 'P1', list: null, loaded: {}, thinking: false, gen: 0 };
+    let pendingBot = { on: false, file: '', level: 1, human: 'P1' };
+    try { Object.assign(pendingBot, JSON.parse(localStorage.getItem('dotzBotSetup') || '{}')); } catch (e) {}
+
+    function botSide() { return bot.human === 'P1' ? 'P2' : 'P1'; }
+    function isBotTurn() { return bot.on && !isOnlineMatch() && !state.winner && state.currentTurn === botSide(); }
+
+    function setBotOption(key, value) {
+      pendingBot[key] = value;
+      try { localStorage.setItem('dotzBotSetup', JSON.stringify(pendingBot)); } catch (e) {}
+      playSound('select');
+      renderBotSetupUI();
+      if (key === 'on' && value) loadBotList();
+    }
+
+    function loadBotList() {
+      if (bot.list || !window.DotzBot) { renderBotSetupUI(); return; }
+      DotzBot.loadIndex().then(list => {
+        bot.list = list.slice().reverse();                  // newest first
+        if (!bot.list.some(b => b.file === pendingBot.file)) pendingBot.file = bot.list.length ? bot.list[0].file : '';
+        renderBotSetupUI();
+      }).catch(() => { bot.list = []; renderBotSetupUI(); });
+    }
+
+    function renderBotSetupUI() {
+      const activeCls = 'border-2 border-indigo-400 bg-indigo-950/50 text-white shadow';
+      const inactiveCls = 'border border-slate-700/70 bg-slate-900/60 text-slate-400 hover:text-white';
+      const cls = on => `py-1.5 px-2 rounded-xl text-xs font-bold transition ${on ? activeCls : inactiveCls}`;
+      $('setupVsHuman').className = cls(!pendingBot.on);
+      $('setupVsBot').className = cls(pendingBot.on);
+      $('botOptionsBox').classList.toggle('hidden', !pendingBot.on);
+      for (let i = 0; i < 4; i++) $('botLvl' + i).className = cls(pendingBot.level === i);
+      $('botHumanP1').className = cls(pendingBot.human === 'P1');
+      $('botHumanP2').className = cls(pendingBot.human === 'P2');
+      const sel = $('botSelect');
+      if (bot.list) {
+        sel.innerHTML = bot.list.length
+          ? bot.list.map(b => `<option value="${b.file}">${b.name}</option>`).join('')
+          : '<option value="">No bots yet — run the trainer first</option>';
+        sel.value = pendingBot.file;
+      }
+      const info = bot.list && bot.list.find(b => b.file === pendingBot.file);
+      $('botNote').textContent = info
+        ? `Trained on ${info.trainedSizes.map(n => n + '×' + n).join(' & ')} boards with the 2×2 Cross opening and >50% win — it plays other settings too, just less well.`
+        : '';
+    }
+
+    async function getBot(file) {
+      if (!bot.loaded[file]) bot.loaded[file] = DotzBot.load(file);
+      return bot.loaded[file];
+    }
+
+    async function maybeBotMove() {
+      if (!isBotTurn() || bot.thinking) return;
+      const gen = bot.gen, side = botSide();
+      bot.thinking = true;
+      const text = $('turnStatusText');
+      text.textContent = bot.loaded[bot.file] ? '🤖 Bot is thinking…' : '🤖 Loading the bot…';
+      try {
+        const b = await getBot(bot.file);
+        if (gen !== bot.gen || !isBotTurn()) return;
+        text.textContent = '🤖 Bot is thinking…';
+        const lvl = BOT_LEVELS[bot.level] || BOT_LEVELS[1];
+        const t0 = performance.now();
+        const mv = await b.chooseMove(state, { sims: lvl.sims, temperature: lvl.temperature });
+        const wait = 350 - (performance.now() - t0);         // tiny pause so fast moves don't feel instant
+        if (wait > 0) await new Promise(r => setTimeout(r, wait));
+        if (gen !== bot.gen || !isBotTurn()) return;
+        bot.thinking = false;
+        const hint = $('helperHint');
+        if (hint.textContent.startsWith('🤖')) hint.textContent = 'Your turn — surround the bot\'s marks in a closed loop!';
+        applyMoveInternal(mv.r, mv.c, side, true);
+      } catch (e) {
+        console.error(e);
+        text.textContent = '⚠️ The bot could not load (needs an internet connection the first time).';
+      } finally {
+        if (gen === bot.gen) bot.thinking = false;
+      }
+      if (gen === bot.gen) maybeBotMove();
+    }
+
     window.onload = function () {
       renderColorSwatches();
       renderSetupOptionsUI();
+      renderBotSetupUI();
+      if (pendingBot.on) loadBotList();
       renderOnlineUI();
       startNewGame('RANDOM');
 

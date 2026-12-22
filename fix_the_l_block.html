@@ -845,7 +845,7 @@
       <ul class="rules-list">
         <li><strong>Goal:</strong> Fill all <strong>64 squares</strong> of the 8×8 quadrant board with 3-unit L-blocks.</li>
         <li><strong>Modes:</strong> <strong>Easy</strong> starts with 1 fixed 1×1 block; <strong>Medium</strong> adds 1 locked L-block across row/col 4–5; <strong>Difficult</strong> adds 2 locked L-blocks across row/col 4–5 in separate quadrants.</li>
-        <li><strong>Desktop Play:</strong> Drag a block onto the board to place (<strong>+1 move</strong>). Drag a placed block to move or drag outside to remove (<strong>+1 move</strong>). Drag away from the selector/board to cycle block shape.</li>
+        <li><strong>Desktop Play:</strong> Click a block shape to pick it up — it follows your mouse. Click the board to place it (<strong>+1 move</strong>); the next block is ready in your hand with the same rotation. <strong>Esc</strong> or right-click puts it down. Drag a placed block to move it, or drag it outside the board to remove it (<strong>+1 move</strong>).</li>
         <li><strong>Mobile Play:</strong> Tap a block shape to select it, then tap any open board cell to place immediately. Tap a placed block to select or remove it.</li>
         <li><strong>Free Rotate:</strong> Press <strong>Arrow Keys</strong> or <strong>R</strong> (or tap <em>Rotate</em>) to rotate anytime with <strong>0 moves</strong>.</li>
       </ul>
@@ -885,7 +885,7 @@
       </div>
 
       <div class="board-footer-note" id="deviceHint">
-        Desktop: Drag to place/move/remove, drag out to cycle shape, Arrow keys to rotate.
+        Desktop: Click a shape to pick it up, click the board to place, Arrow keys to rotate, Esc to put down.
       </div>
     </section>
 
@@ -947,7 +947,7 @@
      * Fix the L-Block — Complete Game Engine
      * Supports Easy, Medium, and Difficult starting setups, accurate cell snapping,
      * instant next-block generation matching the last placed block's orientation,
-     * zero-move rotation via Arrow keys / R / button, desktop drag-out shape cycling,
+     * zero-move rotation via Arrow keys / R / button, desktop click-to-carry placing,
      * and mobile tap-to-place convenience.
      */
     const BOARD_SIZE = 8;
@@ -1001,7 +1001,9 @@
       wasDragged: false,
       hoverAnchor: null, // { row, col }
       isValidTarget: false,
-      lastCycleStep: 0
+      lastCycleStep: 0,
+      carry: false,            // desktop: a new block is "in hand" and follows the mouse
+      placedThisPress: false   // a block was already placed by this mouse press
     };
 
     // DOM Elements
@@ -1082,6 +1084,7 @@
       selectedPlacedId = null;
       justDroppedPieceId = null;
       victoryModalEl.classList.remove('open');
+      if (drag.active) cancelCarry(true);
 
       const occupied = new Set();
 
@@ -1130,7 +1133,7 @@
       if (isMobileViewport()) {
         deviceHintEl.textContent = 'Mobile Fast-Play: Tap a shape to select, then tap any open board cell to place immediately.';
       } else {
-        deviceHintEl.textContent = 'Desktop Fast-Play: Drag onto board to place (+1 move), drag out to cycle shape, or press Arrow keys to rotate (0 moves).';
+        deviceHintEl.textContent = 'Desktop Fast-Play: Click a shape to pick it up, click the board to place (+1 move), Arrow keys / R to rotate (0 moves), Esc to put it down.';
       }
     }
 
@@ -1139,7 +1142,7 @@
       activeShapeLabelEl.textContent = shape.name;
       activeSubTextEl.textContent = isMobileViewport()
         ? 'Tap a board cell to place now.'
-        : 'Next block keeps this orientation.';
+        : 'Click the board to place · next block keeps this rotation.';
 
       activeMiniPreviewEl.innerHTML = '';
       for (let r = 0; r < 2; r++) {
@@ -1183,6 +1186,12 @@
           if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
           e.preventDefault();
 
+          // desktop: clicking the shape you're already holding puts it down
+          if (!isMobileViewport() && drag.active && drag.carry && drag.orientation === idx) {
+            cancelCarry();
+            return;
+          }
+
           activeOrientation = idx;
           selectedPlacedId = null;
           renderActiveBanner();
@@ -1196,6 +1205,7 @@
           }
 
           beginDrag(e, 'palette', idx, null);
+          setStatus(`${shape.name} in hand — click the board to place, Arrow keys to rotate, Esc to put down.`);
         });
 
         orientationsGridEl.appendChild(card);
@@ -1258,6 +1268,7 @@
                 if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
                 e.preventDefault();
 
+                if (drag.active) return;
                 const piece = placedPieces.get(entry.pieceId);
                 if (!piece) return;
 
@@ -1394,6 +1405,8 @@
       drag.hoverAnchor = null;
       drag.isValidTarget = false;
       drag.lastCycleStep = 0;
+      drag.carry = source === 'palette';
+      drag.placedThisPress = false;
 
       if (source === 'board' && existingPiece) {
         drag.originPiece = { ...existingPiece };
@@ -1459,29 +1472,66 @@
       drag.isValidTarget = canPlaceAt(drag.orientation, anchorRow, anchorCol);
     }
 
-    /**
-     * Desktop feature: dragging a block out/away past a threshold cycles its orientation (0 moves).
-     */
-    function handleDesktopDragOutCycle(clientX, clientY) {
-      if (isMobileViewport()) return;
-      const dist = Math.hypot(clientX - drag.startX, clientY - drag.startY);
-      const step = Math.floor(dist / 135);
-      if (step > drag.lastCycleStep) {
-        drag.lastCycleStep = step;
-        drag.orientation = (drag.orientation + 1) % L_SHAPES.length;
-        activeOrientation = drag.orientation;
-        renderActiveBanner();
-        renderOrientations();
-        refreshDragProxy();
-        setStatus(`Cycled to ${L_SHAPES[drag.orientation].name} (0 moves).`);
-      }
-    }
-
     function shakeBoard() {
       boardHousingEl.classList.remove('invalid-cell-shake');
       void boardHousingEl.offsetWidth;
       boardHousingEl.classList.add('invalid-cell-shake');
     }
+
+    /**
+     * Desktop carry mode: place the block in hand at the snapped position.
+     * The block keeps its rotation and a new one stays in hand for the next placement.
+     */
+    function placeCarried() {
+      const newId = nextPieceId++;
+      placePiece(newId, drag.orientation, drag.hoverAnchor.row, drag.hoverAnchor.col);
+      selectedPlacedId = null;
+      justDroppedPieceId = newId;
+      moveCount++;
+      activeOrientation = drag.orientation;
+      drag.isValidTarget = false;               // that spot is now taken
+      renderActiveBanner();
+      renderOrientations();
+      setStatus(`Placed ${L_SHAPES[activeOrientation].name} (+1 move). Next block ready in hand — same rotation.`);
+      const isWin = isBoardFull();
+      if (isWin) cancelCarry(true);
+      renderBoard(isWin);
+      updateStats();
+      if (isWin) openVictoryModal();
+    }
+
+    function cancelCarry(silent = false) {
+      drag.active = false;
+      drag.carry = false;
+      drag.hoverAnchor = null;
+      drag.isValidTarget = false;
+      dragProxyEl.style.display = 'none';
+      renderBoard(isBoardFull());
+      if (!silent) setStatus('Block put down. Click a shape to pick one up again.');
+    }
+
+    // While a block is in hand, a click on the board places it (instead of starting a new drag)
+    window.addEventListener('pointerdown', (e) => {
+      if (!drag.active || !drag.carry) return;
+      if (e.pointerType === 'mouse' && e.button === 2) { e.preventDefault(); cancelCarry(); return; }
+      if (!boardHousingEl.contains(e.target)) return;   // shape cards and buttons handle their own clicks
+      e.preventDefault();
+      e.stopPropagation();
+      drag.startX = e.clientX;
+      drag.startY = e.clientY;
+      drag.wasDragged = false;
+      drag.placedThisPress = true;
+      drag.pointerX = e.clientX;
+      drag.pointerY = e.clientY;
+      computeSnapAnchor(e.clientX, e.clientY);
+      if (drag.hoverAnchor && drag.isValidTarget) {
+        placeCarried();
+      } else {
+        shakeBoard();
+        setStatus('Cannot place block here — try another spot or rotate (Arrow keys).');
+      }
+    }, true);
+    window.addEventListener('contextmenu', (e) => { if (drag.active && drag.carry) e.preventDefault(); });
 
     window.addEventListener('pointermove', (e) => {
       if (!drag.active) return;
@@ -1495,13 +1545,30 @@
       dragProxyEl.style.left = `${e.clientX}px`;
       dragProxyEl.style.top = `${e.clientY}px`;
 
-      handleDesktopDragOutCycle(e.clientX, e.clientY);
       computeSnapAnchor(e.clientX, e.clientY);
       renderBoard(false);
     });
 
     window.addEventListener('pointerup', () => {
       if (!drag.active) return;
+
+      if (drag.source === 'palette') {
+        // Picked up from the shape boxes: the block stays in hand (follows the mouse).
+        // Dragging and releasing over the board also places it.
+        if (drag.wasDragged && !drag.placedThisPress) {
+          if (drag.hoverAnchor && drag.isValidTarget) {
+            placeCarried();
+          } else if (drag.hoverAnchor) {
+            shakeBoard();
+            setStatus('Cannot place block here — try another spot or rotate (Arrow keys).');
+          }
+        }
+        drag.placedThisPress = false;
+        drag.startX = drag.pointerX;
+        drag.startY = drag.pointerY;
+        drag.wasDragged = false;
+        return;
+      }
 
       dragProxyEl.style.display = 'none';
 
@@ -1647,6 +1714,8 @@
       } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
         e.preventDefault();
         rotateCurrent(-1);
+      } else if (e.key === 'Escape' && drag.active && drag.carry) {
+        cancelCarry();
       }
     });
 

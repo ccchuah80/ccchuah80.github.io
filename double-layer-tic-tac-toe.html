@@ -7,6 +7,8 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- PeerJS: direct browser-to-browser connection for online rooms -->
   <script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
+  <!-- Bot (network trained by tictactoe-mastermind/trainer.py; plain JS, no extra library) -->
+  <script src="tictactoe-mastermind/ttt-bot.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -303,6 +305,40 @@
           </div>
           <span class="text-[11px] text-slate-400 leading-tight">Top cups can move; uncovered cups come back alive!</span>
         </button>
+      </div>
+
+      <!-- Opponent: 2 players or the bot -->
+      <div class="p-3.5 rounded-2xl bg-slate-800/70 border border-slate-700/70 mb-4 text-left">
+        <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Opponent</div>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button type="button" id="setupVsHuman" onclick="setBotOption('on', false)">👥 2 Players</button>
+          <button type="button" id="setupVsBot" onclick="setBotOption('on', true)">🤖 vs Bot</button>
+        </div>
+        <div id="botOptionsBox" class="hidden mt-3 pt-3 border-t border-slate-700/70 space-y-2.5">
+          <div class="flex items-center gap-2">
+            <label for="botSelect" class="text-xs font-bold text-slate-300 w-20 shrink-0">Bot</label>
+            <select id="botSelect" onchange="setBotOption('file', this.value)"
+              class="flex-1 px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-600 text-white text-xs focus:outline-none focus:border-indigo-400">
+              <option value="">Loading bots…</option>
+            </select>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold text-slate-300 w-20 shrink-0">Difficulty</span>
+            <div class="grid grid-cols-4 gap-1.5 flex-1">
+              <button type="button" id="botLvl0" onclick="setBotOption('level', 0)">Easy</button>
+              <button type="button" id="botLvl1" onclick="setBotOption('level', 1)">Medium</button>
+              <button type="button" id="botLvl2" onclick="setBotOption('level', 2)">Hard</button>
+              <button type="button" id="botLvl3" onclick="setBotOption('level', 3)">Expert</button>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold text-slate-300 w-20 shrink-0">You play</span>
+            <div class="grid grid-cols-2 gap-1.5 flex-1">
+              <button type="button" id="botHumanP1" onclick="setBotOption('human', 'P1')">Player 1</button>
+              <button type="button" id="botHumanP2" onclick="setBotOption('human', 'P2')">Player 2</button>
+            </div>
+          </div>
+        </div>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5 text-left">
@@ -646,6 +682,7 @@
       state.pendingSetupMode = state.gameMode;
       renderSetupModeUI();
       renderColorSwatches();
+      renderBotSetupUI();
       showModal('setupModal');
     }
 
@@ -707,7 +744,10 @@
     function startNewGame(starterChoice = 'RANDOM') {
       if (!$('setupModal').classList.contains('hidden')) {
         state.gameMode = state.pendingSetupMode;
+        bot.on = pendingBot.on && !!pendingBot.file && !isOnline();
+        bot.file = pendingBot.file; bot.level = pendingBot.level; bot.human = pendingBot.human;
       }
+      bot.gen++; bot.plies = 0; bot.acting = false;
       const starter = starterChoice === 'RANDOM'
         ? (Math.random() < 0.5 ? 'P1' : 'P2')
         : starterChoice;
@@ -735,10 +775,16 @@
         $('turnStatusText').textContent = note;
       }
       broadcastState(note);
+      maybeBotMove();
     }
 
     function selectCup(player, size) {
       if (state.winner) return;
+      if (isBotTurn() || (bot.on && !isOnline() && player !== bot.human)) {
+        playSound('invalid');
+        flashHint(isBotTurn() ? '🤖 Wait for the bot to move.' : "🙅 That's the bot's tray.", 'text-amber-400', 1400);
+        return;
+      }
       if (isOnline() && player !== net.myPlayer) {
         playSound('invalid');
         shake($(`${player}TrayPanel`));
@@ -869,6 +915,99 @@
       }
     }
 
+    // ---------- Play vs the bot ----------
+    const BOT_LEVELS = [
+      { name: 'Easy', sims: 0, temperature: 1 },      // network only, sometimes a weaker move
+      { name: 'Medium', sims: 0, temperature: 0 },    // network's favourite move
+      { name: 'Hard', sims: 200, temperature: 0 },    // + tree search
+      { name: 'Expert', sims: 1200, temperature: 0 }
+    ];
+    const bot = { on: false, file: '', level: 1, human: 'P1', list: null, loaded: {}, gen: 0, plies: 0, acting: false, busy: false };
+    const pendingBot = { on: false, file: '', level: 1, human: 'P1' };
+    try { Object.assign(pendingBot, JSON.parse(localStorage.getItem('tttBotSetup') || '{}')); } catch (e) {}
+
+    function isBotTurn() {
+      return bot.on && !bot.acting && !isOnline() && !state.winner && state.currentTurn !== bot.human;
+    }
+
+    function setBotOption(key, value) {
+      pendingBot[key] = value;
+      try { localStorage.setItem('tttBotSetup', JSON.stringify(pendingBot)); } catch (e) {}
+      playSound('select');
+      renderBotSetupUI();
+      if (key === 'on' && value) loadBotList();
+    }
+
+    function loadBotList() {
+      if (bot.list || !window.TTTBot) { renderBotSetupUI(); return; }
+      TTTBot.loadIndex().then(list => {
+        bot.list = list.slice().reverse();                  // newest first
+        if (!bot.list.some(b => b.file === pendingBot.file)) pendingBot.file = bot.list.length ? bot.list[0].file : '';
+        renderBotSetupUI();
+      }).catch(() => { bot.list = []; renderBotSetupUI(); });
+    }
+
+    function renderBotSetupUI() {
+      const on = 'py-1.5 px-2 rounded-xl text-xs font-bold transition border-2 border-indigo-400 bg-indigo-950/50 text-white shadow';
+      const off = 'py-1.5 px-2 rounded-xl text-xs font-bold transition border border-slate-700/70 bg-slate-900/60 text-slate-400 hover:text-white';
+      $('setupVsHuman').className = pendingBot.on ? off : on;
+      $('setupVsBot').className = pendingBot.on ? on : off;
+      $('botOptionsBox').classList.toggle('hidden', !pendingBot.on);
+      for (let i = 0; i < 4; i++) $('botLvl' + i).className = pendingBot.level === i ? on : off;
+      $('botHumanP1').className = pendingBot.human === 'P1' ? on : off;
+      $('botHumanP2').className = pendingBot.human === 'P2' ? on : off;
+      $('botHumanP1').textContent = getTheme('P1').name + ' (Player 1)';
+      $('botHumanP2').textContent = getTheme('P2').name + ' (Player 2)';
+      if (bot.list) {
+        $('botSelect').innerHTML = bot.list.length
+          ? bot.list.map(b => `<option value="${b.file}">${b.name}</option>`).join('')
+          : '<option value="">No bots yet — run the trainer first</option>';
+        $('botSelect').value = pendingBot.file;
+      }
+    }
+
+    async function maybeBotMove() {
+      if (!isBotTurn() || bot.busy) return;
+      const gen = bot.gen;
+      bot.busy = true;
+      try {
+        if (!bot.loaded[bot.file]) bot.loaded[bot.file] = TTTBot.load(bot.file);
+        const b = await bot.loaded[bot.file];
+        await new Promise(r => setTimeout(r, 450));        // short pause so the move can be followed
+        if (gen !== bot.gen || !isBotTurn()) return;
+        const lvl = BOT_LEVELS[bot.level] || BOT_LEVELS[1];
+        const mv = b.chooseMove(state, { sims: lvl.sims, temperature: lvl.temperature, plies: bot.plies });
+        // play it through the normal click code, exactly like a person would
+        bot.acting = true;
+        state.selectedSize = mv.kind === 'place' ? mv.size : null;
+        state.selectedBoardCell = mv.kind === 'move' ? mv.from : null;
+        playCellClick(mv.to);
+      } catch (e) {
+        console.error(e);
+        flashHint('⚠️ The bot could not be loaded.', 'text-rose-400', 3000);
+      } finally {
+        bot.acting = false;
+        bot.busy = false;
+      }
+      if (gen === bot.gen) { renderAll(); maybeBotMove(); }   // the bot moves again if you are stuck
+    }
+
+    // Count moves (the bot uses the move count) and let the bot answer after each move
+    function playCellClick(i) {
+      const before = JSON.stringify(state.board);
+      handleCellClick(i);
+      if (JSON.stringify(state.board) !== before) bot.plies++;
+    }
+    function onCellClick(i) {
+      if (isBotTurn()) {
+        playSound('invalid');
+        flashHint('🤖 Wait for the bot to move.', 'text-amber-400', 1400);
+        return;
+      }
+      playCellClick(i);
+      maybeBotMove();
+    }
+
     // ---------- Rendering ----------
     function cupVars(t) {
       return `--cup-light:${t.light};--cup-main:${t.main};--cup-dark:${t.dark};--cup-deep:${t.deep};` +
@@ -910,9 +1049,10 @@
       dot.style.backgroundColor = t.swatch;
       dot.style.boxShadow = `0 0 10px ${t.swatch}`;
       const mine = isOnline() && player === net.myPlayer;
-      title.textContent = `${t.name} Cups${mine ? ' (You)' : ''}`;
+      const botTray = bot.on && !isOnline() && player !== bot.human;
+      title.textContent = `${t.name} Cups${mine ? ' (You)' : botTray ? ' (Bot)' : ''}`;
       title.style.color = t.title;
-      tag.textContent = isOnline() && !mine ? 'Their Turn' : 'Your Turn';
+      tag.textContent = (isOnline() && !mine) ? 'Their Turn' : botTray ? 'Bot\'s Turn' : 'Your Turn';
       Object.assign(tag.style, { backgroundColor: t.bgTint, color: t.text, borderColor: t.border });
 
       panel.style.borderColor = isTurn ? t.border : 'rgba(30, 41, 59, 0.9)';
@@ -990,7 +1130,7 @@
         ].filter(Boolean).join(' ');
 
         html += `
-          <div id="cell-${i}" onclick="handleCellClick(${i})"
+          <div id="cell-${i}" onclick="onCellClick(${i})"
                class="board-cell relative rounded-xl lg:rounded-2xl bg-slate-950/85 border-2 border-slate-800/90 flex items-center justify-center transition-colors duration-200 ${cellClasses}">
             ${covered}${content}
           </div>`;
@@ -1074,6 +1214,9 @@
       if (state.winner) {
         text.textContent = `🏆 ${t.name} Wins the Match!`;
         hint.textContent = '3 visible top-layer cups aligned in a row!';
+      } else if (!isMyTurn() && isBotTurn()) {
+        text.textContent = `🤖 ${t.name} (Bot) is thinking…`;
+        hint.textContent = `Bot difficulty: ${BOT_LEVELS[bot.level].name}`;
       } else if (!isMyTurn()) {
         text.textContent = `⏳ Waiting for ${t.name} (opponent)…`;
         hint.textContent = 'Your opponent is making a move.';
@@ -1137,7 +1280,7 @@
     const net = { peer: null, conn: null, role: null, code: null, myPlayer: null };
 
     const isOnline = () => !!(net.conn && net.conn.open && net.myPlayer);
-    const isMyTurn = () => !isOnline() || state.currentTurn === net.myPlayer;
+    const isMyTurn = () => (isOnline() ? state.currentTurn === net.myPlayer : !isBotTurn());
 
 
     // Servers that help two devices find each other.
@@ -1389,6 +1532,8 @@
     window.addEventListener('load', () => {
       renderColorSwatches();
       renderSetupModeUI();
+      renderBotSetupUI();
+      if (pendingBot.on) loadBotList();
       startNewGame('RANDOM');
 
       // Invite link: ?room=CODE joins automatically

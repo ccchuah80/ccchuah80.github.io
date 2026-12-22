@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Win the Square — Dots &amp; Boxes</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- PeerJS for direct browser-to-browser online play -->
+  <script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
+  <!-- Google Fonts: Fredoka & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: radial-gradient(circle at 50% 0%, #1e293b 0%, #090d16 100%);
+      color: #f8fafc;
+      min-height: 100vh;
+      overflow-x: hidden;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .font-game { font-family: 'Fredoka', sans-serif; }
+
+    .board-wrapper { width: min(92vw, 520px); }
+
+    /* lines */
+    .line-hit { cursor: pointer; }
+    .line-hit .ghost { opacity: 0; transition: opacity .12s; }
+    .line-hit:hover .ghost { opacity: .6; }
+    .board-locked .line-hit { cursor: default; }
+    .board-locked .line-hit:hover .ghost { opacity: 0; }
+
+    @keyframes drawIn { from { stroke-dashoffset: var(--len); } to { stroke-dashoffset: 0; } }
+    .draw-in { stroke-dasharray: var(--len); animation: drawIn .22s ease-out forwards; }
+
+    @keyframes boxPop { 0% { transform: scale(.2); opacity: 0; } 70% { transform: scale(1.08); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+    .box-pop { transform-box: fill-box; transform-origin: center; animation: boxPop .32s cubic-bezier(.34,1.56,.64,1) forwards; }
+
+    @keyframes glowPulse { 0%, 100% { opacity: .95; } 50% { opacity: .35; } }
+    .last-glow { animation: glowPulse 1.4s ease-in-out infinite; }
+
+    @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+    .invalid-shake { animation: shake .32s ease-in-out; }
+  </style>
+  <link rel="stylesheet" href="assets/ccc.css">
+</head>
+<body class="ccc flex flex-col items-center justify-between p-3 sm:p-6">
+
+  <!-- ============ HEADER ============ -->
+  <header class="w-full max-w-5xl flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-800/80">
+    <div class="flex items-center gap-3">
+      <a class="ccc-home" href="index.html" title="Back to Main Menu"><span class="ccc-logo">CCC</span><span class="ccc-home-arrow">←</span><span class="ccc-home-text">Main Menu</span></a>
+      <div class="hidden sm:block w-10 h-10 rounded-xl bg-gradient-to-br from-rose-500 via-amber-400 to-blue-600 p-0.5 shadow-lg shrink-0">
+        <div class="w-full h-full bg-slate-900 rounded-[10px] flex items-center justify-center">
+          <svg viewBox="0 0 24 24" class="w-6 h-6"><g fill="#e2e8f0"><circle cx="5" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/></g><rect x="6.5" y="6.5" width="11" height="11" rx="1.5" fill="#f43f5e" opacity=".55"/><path d="M5 5H19V19" stroke="#60a5fa" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M5 5V19H19" stroke="#fb7185" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>
+        </div>
+      </div>
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
+          <h1 class="ccc-title text-lg sm:text-2xl font-bold text-white leading-tight">Win the Square</h1>
+          <span id="headerGridBadge" class="text-[10px] sm:text-xs font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">5×5</span>
+          <span id="headerModeBadge" class="text-[10px] sm:text-xs font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-800/90 text-slate-400 border border-slate-700/80">Local 2P</span>
+        </div>
+        <p class="text-[11px] sm:text-xs text-slate-400 hidden sm:block">Connect dots to form lines • Close a box to claim it • Most squares wins</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button id="onlineBtn" onclick="showModal('onlineModal')" class="px-3 py-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700/80 text-xs sm:text-sm font-semibold text-slate-200 transition active:scale-95">🌐<span class="hidden sm:inline"> Online</span></button>
+      <button id="soundBtn" onclick="toggleSound()" title="Sound" class="px-3 py-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700/80 text-sm transition active:scale-95">🔊</button>
+      <button onclick="showModal('rulesModal')" class="px-3 py-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700/80 text-xs sm:text-sm font-semibold text-slate-200 transition active:scale-95">📖<span class="hidden sm:inline"> Rules</span></button>
+      <button onclick="openSetupModal()" class="ccc-btn px-3.5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs sm:text-sm font-bold text-white shadow-lg transition active:scale-95">↻<span class="hidden sm:inline"> New Game</span></button>
+    </div>
+  </header>
+
+  <!-- ============ STATUS BAR ============ -->
+  <section class="w-full max-w-5xl mt-4 flex flex-col sm:flex-row items-stretch gap-3">
+    <div id="turnBanner" class="flex-1 flex items-center justify-center gap-3 px-4 py-3 rounded-2xl border border-slate-700/70 bg-slate-900/70 transition-colors">
+      <span id="turnDot" class="w-3.5 h-3.5 rounded-full shrink-0 animate-pulse"></span>
+      <span id="turnStatusText" class="text-sm sm:text-base font-bold tracking-wide text-white text-center">Click any gray line to begin</span>
+    </div>
+    <div class="flex items-center justify-center gap-2 px-4 py-3 rounded-2xl border border-slate-700/70 bg-slate-900/70 text-xs text-slate-400">
+      Boxes left: <b id="boxesLeft" class="font-game text-base text-amber-300">25</b>
+    </div>
+  </section>
+
+  <!-- ============ MAIN: score cards + board ============ -->
+  <main class="w-full max-w-5xl flex-1 flex flex-col lg:flex-row items-center lg:items-start justify-center gap-4 lg:gap-8 mt-5">
+    <!-- Player 1 -->
+    <div id="P1Card" class="order-2 lg:order-1 w-full max-w-[520px] lg:w-56 rounded-2xl border p-4 transition"></div>
+
+    <!-- Board -->
+    <div class="order-1 lg:order-2 flex flex-col items-center">
+      <div id="boardFrame" class="board-wrapper rounded-3xl bg-slate-900/80 border border-slate-700/70 shadow-2xl p-2 sm:p-3">
+        <svg id="board" class="w-full h-auto block" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+      <p id="helperHint" class="h-10 mt-3 text-xs sm:text-sm text-slate-400 text-center font-medium leading-snug max-w-[440px] flex items-center">
+        Begin by clicking on any gray line. Close the 4th side of a box to claim it — and go again!
+      </p>
+    </div>
+
+    <!-- Player 2 -->
+    <div id="P2Card" class="order-3 w-full max-w-[520px] lg:w-56 rounded-2xl border p-4 transition"></div>
+  </main>
+
+  <footer class="w-full max-w-5xl mt-6 pt-3 border-t border-slate-800/80 flex flex-wrap justify-between gap-2 text-[11px] text-slate-500">
+    <span>Make a box and you claim it • Completing a box gives you another turn</span>
+    <span>Make more squares than your nemesis!</span>
+  </footer>
+
+  <!-- ============ MODAL: NEW GAME ============ -->
+  <div id="setupModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div class="w-full max-w-lg rounded-3xl bg-slate-900 border border-slate-700/90 p-5 sm:p-7 text-center shadow-2xl max-h-[90dvh] overflow-y-auto">
+      <h2 class="font-game text-2xl font-bold text-white mb-1">New Game</h2>
+      <p class="text-xs sm:text-sm text-slate-400 mb-4">Board size, opponent, colours and who starts</p>
+
+      <div class="p-3.5 rounded-2xl bg-slate-800/70 border border-slate-700/70 mb-3.5 text-left">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Board Size (boxes)</span>
+          <span id="sizePreview" class="text-xs font-bold text-amber-300"></span>
+        </div>
+        <div class="grid grid-cols-5 gap-1.5" id="sizeButtons"></div>
+      </div>
+
+      <div class="p-3.5 rounded-2xl bg-slate-800/70 border border-slate-700/70 mb-3.5 text-left">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Opponent</div>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button type="button" id="setupVsHuman" onclick="setPending('vsBot', false)">👥 2 Players</button>
+          <button type="button" id="setupVsBot" onclick="setPending('vsBot', true)">🤖 vs Bot</button>
+        </div>
+        <div id="botOptionsBox" class="hidden mt-3 pt-3 border-t border-slate-700/70 space-y-2.5">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold text-slate-300 w-20 shrink-0">Difficulty</span>
+            <div class="grid grid-cols-3 gap-1.5 flex-1">
+              <button type="button" id="botLvl0" onclick="setPending('level', 0)">Easy</button>
+              <button type="button" id="botLvl1" onclick="setPending('level', 1)">Medium</button>
+              <button type="button" id="botLvl2" onclick="setPending('level', 2)">Hard</button>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold text-slate-300 w-20 shrink-0">You play</span>
+            <div class="grid grid-cols-2 gap-1.5 flex-1">
+              <button type="button" id="humanP1" onclick="setPending('human', 'P1')">Player 1</button>
+              <button type="button" id="humanP2" onclick="setPending('human', 'P2')">Player 2</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5 text-left">
+        <div class="p-3.5 rounded-2xl bg-slate-800/70 border border-slate-700/70">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Player 1 Colour</div>
+          <div data-swatches="P1" class="flex flex-wrap gap-2"></div>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-slate-800/70 border border-slate-700/70">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Player 2 Colour</div>
+          <div data-swatches="P2" class="flex flex-wrap gap-2"></div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 gap-3 mb-3">
+        <button onclick="startNewGame('RANDOM')" class="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-extrabold text-sm sm:text-base shadow-lg hover:opacity-95 transition active:scale-95">🎲 Random First Turn</button>
+        <div class="grid grid-cols-2 gap-3">
+          <button id="startP1Btn" onclick="startNewGame('P1')" class="py-3 px-4 rounded-2xl border font-bold text-sm transition active:scale-95"></button>
+          <button id="startP2Btn" onclick="startNewGame('P2')" class="py-3 px-4 rounded-2xl border font-bold text-sm transition active:scale-95"></button>
+        </div>
+      </div>
+      <p id="setupOnlineNote" class="hidden text-[11px] text-emerald-300 mb-2">Online: the new game is sent to your friend.</p>
+      <button onclick="hideModal('setupModal')" class="text-xs text-slate-400 hover:text-slate-200 font-semibold py-1.5 px-4">Cancel</button>
+    </div>
+  </div>
+
+  <!-- ============ MODAL: RULES ============ -->
+  <div id="rulesModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div class="w-full max-w-lg rounded-3xl bg-slate-900 border border-slate-700/90 p-6 sm:p-7 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="font-game text-xl sm:text-2xl font-bold text-white">How to Play</h2>
+        <button onclick="hideModal('rulesModal')" class="p-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white">✕</button>
+      </div>
+      <div class="space-y-3 text-xs sm:text-sm text-slate-300 leading-relaxed">
+        <div class="p-3.5 rounded-2xl bg-slate-800/70 border border-slate-700/60 flex gap-3 items-start">
+          <span class="font-game text-lg font-bold text-amber-400">1.</span>
+          <div><strong class="text-white">Connect dots to form lines.</strong> Begin by clicking on any <strong class="text-slate-200">gray line</strong> between two dots. Your opponent will then choose another line.</div>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-slate-800/70 border border-slate-700/60 flex gap-3 items-start">
+          <span class="font-game text-lg font-bold text-amber-400">2.</span>
+          <div><strong class="text-white">Make a box and you claim it.</strong> Whoever draws the <strong class="text-white">4th side</strong> of a square scores it — the square fills with their colour.</div>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-slate-800/70 border border-slate-700/60 flex gap-3 items-start">
+          <span class="font-game text-lg font-bold text-indigo-400">3.</span>
+          <div><strong class="text-white">Box = another turn.</strong> Closing a box (or two at once) lets you draw again straight away. Drawing a line that closes nothing passes the turn.</div>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-emerald-950/40 border border-emerald-500/40 flex gap-3 items-start">
+          <span class="font-game text-lg font-bold text-emerald-400">🏆</span>
+          <div><strong class="text-emerald-300">Make more squares than your nemesis!</strong> When every line is drawn, the player with the most boxes wins. Tip: avoid drawing the 3rd side of a box — it hands your opponent a free square.</div>
+        </div>
+      </div>
+      <button onclick="hideModal('rulesModal')" class="w-full mt-5 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm transition">Got It, Let's Play!</button>
+    </div>
+  </div>
+
+  <!-- ============ MODAL: GAME OVER ============ -->
+  <div id="gameOverModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md rounded-3xl bg-slate-900 border border-slate-700/90 p-6 sm:p-8 text-center shadow-2xl">
+      <div id="goIcon" class="w-16 h-16 mx-auto rounded-2xl bg-amber-500/15 border border-amber-500/40 flex items-center justify-center text-3xl mb-3">🏆</div>
+      <h2 id="goTitle" class="font-game text-3xl font-bold mb-1">Red Wins!</h2>
+      <p id="goText" class="text-sm text-slate-300 mb-5"></p>
+      <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Play again — choose who starts</div>
+      <div class="grid grid-cols-3 gap-2 mb-3">
+        <button id="goP1Btn" onclick="startNewGame('P1')" class="py-2.5 rounded-xl font-bold text-sm text-white transition active:scale-95"></button>
+        <button onclick="startNewGame('RANDOM')" class="py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 font-bold text-sm text-slate-950 transition active:scale-95">🎲 Random</button>
+        <button id="goP2Btn" onclick="startNewGame('P2')" class="py-2.5 rounded-xl font-bold text-sm text-white transition active:scale-95"></button>
+      </div>
+      <button onclick="hideModal('gameOverModal')" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition">Inspect Final Board</button>
+    </div>
+  </div>
+
+  <!-- ============ MODAL: ONLINE ROOM ============ -->
+  <div id="onlineModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md rounded-3xl bg-slate-900 border border-slate-700/90 p-6 sm:p-7 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h2 class="font-game text-xl sm:text-2xl font-bold text-white">🌐 Play Online</h2>
+          <p class="text-xs text-slate-400">Room creator plays Player 1, friend plays Player 2</p>
+        </div>
+        <button onclick="hideModal('onlineModal')" class="p-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white">✕</button>
+      </div>
+      <div id="onlineLobby" class="space-y-3">
+        <button onclick="createRoom()" class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm transition active:scale-95">➕ Create Room</button>
+        <div class="flex items-center gap-3 text-[11px] uppercase tracking-wider text-slate-500">
+          <span class="flex-1 h-px bg-slate-800"></span>or join a friend<span class="flex-1 h-px bg-slate-800"></span>
+        </div>
+        <div class="flex gap-2">
+          <input id="joinCodeInput" maxlength="5" placeholder="ROOM CODE" autocomplete="off" onkeydown="if(event.key==='Enter') joinRoom()"
+            class="flex-1 min-w-0 px-4 py-3 rounded-2xl bg-slate-800 border border-slate-700 text-white font-game text-lg tracking-[0.3em] uppercase text-center outline-none focus:border-emerald-400">
+          <button onclick="joinRoom()" class="px-5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm transition active:scale-95">Join</button>
+        </div>
+      </div>
+      <div id="onlineRoom" class="hidden space-y-3 text-center">
+        <div class="text-xs uppercase tracking-wider font-bold text-slate-400">Room Code</div>
+        <div id="roomCodeText" class="font-game text-4xl font-bold tracking-[0.3em] text-amber-300"></div>
+        <div id="inviteBox" class="flex gap-2">
+          <input id="inviteLinkInput" readonly onclick="this.select()" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 text-xs outline-none">
+          <button id="copyLinkBtn" onclick="copyInviteLink()" class="px-3 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold transition">Copy link</button>
+        </div>
+        <button onclick="leaveRoom(); setOnlineMsg('You left the room.')" class="w-full py-2.5 rounded-xl bg-rose-600/20 hover:bg-rose-600/30 border border-rose-500/40 text-rose-300 text-xs font-bold transition">Leave Room</button>
+      </div>
+      <p id="onlineMsg" class="text-xs mt-3 min-h-[1rem] text-slate-300 text-center"></p>
+    </div>
+  </div>
+
+  <script>
+    // =====================================================================
+    // Colours
+    // =====================================================================
+    const COLORS = {
+      RED:    { name: 'Red',    main: '#f43f5e', light: '#fb7185' },
+      BLUE:   { name: 'Blue',   main: '#3b82f6', light: '#60a5fa' },
+      GREEN:  { name: 'Green',  main: '#10b981', light: '#34d399' },
+      AMBER:  { name: 'Amber',  main: '#f59e0b', light: '#fbbf24' },
+      PURPLE: { name: 'Purple', main: '#8b5cf6', light: '#a78bfa' },
+      PINK:   { name: 'Pink',   main: '#ec4899', light: '#f472b6' },
+      CYAN:   { name: 'Cyan',   main: '#06b6d4', light: '#22d3ee' },
+      ORANGE: { name: 'Orange', main: '#f97316', light: '#fb923c' }
+    };
+    const SIZES = [3, 4, 5, 6, 8];
+    const hexA = (hex, a) => {
+      const n = parseInt(hex.slice(1), 16);
+      return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`;
+    };
+
+    // =====================================================================
+    // Game state
+    //   R x C boxes -> (R+1) x (C+1) dots.
+    //   Lines are numbered: horizontal 0..H-1 (row r = 0..R, col c = 0..C-1: r*C+c),
+    //   then vertical H..H+V-1 (row r = 0..R-1, col c = 0..C: H + r*(C+1)+c).
+    //   lines[id] = 0 (gray) or 1/2 (drawn by P1/P2); boxes[b] = 0 or 1/2 (owner).
+    // =====================================================================
+    const state = {
+      R: 5, C: 5,
+      lines: [], boxes: [],
+      currentTurn: 'P1',
+      score: { P1: 0, P2: 0 },     // boxes this game
+      wins: { P1: 0, P2: 0 },      // games won this session
+      winner: null,                // 'P1' | 'P2' | 'DRAW' | null
+      lastLine: -1, lastBoxes: [],
+      moveSeq: 0,
+      colors: { P1: 'RED', P2: 'BLUE' },
+      vsBot: false, level: 1, human: 'P1'
+    };
+    let pending = { R: 5, vsBot: false, level: 1, human: 'P1' };
+    try { Object.assign(pending, JSON.parse(localStorage.getItem('wtsSetup') || '{}')); } catch (e) {}
+    try { const c = JSON.parse(localStorage.getItem('wtsColors') || 'null'); if (c && COLORS[c.P1] && COLORS[c.P2]) state.colors = c; } catch (e) {}
+
+    const $ = id => document.getElementById(id);
+    const other = p => (p === 'P1' ? 'P2' : 'P1');
+    const pnum = p => (p === 'P1' ? 1 : 2);
+    const theme = p => COLORS[state.colors[p]] || COLORS.RED;
+
+    // ----- geometry helpers (work on any R x C) -----
+    function geom(R, C) {
+      const H = (R + 1) * C, V = R * (C + 1), boxSides = [], lineBoxes = Array.from({ length: H + V }, () => []);
+      for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
+        const b = r * C + c;
+        const sides = [r * C + c, (r + 1) * C + c, H + r * (C + 1) + c, H + r * (C + 1) + c + 1];
+        boxSides.push(sides);
+        sides.forEach(l => lineBoxes[l].push(b));
+      }
+      return { R, C, H, V, N: H + V, boxSides, lineBoxes };
+    }
+    let G = geom(5, 5);
+
+    function sidesDrawn(lines, b) {
+      let n = 0; for (const l of G.boxSides[b]) if (lines[l]) n++; return n;
+    }
+
+    // Draw line `id` for player p (1/2). Returns the boxes it completed.
+    function drawLine(lines, boxes, id, p) {
+      lines[id] = p;
+      const done = [];
+      for (const b of G.lineBoxes[id]) if (!boxes[b] && sidesDrawn(lines, b) === 4) { boxes[b] = p; done.push(b); }
+      return done;
+    }
+
+    // =====================================================================
+    // Bot
+    // =====================================================================
+    const BOT_LEVELS = [{ name: 'Easy' }, { name: 'Medium' }, { name: 'Hard' }];
+
+    function freeLines(lines) { const f = []; for (let i = 0; i < lines.length; i++) if (!lines[i]) f.push(i); return f; }
+    // a line that would complete a box right now
+    function completesBox(lines, id) { return G.lineBoxes[id].some(b => sidesDrawn(lines, b) === 3); }
+    // a line that does not give the opponent a box (no neighbour gets its 3rd side)
+    function isSafe(lines, id) { return G.lineBoxes[id].every(b => sidesDrawn(lines, b) < 2); }
+    // boxes the opponent could grab, greedily, after we draw `id`
+    function boxesGivenAway(lines, boxes, id) {
+      const L = lines.slice(), B = boxes.slice();
+      drawLine(L, B, id, 1);
+      let n = 0, again = true;
+      while (again) {
+        again = false;
+        for (const l of freeLines(L)) if (completesBox(L, l)) { n += drawLine(L, B, l, 2).length; again = true; break; }
+      }
+      return n;
+    }
+    const pick = a => a[Math.floor(Math.random() * a.length)];
+
+    // Exact play when few lines are left: value = (my boxes - their boxes) from here on.
+    function solveEndgame(lines, boxes) {
+      const free = freeLines(lines), n = free.length;
+      const bit = new Map(free.map((l, k) => [l, k]));
+      const open = [];                                   // unfinished boxes as bit masks of their free sides
+      const boxMask = new Map();
+      for (let b = 0; b < boxes.length; b++) if (!boxes[b]) {
+        let m = 0; for (const l of G.boxSides[b]) if (!lines[l]) m |= 1 << bit.get(l);
+        boxMask.set(b, m);
+      }
+      const lineMasks = free.map(l => G.lineBoxes[l].filter(b => !boxes[b]).map(b => boxMask.get(b)));
+      const FULL = (1 << n) - 1;
+      const memo = new Int8Array(1 << n).fill(-128);
+      function gain(mask, k) {
+        let g = 0; for (const m of lineMasks[k]) if ((mask & m) === m) g++; return g;
+      }
+      function val(mask) {
+        if (mask === FULL) return 0;
+        const hit = memo[mask]; if (hit !== -128) return hit;
+        let best = -127;
+        for (let k = 0; k < n; k++) {
+          if (mask & (1 << k)) continue;
+          const nm = mask | (1 << k), g = gain(nm, k);
+          const v = g ? g + val(nm) : -val(nm);
+          if (v > best) best = v;
+        }
+        memo[mask] = best;
+        return best;
+      }
+      let best = -1e9, moves = [];
+      for (let k = 0; k < n; k++) {
+        const nm = 1 << k, g = gain(nm, k), v = g ? g + val(nm) : -val(nm);
+        if (v > best) { best = v; moves = [free[k]]; } else if (v === best) moves.push(free[k]);
+      }
+      return pick(moves);
+    }
+
+    function botChoose(level) {
+      const L = state.lines, B = state.boxes, free = freeLines(L);
+      const grabs = free.filter(l => completesBox(L, l));
+      if (level === 0) {                                 // Easy: sometimes takes a box, otherwise random
+        if (grabs.length && Math.random() < 0.5) return pick(grabs);
+        return pick(free);
+      }
+      if (level === 2 && free.length <= 20) return solveEndgame(L, B);   // Hard: perfect endgame
+      if (grabs.length) return pick(grabs);              // Medium/Hard: take every box
+      const safe = free.filter(l => isSafe(L, l));
+      if (safe.length) return pick(safe);                // never hand over a box while it can be avoided
+      // forced to give something away: give the fewest boxes
+      let best = Infinity, opts = [];
+      for (const l of free) {
+        const g = boxesGivenAway(L, B, l);
+        if (g < best) { best = g; opts = [l]; } else if (g === best) opts.push(l);
+      }
+      return pick(opts);
+    }
+
+    const bot = { busy: false, gen: 0 };
+    function isBotTurn() {
+      return state.vsBot && !isOnlineMatch() && !state.winner && state.currentTurn !== state.human;
+    }
+    async function maybeBotMove() {
+      if (!isBotTurn() || bot.busy) return;
+      bot.busy = true;
+      const gen = bot.gen;
+      renderStatus();
+      while (isBotTurn() && gen === bot.gen) {
+        await new Promise(r => setTimeout(r, state.lastBoxes.length ? 380 : 520));
+        if (gen !== bot.gen || !isBotTurn()) break;
+        applyMove(botChoose(state.level));
+      }
+      bot.busy = false;
+      renderStatus();
+      if (gen !== bot.gen) maybeBotMove();               // a new game started while the bot was thinking
+    }
+
+    // =====================================================================
+    // Game flow
+    // =====================================================================
+    function canAct() {
+      if (state.winner) return false;
+      if (isOnlineMatch()) return state.currentTurn === net.localSeat;
+      return !isBotTurn();
+    }
+
+    function startNewGame(starter = 'RANDOM') {
+      if (isOnlineMatch() && net.localSeat !== 'P1' && !applyingRemote) {
+        flashHint('Only the room creator can start a new game.', 'text-amber-400');
+        hideModal('setupModal');
+        return;
+      }
+      if (!$('setupModal').classList.contains('hidden')) {
+        state.R = state.C = pending.R;
+        state.vsBot = pending.vsBot && !isOnlineMatch();
+        state.level = pending.level; state.human = pending.human;
+      }
+      if (isOnlineMatch()) state.vsBot = false;
+      G = geom(state.R, state.C);
+      Object.assign(state, {
+        lines: Array(G.N).fill(0), boxes: Array(state.R * state.C).fill(0),
+        currentTurn: starter === 'RANDOM' ? (Math.random() < 0.5 ? 'P1' : 'P2') : starter,
+        score: { P1: 0, P2: 0 }, winner: null, lastLine: -1, lastBoxes: [], moveSeq: 0
+      });
+      bot.gen++;
+      hideModal('setupModal'); hideModal('gameOverModal');
+      playSound('select');
+      renderAll(true);
+      if (starter === 'RANDOM') $('turnStatusText').textContent = `🎲 Coin toss: ${theme(state.currentTurn).name} starts!`;
+      broadcastState();
+      maybeBotMove();
+    }
+
+    function applyMove(id) {
+      if (state.winner || state.lines[id]) return false;
+      const p = state.currentTurn;
+      const done = drawLine(state.lines, state.boxes, id, pnum(p));
+      state.lastLine = id; state.lastBoxes = done; state.moveSeq++;
+      state.score[p] += done.length;
+      if (state.boxes.every(Boolean)) {
+        state.winner = state.score.P1 > state.score.P2 ? 'P1' : state.score.P2 > state.score.P1 ? 'P2' : 'DRAW';
+        if (state.winner !== 'DRAW') state.wins[state.winner]++;
+      } else if (!done.length) {
+        state.currentTurn = other(p);
+      }
+      playSound(done.length ? 'box' : 'line');
+      renderAll();
+      if (done.length && !state.winner) {
+        flashHint(`🟩 ${theme(p).name} claimed ${done.length === 2 ? 'two boxes' : 'a box'} — draw again!`, 'text-emerald-400');
+      }
+      if (state.winner) finishGame();
+      broadcastState();
+      return true;
+    }
+
+    function onLineClick(id) {
+      if (state.winner) return;
+      if (!canAct()) {
+        playSound('invalid');
+        flashHint(isBotTurn() ? '🤖 Wait for the bot to move.' : '⏳ Not your turn — wait for your opponent.', 'text-amber-400');
+        return;
+      }
+      if (state.lines[id]) return;
+      applyMove(id);
+      maybeBotMove();
+    }
+
+    function finishGame() {
+      setTimeout(() => {
+        playSound(state.winner === 'DRAW' ? 'select' : 'win');
+        const w = state.winner, t = w === 'DRAW' ? null : theme(w);
+        $('goIcon').textContent = w === 'DRAW' ? '🤝' : '🏆';
+        $('goTitle').textContent = w === 'DRAW' ? "It's a Draw!" : `${t.name} Wins!`;
+        $('goTitle').style.color = w === 'DRAW' ? '#fbbf24' : t.light;
+        let who = '';
+        if (w !== 'DRAW' && state.vsBot) who = w === state.human ? ' You beat the bot! 🎉' : ' The bot wins this one.';
+        if (w !== 'DRAW' && isOnlineMatch()) who = w === net.localSeat ? ' You win! 🎉' : ' Your friend wins.';
+        $('goText').textContent = `${theme('P1').name} ${state.score.P1} – ${state.score.P2} ${theme('P2').name}.${who}`;
+        ['P1', 'P2'].forEach(p => {
+          $(`go${p}Btn`).textContent = `${theme(p).name} Starts`;
+          $(`go${p}Btn`).style.backgroundColor = theme(p).main;
+        });
+        showModal('gameOverModal');
+      }, 650);
+    }
+
+    // =====================================================================
+    // Rendering
+    // =====================================================================
+    const SP = 60, MARGIN = 26;              // dot spacing and border in SVG units
+    const dotXY = (r, c) => [MARGIN + c * SP, MARGIN + r * SP];
+    function lineEnds(id) {
+      if (id < G.H) { const r = Math.floor(id / G.C), c = id % G.C; return [dotXY(r, c), dotXY(r, c + 1)]; }
+      const j = id - G.H, r = Math.floor(j / (G.C + 1)), c = j % (G.C + 1);
+      return [dotXY(r, c), dotXY(r + 1, c)];
+    }
+
+    function renderBoard(fresh) {
+      const svg = $('board');
+      const W = MARGIN * 2 + G.C * SP, Hh = MARGIN * 2 + G.R * SP;
+      svg.setAttribute('viewBox', `0 0 ${W} ${Hh}`);
+      const locked = !canAct();
+      $('boardFrame').classList.toggle('board-locked', locked);
+      const turnT = theme(state.currentTurn);
+      let out = '';
+      // boxes
+      state.boxes.forEach((o, b) => {
+        if (!o) return;
+        const r = Math.floor(b / G.C), c = b % G.C, [x, y] = dotXY(r, c), t = theme(o === 1 ? 'P1' : 'P2');
+        const isNew = state.lastBoxes.includes(b);
+        out += `<g class="${isNew ? 'box-pop' : ''}"><rect x="${x + 5}" y="${y + 5}" width="${SP - 10}" height="${SP - 10}" rx="7"
+                 fill="${hexA(t.main, 0.38)}" stroke="${hexA(t.light, 0.7)}" stroke-width="1.5"/>
+                 <text x="${x + SP / 2}" y="${y + SP / 2 + 7}" text-anchor="middle" font-family="Fredoka" font-weight="700" font-size="20" fill="${t.light}">${o === 1 ? '1' : '2'}</text></g>`;
+      });
+      // lines
+      for (let id = 0; id < G.N; id++) {
+        const [[x1, y1], [x2, y2]] = lineEnds(id), o = state.lines[id];
+        if (o) {
+          const t = theme(o === 1 ? 'P1' : 'P2'), isLast = id === state.lastLine;
+          if (isLast) out += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${t.light}" stroke-width="10" stroke-linecap="round" opacity=".28" class="last-glow"/>`;
+          out += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${t.main}" stroke-width="6" stroke-linecap="round"
+                   ${isLast && !fresh ? `class="draw-in" style="--len:${SP}"` : ''}/>`;
+        } else {
+          out += `<g class="line-hit" data-line="${id}">
+                    <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="transparent" stroke-width="26" stroke-linecap="round"/>
+                    <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#475569" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 7"/>
+                    <line class="ghost" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${turnT.main}" stroke-width="6" stroke-linecap="round"/>
+                  </g>`;
+        }
+      }
+      // dots on top
+      for (let r = 0; r <= G.R; r++) for (let c = 0; c <= G.C; c++) {
+        const [x, y] = dotXY(r, c);
+        out += `<circle cx="${x}" cy="${y}" r="6" fill="#e2e8f0"/><circle cx="${x}" cy="${y}" r="2.4" fill="#94a3b8"/>`;
+      }
+      svg.innerHTML = out;
+    }
+
+    function renderCards() {
+      ['P1', 'P2'].forEach(p => {
+        const t = theme(p), turn = !state.winner && state.currentTurn === p, card = $(`${p}Card`);
+        let who = `Player ${p === 'P1' ? 1 : 2}`;
+        if (state.vsBot && !isOnlineMatch()) who = p === state.human ? 'You' : `Bot • ${BOT_LEVELS[state.level].name}`;
+        if (isOnlineMatch()) who = p === net.localSeat ? 'You' : 'Friend';
+        card.style.borderColor = turn ? t.main : 'rgba(51,65,85,.7)';
+        card.style.background = turn ? hexA(t.main, 0.12) : 'rgba(15,23,42,.7)';
+        card.style.boxShadow = turn ? `0 0 22px ${hexA(t.main, 0.25)}` : 'none';
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-3 h-3 rounded-full shrink-0" style="background:${t.main};box-shadow:0 0 8px ${t.main}"></span>
+              <span class="font-bold text-sm truncate" style="color:${t.light}">${t.name}</span>
+              <span class="text-[10px] text-slate-400 truncate">${who}</span>
+            </div>
+            ${turn ? `<span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full border" style="color:${t.light};border-color:${hexA(t.main, .5)};background:${hexA(t.main, .15)}">Turn</span>` : ''}
+          </div>
+          <div class="flex items-end justify-between mt-3">
+            <div>
+              <div class="font-game text-4xl font-bold leading-none" style="color:${t.light}">${state.score[p]}</div>
+              <div class="text-[10px] uppercase tracking-wider text-slate-400 mt-1">Squares</div>
+            </div>
+            <div class="text-right">
+              <div class="font-game text-xl font-bold text-slate-200 leading-none">${state.wins[p]}</div>
+              <div class="text-[10px] uppercase tracking-wider text-slate-400 mt-1">Games won</div>
+            </div>
+          </div>`;
+      });
+    }
+
+    function renderStatus() {
+      const text = $('turnStatusText'), dot = $('turnDot'), banner = $('turnBanner');
+      const left = state.boxes.filter(b => !b).length;
+      $('boxesLeft').textContent = left;
+      if (state.winner) {
+        const t = state.winner === 'DRAW' ? null : theme(state.winner);
+        text.textContent = t ? `🏆 ${t.name} wins ${state.score[state.winner]} – ${state.score[other(state.winner)]}!` : `🤝 Draw ${state.score.P1} – ${state.score.P2}!`;
+        dot.style.background = t ? t.main : '#fbbf24';
+        banner.style.borderColor = t ? hexA(t.main, .5) : 'rgba(251,191,36,.5)';
+        banner.style.background = t ? hexA(t.main, .12) : 'rgba(245,158,11,.12)';
+        return;
+      }
+      const t = theme(state.currentTurn);
+      dot.style.background = t.main; dot.style.boxShadow = `0 0 10px ${t.main}`;
+      banner.style.borderColor = hexA(t.main, .5);
+      banner.style.background = hexA(t.main, .1);
+      if (isBotTurn()) text.textContent = `🤖 ${t.name} (Bot) is thinking…`;
+      else if (isOnlineMatch()) text.textContent = state.currentTurn === net.localSeat ? `Your turn (${t.name}) — click a gray line` : `⏳ Waiting for ${t.name} (your friend)…`;
+      else if (state.moveSeq === 0) text.textContent = `${t.name} begins — click any gray line`;
+      else text.textContent = `${t.name}'s turn — click a gray line`;
+    }
+
+    function renderHeader() {
+      $('headerGridBadge').textContent = `${state.R}×${state.C}`;
+      const b = $('headerModeBadge'), base = 'text-[10px] sm:text-xs font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full border ';
+      if (isOnlineMatch()) { b.textContent = `Online • You are ${theme(net.localSeat).name}`; b.className = base + 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'; }
+      else if (net.peer) { b.textContent = 'Online • Waiting'; b.className = base + 'bg-amber-500/20 text-amber-300 border-amber-500/40'; }
+      else if (state.vsBot) { b.textContent = `vs Bot • ${BOT_LEVELS[state.level].name}`; b.className = base + 'bg-indigo-500/20 text-indigo-300 border-indigo-500/40'; }
+      else { b.textContent = 'Local 2P'; b.className = base + 'bg-slate-800/90 text-slate-400 border-slate-700/80'; }
+    }
+
+    function renderAll(fresh) { renderBoard(fresh); renderCards(); renderStatus(); renderHeader(); }
+
+    let hintTimer = null;
+    function flashHint(text, cls = 'text-slate-300') {
+      const h = $('helperHint');
+      h.textContent = text;
+      h.className = `h-10 mt-3 text-xs sm:text-sm text-center font-medium leading-snug max-w-[440px] flex items-center ${cls}`;
+      clearTimeout(hintTimer);
+      hintTimer = setTimeout(() => {
+        h.className = 'h-10 mt-3 text-xs sm:text-sm text-slate-400 text-center font-medium leading-snug max-w-[440px] flex items-center';
+        h.textContent = 'Close the 4th side of a box to claim it — and go again!';
+      }, 2400);
+    }
+
+    // clicks on lines (event delegation; touch friendly)
+    $('board').addEventListener('click', e => {
+      const g = e.target.closest('.line-hit');
+      if (g) onLineClick(+g.dataset.line);
+    });
+
+    // =====================================================================
+    // Setup modal
+    // =====================================================================
+    function openSetupModal() {
+      pending.R = state.R;
+      renderSetupUI();
+      $('setupOnlineNote').classList.toggle('hidden', !isOnlineMatch());
+      showModal('setupModal');
+    }
+    function setPending(k, v) {
+      pending[k] = v;
+      try { localStorage.setItem('wtsSetup', JSON.stringify(pending)); } catch (e) {}
+      playSound('select');
+      renderSetupUI();
+    }
+    function renderSetupUI() {
+      const on = 'py-1.5 px-2 rounded-xl text-xs font-bold transition border-2 border-indigo-400 bg-indigo-950/50 text-white shadow';
+      const off = 'py-1.5 px-2 rounded-xl text-xs font-bold transition border border-slate-700/70 bg-slate-900/60 text-slate-400 hover:text-white';
+      $('sizeButtons').innerHTML = SIZES.map(n => `<button type="button" onclick="setPending('R', ${n})" class="${pending.R === n ? on : off}">${n}×${n}</button>`).join('');
+      $('sizePreview').textContent = `${pending.R}×${pending.R} boxes • ${pending.R * pending.R} squares`;
+      const online = isOnlineMatch();
+      $('setupVsHuman').className = !pending.vsBot || online ? on : off;
+      $('setupVsBot').className = pending.vsBot && !online ? on : off;
+      $('setupVsBot').disabled = online;
+      $('setupVsBot').style.opacity = online ? .4 : 1;
+      $('botOptionsBox').classList.toggle('hidden', !pending.vsBot || online);
+      for (let i = 0; i < 3; i++) $('botLvl' + i).className = pending.level === i ? on : off;
+      $('humanP1').className = pending.human === 'P1' ? on : off;
+      $('humanP2').className = pending.human === 'P2' ? on : off;
+      $('humanP1').textContent = `${theme('P1').name} (Player 1)`;
+      $('humanP2').textContent = `${theme('P2').name} (Player 2)`;
+      ['P1', 'P2'].forEach(p => {
+        const t = theme(p), btn = $(`start${p}Btn`);
+        btn.textContent = `${t.name} Starts`;
+        btn.style.borderColor = hexA(t.main, .6); btn.style.background = hexA(t.main, .15); btn.style.color = t.light;
+      });
+      document.querySelectorAll('[data-swatches]').forEach(box => {
+        const p = box.dataset.swatches, taken = state.colors[other(p)];
+        box.innerHTML = Object.entries(COLORS).map(([id, t]) => {
+          const sel = state.colors[p] === id, dis = taken === id;
+          return `<button type="button" title="${t.name}" ${dis ? 'disabled' : ''} onclick="setColor('${p}','${id}')"
+                    class="w-8 h-8 rounded-full transition ${dis ? 'opacity-20 cursor-not-allowed' : 'hover:scale-110'}"
+                    style="background:${t.main};${sel ? `box-shadow:0 0 0 3px #0f172a,0 0 0 5px ${t.light}` : ''}"></button>`;
+        }).join('');
+      });
+    }
+    function setColor(p, id) {
+      if (state.colors[other(p)] === id) return;
+      state.colors[p] = id;
+      try { localStorage.setItem('wtsColors', JSON.stringify(state.colors)); } catch (e) {}
+      playSound('select');
+      renderSetupUI(); renderAll(true);
+      broadcastState();
+    }
+
+    function showModal(id) { $(id).classList.remove('hidden'); $(id).classList.add('flex'); }
+    function hideModal(id) { $(id).classList.add('hidden'); $(id).classList.remove('flex'); }
+
+    // =====================================================================
+    // Sound
+    // =====================================================================
+    let audio = null, soundOn = true;
+    try { soundOn = localStorage.getItem('wtsSound') !== 'off'; } catch (e) {}
+    function tone(freq, dur, type = 'sine', vol = 0.12, delay = 0) {
+      if (!soundOn) return;
+      try {
+        audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+        const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + delay;
+        o.type = type; o.frequency.setValueAtTime(freq, t);
+        g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + dur);
+      } catch (e) {}
+    }
+    function playSound(kind) {
+      if (kind === 'line') tone(520, .08, 'triangle', .1);
+      else if (kind === 'box') { tone(660, .1, 'triangle'); tone(880, .14, 'triangle', .12, .08); }
+      else if (kind === 'win') [523, 659, 784, 1047].forEach((f, i) => tone(f, .2, 'triangle', .12, i * .11));
+      else if (kind === 'invalid') tone(160, .12, 'sawtooth', .06);
+      else tone(440, .05, 'sine', .06);
+    }
+    function toggleSound() {
+      soundOn = !soundOn;
+      try { localStorage.setItem('wtsSound', soundOn ? 'on' : 'off'); } catch (e) {}
+      $('soundBtn').textContent = soundOn ? '🔊' : '🔇';
+      if (soundOn) playSound('select');
+    }
+
+    // =====================================================================
+    // Online play (PeerJS) — same approach as the other CCC games.
+    // Room creator = Player 1, friend = Player 2. After every change, the whole
+    // game state is sent to the other device.
+    // =====================================================================
+    const NET_PREFIX = 'ccc-wts-';
+    const SYNC_KEYS = ['R', 'C', 'lines', 'boxes', 'currentTurn', 'score', 'wins', 'winner', 'lastLine', 'lastBoxes', 'moveSeq', 'colors'];
+    const net = { peer: null, conn: null, role: null, roomCode: '', localSeat: null, connected: false };
+    let applyingRemote = false;
+    const isOnlineMatch = () => net.connected;
+
+    const EXTRA_TURN_SERVERS = [];
+    const PEER_OPTIONS = {
+      debug: 1,
+      config: { iceServers: [
+        { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] },
+        { urls: 'stun:stun.cloudflare.com:3478' },
+        { urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp' },
+        ...EXTRA_TURN_SERVERS
+      ] }
+    };
+    const SERVER_TIMEOUT_MS = 12000, CONNECT_TIMEOUT_MS = 20000;
+    const LINK_FAILED_TIP = "Couldn't link the two devices — one of the networks is blocking a direct connection. " +
+      'Try a different network (e.g. switch one device to mobile data or another Wi-Fi) and turn off any VPN.';
+
+    function watchServer(peer) {
+      setTimeout(() => {
+        if (net.peer !== peer || peer.open) return;
+        leaveRoom();
+        setOnlineMsg("Can't reach the online server. Check your internet connection and try again.", 'text-rose-400');
+      }, SERVER_TIMEOUT_MS);
+    }
+    function connectionFailed(conn) {
+      if (net.conn !== conn) return;
+      net.conn = null;
+      try { conn.close(); } catch (e) {}
+      if (net.role === 'HOST') setOnlineMsg('A friend tried to join but the link failed. ' + LINK_FAILED_TIP + ' The room is still open — they can try again.', 'text-rose-400');
+      else { leaveRoom(); setOnlineMsg(LINK_FAILED_TIP, 'text-rose-400'); }
+    }
+    function makeRoomCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      return Array.from({ length: 5 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+    }
+    function setOnlineMsg(text, cls = 'text-slate-300') { $('onlineMsg').textContent = text; $('onlineMsg').className = `text-xs mt-3 min-h-[1rem] text-center ${cls}`; }
+    const inviteLink = () => `${location.origin}${location.pathname}?room=${net.roomCode}`;
+    function copyInviteLink() {
+      const input = $('inviteLinkInput');
+      input.select();
+      (navigator.clipboard?.writeText(input.value) ?? Promise.reject())
+        .catch(() => document.execCommand('copy'))
+        .finally(() => { $('copyLinkBtn').textContent = 'Copied!'; setTimeout(() => { $('copyLinkBtn').textContent = 'Copy link'; }, 1500); });
+    }
+    function renderOnlineUI() {
+      const inRoom = !!net.peer;
+      $('onlineLobby').classList.toggle('hidden', inRoom);
+      $('onlineRoom').classList.toggle('hidden', !inRoom);
+      $('roomCodeText').textContent = net.roomCode;
+      $('inviteBox').classList.toggle('hidden', net.role !== 'HOST');
+      if (net.role === 'HOST') $('inviteLinkInput').value = inviteLink();
+      const btn = $('onlineBtn');
+      if (isOnlineMatch()) {
+        btn.innerHTML = `🟢<span class="hidden sm:inline"> ${net.roomCode} • You are ${theme(net.localSeat).name}</span>`;
+        btn.className = 'px-3 py-2.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/50 text-xs sm:text-sm font-bold text-emerald-300 transition active:scale-95';
+      } else if (inRoom) {
+        btn.innerHTML = `🟡<span class="hidden sm:inline"> ${net.roomCode || '…'}</span>`;
+        btn.className = 'px-3 py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/50 text-xs sm:text-sm font-bold text-amber-300 transition active:scale-95';
+      } else {
+        btn.innerHTML = '🌐<span class="hidden sm:inline"> Online</span>';
+        btn.className = 'px-3 py-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700/80 text-xs sm:text-sm font-semibold text-slate-200 transition active:scale-95';
+      }
+      renderHeader();
+    }
+    function leaveRoom() {
+      const { peer, conn } = net;
+      Object.assign(net, { peer: null, conn: null, role: null, roomCode: '', localSeat: null, connected: false });
+      try { conn?.close(); } catch (e) {}
+      try { peer?.destroy(); } catch (e) {}
+      renderOnlineUI(); renderAll(true);
+    }
+    function peerLibraryReady() {
+      if (typeof Peer !== 'undefined') return true;
+      setOnlineMsg('Could not load the online library. Check your internet connection and refresh.', 'text-rose-400');
+      return false;
+    }
+    function createRoom() {
+      if (!peerLibraryReady()) return;
+      leaveRoom();
+      const code = makeRoomCode(), peer = new Peer(NET_PREFIX + code, PEER_OPTIONS);
+      Object.assign(net, { peer, role: 'HOST', roomCode: code });
+      renderOnlineUI();
+      setOnlineMsg('Creating room…');
+      peer.on('open', () => setOnlineMsg('Room ready! Send the code or link to your friend. Waiting for them to join…', 'text-amber-300'));
+      peer.on('connection', conn => {
+        if (net.conn && net.conn.open) { conn.on('open', () => { conn.send({ type: 'full' }); setTimeout(() => conn.close(), 500); }); return; }
+        if (net.conn) { const stale = net.conn; net.conn = null; try { stale.close(); } catch (e) {} }
+        setOnlineMsg('Friend found — linking the two devices…', 'text-amber-300');
+        attachConnection(conn);
+      });
+      peer.on('disconnected', () => { if (net.peer === peer && !peer.destroyed) peer.reconnect(); });
+      watchServer(peer);
+      peer.on('error', err => {
+        if (net.peer !== peer) return;
+        if (err.type === 'unavailable-id') return createRoom();
+        leaveRoom();
+        setOnlineMsg(`Connection error (${err.type}). Please try again.`, 'text-rose-400');
+      });
+    }
+    function joinRoom(codeArg) {
+      if (!peerLibraryReady()) return;
+      const code = (codeArg || $('joinCodeInput').value).trim().toUpperCase();
+      if (!code) return setOnlineMsg('Enter a room code first.', 'text-rose-400');
+      leaveRoom();
+      const peer = new Peer(PEER_OPTIONS);
+      Object.assign(net, { peer, role: 'GUEST', roomCode: code });
+      renderOnlineUI();
+      setOnlineMsg(`Connecting to room ${code}…`);
+      peer.on('open', () => { setOnlineMsg(`Reaching your friend in room ${code}…`); attachConnection(peer.connect(NET_PREFIX + code, { reliable: true })); });
+      watchServer(peer);
+      peer.on('error', err => {
+        if (net.peer !== peer) return;
+        leaveRoom();
+        setOnlineMsg(err.type === 'peer-unavailable' ? `Room ${code} not found. Check the code, or ask your friend to create a new room.` : `Connection error (${err.type}). Please try again.`, 'text-rose-400');
+      });
+    }
+    function attachConnection(conn) {
+      net.conn = conn;
+      const timer = setTimeout(() => { if (!conn.open) connectionFailed(conn); }, CONNECT_TIMEOUT_MS);
+      const poll = setInterval(() => {
+        const ice = conn.peerConnection && conn.peerConnection.iceConnectionState;
+        if (ice === 'failed' && !conn.open) connectionFailed(conn);
+        if (net.conn !== conn || conn.open) clearInterval(poll);
+      }, 1000);
+      const stopWatching = () => { clearTimeout(timer); clearInterval(poll); };
+      let opened = false;
+      conn.on('open', () => {
+        stopWatching(); opened = true;
+        net.localSeat = net.role === 'HOST' ? 'P1' : 'P2';
+        net.connected = true;
+        state.vsBot = false; bot.gen++;
+        renderOnlineUI();
+        setOnlineMsg(`Connected! You play ${theme(net.localSeat).name}.`, 'text-emerald-300');
+        if (net.role === 'HOST') { state.wins = { P1: 0, P2: 0 }; startNewGame('RANDOM'); } else renderAll(true);
+        setTimeout(() => hideModal('onlineModal'), 1000);
+      });
+      conn.on('data', handleNetMessage);
+      const onLost = () => {
+        stopWatching();
+        if (net.conn !== conn) return;
+        if (!opened) return connectionFailed(conn);
+        leaveRoom();
+        setOnlineMsg('Opponent disconnected. You can keep playing on this device, or create a new room.', 'text-rose-400');
+        showModal('onlineModal');
+      };
+      conn.on('close', onLost);
+      conn.on('error', onLost);
+    }
+    function broadcastState() {
+      if (!isOnlineMatch() || !net.conn?.open || applyingRemote) return;
+      const snap = { type: 'state' };
+      SYNC_KEYS.forEach(k => { snap[k] = state[k]; });
+      net.conn.send(JSON.parse(JSON.stringify(snap)));
+    }
+    function handleNetMessage(msg) {
+      if (!msg || typeof msg !== 'object') return;
+      if (msg.type === 'full') { leaveRoom(); setOnlineMsg('That room already has 2 players.', 'text-rose-400'); return; }
+      if (msg.type !== 'state') return;
+      const prevSeq = state.moveSeq, hadWinner = state.winner, sizeChanged = msg.R !== state.R || msg.C !== state.C;
+      applyingRemote = true;
+      SYNC_KEYS.forEach(k => { if (k in msg) state[k] = msg[k]; });
+      if (sizeChanged || !G || G.N !== state.lines.length) G = geom(state.R, state.C);
+      hideModal('setupModal');
+      if (!state.winner) hideModal('gameOverModal');
+      const isMove = state.moveSeq > prevSeq;
+      renderAll(!isMove);
+      if (isMove) {
+        playSound(state.lastBoxes.length ? 'box' : 'line');
+        if (state.lastBoxes.length && !state.winner) flashHint(`🟩 ${theme(state.currentTurn).name} claimed ${state.lastBoxes.length === 2 ? 'two boxes' : 'a box'} — draws again!`, 'text-emerald-400');
+      } else if (state.moveSeq === 0) playSound('select');
+      if (state.winner && !hadWinner) finishGame();
+      applyingRemote = false;
+    }
+
+    // =====================================================================
+    // Start
+    // =====================================================================
+    window.addEventListener('load', () => {
+      $('soundBtn').textContent = soundOn ? '🔊' : '🔇';
+      state.R = state.C = SIZES.includes(pending.R) ? pending.R : 5;
+      state.vsBot = !!pending.vsBot; state.level = pending.level; state.human = pending.human;   // last used opponent
+      renderOnlineUI();
+      startNewGame('RANDOM');
+      const roomFromLink = new URLSearchParams(location.search).get('room');
+      if (roomFromLink) { $('joinCodeInput').value = roomFromLink.toUpperCase(); showModal('onlineModal'); joinRoom(roomFromLink); }
+    });
+  </script>
+</body>
+</html>

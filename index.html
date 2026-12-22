@@ -90,6 +90,32 @@
   a.card{background:rgba(28,33,64,var(--card-alpha,.2)); backdrop-filter:blur(3px); -webkit-backdrop-filter:blur(3px)}
   .search,.chip{background:rgba(22,26,46,.85)}
 
+  /* ===== Search + filter buttons (Main Menu only) =====
+     Computer: wide round search bar, glowing pill buttons in one row.
+     Phone (≤600px): search bar, then a 4 × 2 grid of glowing icon tiles. */
+  .tools{flex-direction:column;align-items:center;gap:16px}
+  .search{flex:none;width:100%;max-width:560px;padding:13px 18px 13px 44px;font-size:16px;border-radius:999px;
+    background:rgba(22,26,46,.85) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' fill='none' stroke='%239aa1c7' stroke-width='2.2'%3E%3Ccircle cx='8' cy='8' r='6'/%3E%3Cpath d='M13 13l4 4'/%3E%3C/svg%3E") no-repeat 16px center}
+  .search:focus{border-color:#818cf8;box-shadow:0 0 16px #818cf880}
+  .chiprow{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+  .chip{--g:#a5b4fc;display:inline-flex;align-items:center;gap:6px;border-radius:999px;color:var(--text);
+    border-color:color-mix(in srgb,var(--g) 55%,transparent);
+    box-shadow:0 0 10px color-mix(in srgb,var(--g) 35%,transparent),inset 0 0 8px color-mix(in srgb,var(--g) 15%,transparent);transition:.2s}
+  .chip:hover{color:var(--text);transform:translateY(-1px);
+    box-shadow:0 0 18px color-mix(in srgb,var(--g) 60%,transparent),inset 0 0 10px color-mix(in srgb,var(--g) 25%,transparent)}
+  .chip.active{background:color-mix(in srgb,var(--g) 85%,#000);border-color:var(--g);color:#0b0e1c;font-weight:700;
+    box-shadow:0 0 22px color-mix(in srgb,var(--g) 75%,transparent),0 0 44px color-mix(in srgb,var(--g) 35%,transparent)}
+  .chip[data-f=family]{--g:var(--family)} .chip[data-f=multi]{--g:var(--multi)} .chip[data-f=puzzle]{--g:var(--puzzle)}
+  .chip[data-f=games]{--g:var(--games)} .chip[data-f=pools]{--g:var(--pools)} .chip[data-f=calc]{--g:var(--calc)} .chip[data-f=tools]{--g:var(--tools)}
+  .chip[data-f=all] .ic{display:none}            /* "All" has no icon on computers */
+  @media (max-width:600px){
+    .search{max-width:none;padding:13px 18px;text-align:center;background-image:none}
+    .chiprow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:100%}
+    .chip{flex-direction:column;gap:2px;padding:10px 4px;border-radius:12px;font-size:12px}
+    .chip .ic{font-size:22px;line-height:1}
+    .chip[data-f=all] .ic{display:inline}
+  }
+
   /* ===== Floating page settings ===== */
   html.no-bg{background:radial-gradient(1200px 600px at 10% -10%,#2a2f6b55,transparent),
        radial-gradient(900px 500px at 110% 10%,#4ecdc422,transparent),#0f1220;background-attachment:fixed}
@@ -140,6 +166,66 @@
   @media (max-width:420px){.egg-toast{padding:20px 18px}}
   .egg-toast.show{opacity:1;transform:translate(-50%,-50%) scale(1);pointer-events:auto}
   .egg-toast button{border:0;border-radius:12px;padding:11px 22px;background:#6366f1;color:#fff;font-size:16px;font-weight:700;cursor:pointer;white-space:nowrap}
+
+  /* ===== What's New (short changelog) ===== */
+  .cl{--c:#fbbf24}
+  .cl.open .fb-chev{transform:rotate(90deg)}
+  .cl-latest{font-size:12px;font-weight:600;color:var(--muted);text-transform:none;letter-spacing:0;margin-left:4px}
+  .cl-box{background:rgba(8,8,8,.86);border:1px solid var(--line);border-radius:12px;padding:6px 20px;
+    backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+  .cl-box[hidden]{display:none}
+  .cl-row{display:flex;gap:14px;align-items:flex-start;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+  .cl-row:last-child{border-bottom:0}
+  .cl-date{flex:none;width:104px;white-space:nowrap;font-size:13px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums;padding-top:4px}
+  .cl-items{display:flex;flex-wrap:wrap;gap:8px}
+  .cl-item{display:inline-flex;align-items:center;gap:7px;padding:5px 6px 5px 12px;border-radius:999px;border:1px solid var(--line);
+    background:#12162a;color:var(--text);font-size:13.5px;font-weight:600;text-decoration:none}
+  a.cl-item:hover{border-color:#818cf8}
+  .cl-tag{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;padding:2px 8px;border-radius:999px}
+  .cl-tag.added{background:#10b98126;color:#34d399}
+  .cl-tag.rebuild{background:#f59e0b26;color:#fbbf24}
+  .cl-tag.updated{background:#6366f133;color:#a5b4fc}
+  @media (max-width:560px){.cl-latest{display:none}.cl-row{flex-direction:column;gap:6px}.cl-date{width:auto;padding-top:0}.cl-box{padding:4px 16px}}
+
+  /* ===== Feedback & Ideas (sent to a Google Form) ===== */
+  .fb{--c:#818cf8}
+  .fb-box{background:rgba(8,8,8,.86);border:1px solid var(--line);border-radius:12px;padding:20px;
+    backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+  .fb-toggle{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:8px;border-radius:8px}
+  .fb-toggle:focus-visible{outline:2px solid #818cf8;outline-offset:4px}
+  .fb-toggle:hover{color:var(--text)}
+  .fb-chev{display:inline-block;font-size:12px;transition:transform .2s}
+  .fb.open .fb-chev{transform:rotate(90deg)}
+  .fb-box[hidden]{display:none}
+  .fb-box p.fb-intro{color:var(--muted);font-size:14px;margin:0 0 16px}
+  .fb-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .fb-field{display:flex;flex-direction:column;gap:6px}
+  .fb-field.full{grid-column:1/-1}
+  .fb-field label,.fb-field .fb-label{font-size:12.5px;font-weight:600;color:var(--muted)}
+  .fb-field label b{color:#f87171;font-weight:700}
+  .fb select,.fb textarea,.fb input[type=text]{background:#12162a;color:var(--text);border:1px solid var(--line);border-radius:12px;
+    padding:10px 12px;font:inherit;font-size:14px;width:100%;box-sizing:border-box}
+  .fb textarea{min-height:110px;resize:vertical}
+  .fb select:focus,.fb textarea:focus,.fb input[type=text]:focus{outline:2px solid #6366f1;outline-offset:0}
+  .fb-kinds{display:flex;gap:8px;flex-wrap:wrap}
+  .fb-kinds label{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);
+    background:#12162a;color:var(--text);font-size:13.5px;font-weight:600;cursor:pointer;transition:.15s}
+  .fb-kinds input{position:absolute;opacity:0;pointer-events:none}
+  .fb-kinds label:has(input:checked){background:#6366f1;border-color:#6366f1;color:#fff}
+  .fb-kinds label:has(input:focus-visible){outline:2px solid #818cf8;outline-offset:2px}
+  .fb-hp{position:absolute!important;left:-9999px!important;width:1px;height:1px;overflow:hidden}   /* honeypot: hidden from people */
+  .fb-foot{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:16px}
+  .fb-send{border:0;border-radius:12px;padding:11px 22px;background:#6366f1;color:#fff;font:inherit;font-size:15px;font-weight:700;cursor:pointer;transition:.15s}
+  .fb-send:hover{background:#4f46e5}
+  .fb-send:disabled{opacity:.5;cursor:default}
+  .fb-count{font-size:12px;color:var(--muted);margin-left:auto}
+  .fb-msg{font-size:13.5px}
+  .fb-msg.err{color:#f87171}
+  .fb-done{text-align:center;padding:26px 10px}
+  .fb-done .big{font-size:42px}
+  .fb-done h3{font-family:'Fredoka',sans-serif;font-weight:600;font-size:22px;margin:6px 0}
+  .fb-done p{color:var(--muted);margin:0 0 16px}
+  @media (max-width:560px){.fb-grid{grid-template-columns:1fr}.fb-box{padding:16px}}
 </style>
 <link rel="stylesheet" href="assets/ccc.css">   <!-- shared fonts (Plus Jakarta Sans + Fredoka); the Main Menu keeps its own colours -->
 </head>
@@ -166,14 +252,16 @@
     <p>Scorecards, game trackers, prediction pools &amp; handy calculators</p>
     <div class="tools">
       <input class="search" id="q" type="search" placeholder="Search apps…" aria-label="Search apps">
-      <button class="chip active" data-f="all">All</button>
-      <button class="chip" data-f="family">🌳 Family</button>
-      <button class="chip" data-f="multi">🎮 Multiplayer</button>
-      <button class="chip" data-f="puzzle">🧩 Puzzles</button>
-      <button class="chip" data-f="games">🃏 Games</button>
-      <button class="chip" data-f="pools">🏆 Pools</button>
-      <button class="chip" data-f="calc">🧮 Calculators</button>
-      <button class="chip" data-f="tools">🛠️ Utilities</button>
+      <div class="chiprow" role="group" aria-label="Filter apps">
+        <button class="chip active" data-f="all"><span class="ic" aria-hidden="true">✨</span><span class="lb">All</span></button>
+        <button class="chip" data-f="family"><span class="ic" aria-hidden="true">🌳</span><span class="lb">Family</span></button>
+        <button class="chip" data-f="multi"><span class="ic" aria-hidden="true">🎮</span><span class="lb">Multiplayer</span></button>
+        <button class="chip" data-f="puzzle"><span class="ic" aria-hidden="true">🧩</span><span class="lb">Puzzles</span></button>
+        <button class="chip" data-f="games"><span class="ic" aria-hidden="true">🃏</span><span class="lb">Games</span></button>
+        <button class="chip" data-f="pools"><span class="ic" aria-hidden="true">🏆</span><span class="lb">Pools</span></button>
+        <button class="chip" data-f="calc"><span class="ic" aria-hidden="true">🧮</span><span class="lb">Calculators</span></button>
+        <button class="chip" data-f="tools"><span class="ic" aria-hidden="true">🛠️</span><span class="lb">Utilities</span></button>
+      </div>
     </div>
   </header>
 
@@ -196,13 +284,19 @@
         <div class="icon">🥤</div>
         <div><h3>Double Layer Tic-Tac-Toe <span class="arrow">→</span></h3>
           <p>Tic-tac-toe with nesting cups. Bigger cups cover smaller ones; in Alive mode you can move cups and revive the ones underneath.</p>
-          <span class="tag">2 players · Online rooms</span></div>
+          <span class="tag">2 players · vs Bot · Online rooms</span></div>
       </a>
       <a class="card multi" href="dotz.html">
         <div class="icon">⭕</div>
         <div><h3>Dots (Tochki) <span class="arrow">→</span></h3>
           <p>Place X or O on grid points and close loops around your opponent to capture territory. Control over 50% to win.</p>
-          <span class="tag">2 players · Online rooms</span></div>
+          <span class="tag">2 players · vs Bot · Online rooms</span></div>
+      </a>
+      <a class="card multi" href="win-the-square.html">
+        <div class="icon">🟥</div>
+        <div><h3>Win the Square <span class="arrow">→</span></h3>
+          <p>Dots &amp; Boxes: take turns drawing lines between dots. Close the 4th side of a box to claim it and go again. Most squares wins!</p>
+          <span class="tag">2 players · vs Bot · Online rooms</span></div>
       </a>
     </div>
   </section>
@@ -298,6 +392,74 @@
   </section>
 
   <p class="empty" id="empty">No apps match your search.</p>
+
+  <!-- ===== What's New: short changelog (edit the CHANGES list in the script near the bottom) ===== -->
+  <section class="cl" id="whats-new">
+    <h2><button type="button" class="fb-toggle" id="clToggle" aria-expanded="false" aria-controls="clBox">What's New 📝 <span class="fb-chev" aria-hidden="true">▶</span><span class="cl-latest" id="clLatest"></span></button></h2>
+    <div class="cl-box" id="clBox" hidden></div>
+  </section>
+
+  <!-- ===== Feedback & Ideas: answers go to the "CCC Apps Feedback" Google Form ===== -->
+  <section class="fb" id="feedback">
+    <h2><button type="button" class="fb-toggle" id="fbToggle" aria-expanded="false" aria-controls="fbBox">Feedback &amp; Ideas 💡 <span class="fb-chev" aria-hidden="true">▶</span></button></h2>
+    <div class="fb-box" id="fbBox" hidden>
+      <form id="fbForm" novalidate>
+        <p class="fb-intro">Found a bug, or have an idea to make one of the apps better? Tell me here — every message is read. 🙏</p>
+        <div class="fb-grid">
+          <div class="fb-field">
+            <label for="fbApp">Which app? <b>*</b></label>
+            <select id="fbApp" required>
+              <option value="">Choose an app…</option>
+              <option>General / new app idea</option>
+              <option>Main Menu (this page)</option>
+              <option>Chuah Family Tree</option>
+              <option>Double Layer Tic-Tac-Toe</option>
+              <option>Dots (Tochki)</option>
+              <option>Fix the L-Block</option>
+              <option>Chor Dai Dee Scorecard</option>
+              <option>Chor Dai Dee for 3</option>
+              <option>CNY Ngao Master</option>
+              <option>Poker Tracker</option>
+              <option>World Cup 2026 Pool</option>
+              <option>Pickleball Betting Pool</option>
+              <option>TNB Electricity Bill</option>
+              <option>IAL UMS Converter</option>
+              <option>SVG Editor</option>
+            </select>
+          </div>
+          <div class="fb-field">
+            <span class="fb-label">What kind of feedback?</span>
+            <div class="fb-kinds" role="radiogroup" aria-label="What kind of feedback?">
+              <label><input type="radio" name="fbKind" value="🐞 Bug / something not working">🐞 Bug</label>
+              <label><input type="radio" name="fbKind" value="💡 Idea / improvement" checked>💡 Idea</label>
+              <label><input type="radio" name="fbKind" value="👍 Praise">👍 Praise</label>
+            </div>
+          </div>
+          <div class="fb-field full">
+            <label for="fbMsg">Your message <b>*</b></label>
+            <textarea id="fbMsg" maxlength="2000" placeholder="What happened, or what would you like to see?" required></textarea>
+          </div>
+          <div class="fb-field full">
+            <label for="fbName">Your name or contact (optional)</label>
+            <input type="text" id="fbName" maxlength="120" placeholder="So I can reply — leave blank to stay anonymous" autocomplete="name">
+          </div>
+          <!-- honeypot: people never see this box; spam bots fill it in -->
+          <div class="fb-hp" aria-hidden="true"><label>Website <input type="text" id="fbWebsite" tabindex="-1" autocomplete="off"></label></div>
+        </div>
+        <div class="fb-foot">
+          <button type="submit" class="fb-send" id="fbSend">Send feedback</button>
+          <span class="fb-msg" id="fbStatus" role="status"></span>
+          <span class="fb-count" id="fbCount">0 / 2000</span>
+        </div>
+      </form>
+      <div class="fb-done" id="fbDone" hidden>
+        <div class="big">🙏</div>
+        <h3>Thank you!</h3>
+        <p>Your feedback has been sent to CCC.</p>
+        <button type="button" class="fb-send" id="fbAgain">Send another</button>
+      </div>
+    </div>
+  </section>
 
   <footer>
    <div class="footer-box">
@@ -504,7 +666,7 @@
 <script>
   // Floating page settings: card transparency + background image on/off (remembered on this device)
   (function(){
-    const DEFAULTS = { transparency: 95, bg: true, egg: true, avatar: AVATARS[0] && AVATARS[0].id };
+    const DEFAULTS = { transparency: 95, bg: true, egg: true, avatar: 'auto', v: 2 };
     const KEY = 'cccMenuSettings';
     const root = document.documentElement;
     const box = document.getElementById('settings');
@@ -514,11 +676,31 @@
     const bgToggle = document.getElementById('bgToggle');
     const eggToggle = document.getElementById('eggToggle');
     const avatarSelect = document.getElementById('avatarSelect');
+    avatarSelect.add(new Option('🔄 Auto (every hour)', 'auto'));
     AVATARS.forEach(a => avatarSelect.add(new Option(a.name, a.id)));
     document.getElementById('avatarRow').hidden = AVATARS.length < 2;
 
     let settings = { ...DEFAULTS };
-    try { Object.assign(settings, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) {}
+    Object.assign(settings, saved);
+    // settings saved before "Auto" existed: switch the avatar to Auto once
+    if (saved.v !== 2) { settings.avatar = 'auto'; settings.v = 2; }
+
+    // Auto: a different avatar each clock hour (everyone sees the same one at the same hour)
+    function hourlyAvatar(){ return AVATARS[Math.floor(Date.now() / 3600000) % AVATARS.length].id; }
+    function avatarToShow(){ return settings.avatar === 'auto' ? hourlyAvatar() : settings.avatar; }
+    let hourTimer = null;
+    function scheduleNextHour(){
+      clearTimeout(hourTimer);
+      if (settings.avatar !== 'auto') return;
+      const ms = 3600000 - (Date.now() % 3600000) + 500;      // just after the next o'clock
+      hourTimer = setTimeout(() => { if (settings.bg) setAvatar(hourlyAvatar()); scheduleNextHour(); }, ms);
+    }
+    // a tab left asleep (e.g. phone screen off) catches up when shown again
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && settings.avatar === 'auto' && settings.bg) { setAvatar(hourlyAvatar()); scheduleNextHour(); }
+    });
 
     function apply(save) {
       root.style.setProperty('--card-alpha', (1 - settings.transparency / 100).toFixed(2));
@@ -530,7 +712,8 @@
       root.classList.toggle('egg-off', settings.egg === false);
       if (settings.egg === false && window.cccFixScreen) window.cccFixScreen();
       avatarSelect.value = settings.avatar;
-      if (settings.bg) setAvatar(settings.avatar);
+      if (settings.bg) setAvatar(avatarToShow());
+      scheduleNextHour();
       if (save) { try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch (e) {} }
     }
 
@@ -711,6 +894,146 @@
       const det = shakeDetector(35, 6, 1000, () => crack(mx, my));
       addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; if (lastX != null) det(e.clientX - lastX); lastX = e.clientX; }, { passive: true });
     }
+  })();
+</script>
+<script>
+  // Smooth open / close for the folding sections (What's New, Feedback & Ideas).
+  // Grows or shrinks the box's height with a fade; skipped if the device asks for less motion.
+  function cccSlide(box, open, onDone) {
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (box._anim) { box._anim.cancel(); box._anim = null; }
+    if (open) box.hidden = false;
+    if (still || !box.animate) { box.hidden = !open; onDone && onDone(); return; }
+    const h = box.scrollHeight;
+    const frames = [
+      { height: '0px', opacity: 0, transform: 'translateY(-8px)', paddingTop: '0px', paddingBottom: '0px' },
+      { height: h + 'px', opacity: 1, transform: 'translateY(0)' }
+    ];
+    box.style.overflow = 'hidden';
+    const a = box._anim = box.animate(open ? frames : frames.slice().reverse(),
+      { duration: open ? 340 : 260, easing: open ? 'cubic-bezier(.2,.8,.2,1)' : 'cubic-bezier(.4,0,.6,1)' });
+    a.onfinish = () => {
+      box._anim = null;
+      box.style.overflow = '';
+      if (!open) box.hidden = true;
+      onDone && onDone();
+    };
+  }
+</script>
+<script>
+  // What's New — short changelog. Newest first. One line per date: [App] Added / Rebuild / Updated.
+  //   [app name, 'Added' | 'Rebuild' | 'Updated', page link (optional)]
+  // (The full details stay in CHANGELOG.md.)
+  const CHANGES = [
+    { date: '2026-12-22', items: [
+      ['Win the Square', 'Added', 'win-the-square.html'],
+      ['Double Layer Tic-Tac-Toe', 'Updated', 'double-layer-tic-tac-toe.html'] ] },
+    { date: '2026-12-21', items: [
+      ['Dots (Tochki)', 'Updated', 'dotz.html'],
+      ['Fix the L-Block', 'Rebuild', 'fix_the_l_block.html'],
+      ['Main Menu', 'Updated'] ] },
+    { date: '2026-12-10', items: [
+      ['Chuah Family Tree', 'Updated', 'chuah_family_tree.html'],
+      ['Main Menu', 'Updated'] ] },
+    { date: '2026-12-09', items: [
+      ['Chuah Family Tree', 'Added', 'chuah_family_tree.html'],
+      ['Fix the L-Block', 'Added', 'fix_the_l_block.html'],
+      ['Main Menu', 'Rebuild'] ] },
+    { date: '2026-12-07', items: [
+      ['Main Menu', 'Added'],
+      ['Double Layer Tic-Tac-Toe', 'Added', 'double-layer-tic-tac-toe.html'],
+      ['Dots (Tochki)', 'Added', 'dotz.html'],
+      ['SVG Editor', 'Added', 'svg-editor.html'] ] },
+    { date: '2026-Summer', items: [
+      ['Poker Tracker', 'Added', 'https://ccchuah80.github.io/PokerManager/'],
+      ['World Cup 2026 Pool', 'Added', 'https://ccchuah80.github.io/WorldCup2026Prediction/'],
+      ['Pickleball Betting Pool', 'Added', 'https://ccchuah80.github.io/BettingPool/'],
+      ['IAL UMS Converter (by FriendlyFexr)', 'Added', 'https://friendlyfexr.github.io/IAL-Scorer/'] ] },
+    { date: '2026-Spring', items: [
+      ['Chor Dai Dee Scorecard', 'Added', 'https://ccchuah80.github.io/ChorDeeCalc/'],
+      ['Chor Dai Dee for 3', 'Added', 'https://ccchuah80.github.io/ChorDeeCalcfor3/'],
+      ['CNY Ngao Master', 'Added', 'https://ccchuah80.github.io/Cow-culator/'],
+      ['TNB Electricity Bill', 'Added', 'https://ccchuah80.github.io/MyTNBCalc/'] ] }
+  ];
+  (function(){
+    const box = document.getElementById('clBox'), tog = document.getElementById('clToggle'), sec = document.getElementById('whats-new');
+    const esc = t => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    box.innerHTML = CHANGES.map(d => `<div class="cl-row"><div class="cl-date">${d.date}</div><div class="cl-items">` +
+      d.items.map(([app, kind, href]) => {
+        const inner = `${esc(app)} <span class="cl-tag ${kind.toLowerCase()}">${kind}</span>`;
+        return href ? `<a class="cl-item" href="${href}">${inner}</a>` : `<span class="cl-item">${inner}</span>`;
+      }).join('') + '</div></div>').join('');
+    const first = CHANGES[0];
+    if (first) document.getElementById('clLatest').textContent = `· latest ${first.date}: ${first.items[0][0]} ${first.items[0][1]}`;
+    let isOpen = false;
+    function setOpen(open, animate){
+      isOpen = open; sec.classList.toggle('open', open); tog.setAttribute('aria-expanded', open);
+      if (animate) cccSlide(box, open, () => { if (open) box.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
+      else box.hidden = !open;
+    }
+    tog.addEventListener('click', () => setOpen(!isOpen, true));
+    if (location.hash === '#whats-new') setOpen(true);
+  })();
+</script>
+<script>
+  // Feedback & Ideas — sends the answers to the "CCC Apps Feedback" Google Form.
+  // Responses appear in Google Forms → CCC Apps Feedback → Responses.
+  (function(){
+    const FORM_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSe7uMbLDniSZVPxpcgrYqAoRudoLlgRsXqf2wI3LH3_4n1Kbw/formResponse';
+    const ENTRY = { app: 'entry.1466577766', kind: 'entry.1878322046', message: 'entry.2000444998', name: 'entry.1721415906' };
+    const WAIT_MS = 30000;              // one message every 30 s per visitor
+    const form = document.getElementById('fbForm'), done = document.getElementById('fbDone');
+    const app = document.getElementById('fbApp'), msg = document.getElementById('fbMsg'), nameEl = document.getElementById('fbName');
+    const send = document.getElementById('fbSend'), status = document.getElementById('fbStatus'), count = document.getElementById('fbCount');
+    let lastSent = 0;
+
+    // the form is folded away until "Feedback & Ideas 💡" is clicked
+    const sec = document.getElementById('feedback'), box = document.getElementById('fbBox'), tog = document.getElementById('fbToggle');
+    let isOpen = false;
+    function setOpen(open, animate){
+      isOpen = open; sec.classList.toggle('open', open); tog.setAttribute('aria-expanded', open);
+      if (animate) cccSlide(box, open, () => { if (open) box.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
+      else box.hidden = !open;
+    }
+    tog.addEventListener('click', () => {
+      setOpen(!isOpen, true);
+    });
+
+    // ?app=Dots%20(Tochki) pre-selects an app (for "Feedback" links from other pages)
+    const pre = new URLSearchParams(location.search).get('app');
+    if (pre && [...app.options].some(o => o.value === pre)) app.value = pre;
+    // opened automatically when linked to directly (…#feedback or ?app=…)
+    if (pre || location.hash === '#feedback'){ setOpen(true); setTimeout(() => sec.scrollIntoView({block:'start'}), 50); }
+
+    msg.addEventListener('input', () => { count.textContent = msg.value.length + ' / 2000'; });
+    function say(t, err){ status.textContent = t; status.classList.toggle('err', !!err); }
+    function thanks(){ form.hidden = true; done.hidden = false; }
+
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      if (!app.value){ say('Please choose an app.', true); app.focus(); return; }
+      if (msg.value.trim().length < 3){ say('Please write a short message.', true); msg.focus(); return; }
+      if (Date.now() - lastSent < WAIT_MS){ say('Thanks! Please wait a few seconds before sending another.', true); return; }
+      // honeypot filled in → a bot: pretend it worked and send nothing
+      if (document.getElementById('fbWebsite').value){ thanks(); return; }
+      const kind = (form.querySelector('input[name=fbKind]:checked') || {}).value || '';
+      const body = new URLSearchParams();
+      body.append(ENTRY.app, app.value);
+      if (kind) body.append(ENTRY.kind, kind);
+      body.append(ENTRY.message, msg.value.trim());
+      if (nameEl.value.trim()) body.append(ENTRY.name, nameEl.value.trim());
+      send.disabled = true; say('Sending…');
+      try {
+        // Google Forms doesn't let another site read its reply ("no-cors"), so only a network error can be detected
+        await fetch(FORM_URL, { method: 'POST', mode: 'no-cors', body });
+        lastSent = Date.now();
+        thanks();
+        msg.value = ''; nameEl.value = ''; count.textContent = '0 / 2000'; say('');
+      } catch (err) {
+        say('Could not send — please check your internet connection and try again.', true);
+      } finally { send.disabled = false; }
+    });
+    document.getElementById('fbAgain').addEventListener('click', () => { done.hidden = true; form.hidden = false; msg.focus(); });
   })();
 </script>
 </body>
