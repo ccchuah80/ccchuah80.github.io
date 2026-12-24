@@ -136,6 +136,20 @@
        radial-gradient(900px 500px at 110% 10%,#4ecdc422,transparent),#0f1220;background-attachment:fixed}
   html.no-bg #bg-art, html.no-bg #bg-shade{display:none}
   .settings{position:fixed;top:14px;right:14px;z-index:50;font-size:13px}
+  /* date + digital clock, left of the settings button */
+  .clock{position:fixed;top:14px;right:64px;z-index:49;height:42px;padding:0 14px;border-radius:999px;
+    display:flex;flex-direction:column;justify-content:center;align-items:flex-end;line-height:1.15;
+    border:1px solid var(--line);background:rgba(15,18,32,.85);color:var(--text);white-space:nowrap;
+    backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);box-shadow:0 6px 18px #0008;font-variant-numeric:tabular-nums}
+  .clock svg{display:block;height:17px;width:auto;fill:#ffd60a;filter:drop-shadow(0 0 3px #ffd60a99)}
+  .clock svg .off{opacity:.12}
+  .clock span{font-size:11px;color:var(--muted);margin-top:2px}
+  @media (max-width:600px){
+    .clock{top:17px;right:62px;height:36px;padding:0 10px}
+    .clock svg{height:11px}
+    .clock span{font-size:9.5px}
+    header{padding-top:16px}   /* keeps the logo clear of the clock on narrow phones */
+  }
   .settings-btn{width:42px;height:42px;border-radius:50%;border:1px solid var(--line);
     background:rgba(15,18,32,.85);color:var(--text);font-size:19px;cursor:pointer;
     backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);box-shadow:0 6px 18px #0008;
@@ -248,6 +262,33 @@
 <body>
 <div id="bg-art" aria-hidden="true"><pre></pre></div>
 <div id="bg-shade" aria-hidden="true"></div>
+<div class="clock" id="clock" role="timer" aria-live="off"><svg id="clockTime" aria-hidden="true"></svg><span id="clockDate"></span></div>
+<script>
+  // date + 7-segment LED clock from this device's own time
+  (function(){
+    const time = document.getElementById('clockTime'), date = document.getElementById('clockDate');
+    // segments in order a b c d e f g, drawn in a 10 x 18 digit
+    const SEG = ['2,0 8,0 9,1 8,2 2,2 1,1', '9,2 10,3 10,8 9,9 8,8 8,3', '9,9 10,10 10,15 9,16 8,15 8,10',
+                 '2,16 8,16 9,17 8,18 2,18 1,17', '1,9 2,10 2,15 1,16 0,15 0,10', '1,2 2,3 2,8 1,9 0,8 0,3', '2,8 8,8 9,9 8,10 2,10 1,9'];
+    const ON = ['abcdef','bc','abged','abgcd','fgbc','afgcd','afgedc','abc','abcdefg','abcdfg'];
+    const tick = () => {
+      const d = new Date();
+      const text = [d.getHours(), d.getMinutes(), d.getSeconds()].map(n => String(n).padStart(2, '0')).join(':');
+      let x = 0, out = '';
+      for (const ch of text) {
+        if (ch === ':') { out += `<rect x="${x}" y="4" width="2.4" height="2.4"/><rect x="${x}" y="11.6" width="2.4" height="2.4"/>`; x += 5; continue; }
+        out += `<g transform="translate(${x} 0)">` + SEG.map((p, i) => `<polygon points="${p}"${ON[ch].includes('abcdefg'[i]) ? '' : ' class="off"'}/>`).join('') + '</g>';
+        x += 12.5;
+      }
+      time.setAttribute('viewBox', `0 0 ${x - 2.5} 18`);
+      time.innerHTML = out;
+      date.textContent = d.toLocaleDateString('en-GB', { weekday:'short', day:'numeric', month:'short' });
+      document.getElementById('clock').setAttribute('aria-label', date.textContent + ', ' + text);
+      setTimeout(tick, 1000 - d.getMilliseconds());
+    };
+    tick();
+  })();
+</script>
 <div class="settings" id="settings">
   <button class="settings-btn" id="settingsBtn" type="button" aria-label="Page settings" aria-expanded="false" title="Page settings">⚙️</button>
   <div class="settings-panel" id="settingsPanel" role="dialog" aria-label="Page settings">
