@@ -3,29 +3,35 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Cannon Duel (Beta)</title>
+<title>Cannon Duel</title>
 <link rel="stylesheet" href="assets/ccc.css">
 <script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js" defer></script>
 <style>
   [hidden]{display:none!important}
-  main{max-width:900px;margin:0 auto;padding:10px}
-  .beta{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:1px;background:#f59e0b;color:#1c1200;border-radius:6px;padding:2px 6px;vertical-align:middle;margin-left:6px}
+  main{max-width:1320px;margin:0 auto;padding:10px}
   .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
   #menu{max-width:420px;margin:10px auto;display:grid;gap:10px;text-align:center}
   #menu h2{margin:8px 0 0;font-size:15px;opacity:.8}
   #menu .ccc-btn{min-height:48px}
   #board{position:relative}
-  #skies{margin-top:8px;gap:4px}
-  #skies .ccc-btn{min-height:38px;padding:4px 7px;font-size:12px}
-  @media (max-width:640px){ /* battlefield runs to both screen edges */
-    #board{margin:0 -10px;width:100vw;left:50%;margin-left:-50vw;margin-right:0} canvas,#over{border-radius:0} }
+  #wind{position:absolute;left:50%;top:6%;transform:translateX(-50%);transform-origin:50% 0;white-space:nowrap;pointer-events:none;font:800 13px system-ui,sans-serif;text-shadow:0 0 3px #000,0 1px 3px #000,0 0 6px #000}
+  #wind.pop{animation:windPop 2s ease-out}
+  @keyframes windPop{
+    0%{transform:translateX(-50%) scale(1)}
+    12%,62%{transform:translateX(-50%) scale(2.4);color:#ffd60a}
+    24%{transform:translate(-50%,14px) scale(2);color:#ffd60a}
+    36%{transform:translate(-50%,0) scale(2.4);color:#ffd60a}
+    46%{transform:translate(-50%,7px) scale(2.2);color:#ffd60a}
+    54%{transform:translate(-50%,0) scale(2.4);color:#ffd60a}
+    100%{transform:translateX(-50%) scale(1)}
+  }
   #snd{position:absolute;top:6px;right:6px;background:#0009}
   canvas{display:block;width:100%;aspect-ratio:3/2;border-radius:12px;touch-action:manipulation}
   #msg{text-align:center;min-height:24px;margin:8px 0;font-weight:700}
   #over{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:10px;background:#000a;border-radius:12px;color:#fff;text-align:center;padding:10px}
-  #over b{font-size:30px}
+  #over b{font-size:clamp(20px,6vw,30px)}
+  #over span{white-space:pre-line;font-size:14px;line-height:1.5}
   .ctl{display:grid;grid-template-columns:1fr;gap:8px}
-  @media (min-width:640px){.ctl{grid-template-columns:1fr 1fr}}
   .p{border:1px solid #8886;border-radius:12px;padding:8px 10px}
   .p label{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700}
   .p input[type=number]{width:104px;font:700 18px ui-monospace,monospace;text-align:right;padding:4px 8px;border-radius:8px;border:1px solid #8888;background:#0d1020;color:#fff}
@@ -35,21 +41,61 @@
   #fire{width:100%;min-height:52px;font-size:20px;margin-top:8px}
   #maths{margin-top:10px;border:1px solid #8886;border-radius:12px;padding:8px 12px;font-size:14px;line-height:1.7}
   #maths code{opacity:.75;font-size:12px}
+  /* guided calculator (maths challenge) */
+  #calc{margin:10px 0;border:2px solid #9bd6ff88;border-radius:12px;padding:10px;background:#14382c;color:#f4f1e8;font-size:15px}
+  #calc h3{margin:0 0 4px;font-size:16px}
+  #calc .how{font-size:12px;opacity:.85;margin:0 0 6px}
+  .tray{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+  .tile{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;border:0;border-radius:8px;background:#ffe98a;color:#1b1b1b;font:700 14px ui-monospace,monospace;padding:8px 9px;min-height:38px}
+  .tile.sel{outline:3px solid #fff;background:#fff}
+  .tile.ghost{position:fixed;z-index:70;pointer-events:none;transform:translate(-50%,-120%);box-shadow:0 8px 18px #0008}
+  .cstep{border-top:1px dashed #f4f1e866;padding:8px 0}
+  .eq{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:6px 0;font:700 16px ui-monospace,monospace}
+  .slot{min-width:58px;min-height:38px;border:2px dashed #f4f1e8aa;border-radius:8px;background:#0002;color:#f4f1e8;font:700 14px ui-monospace,monospace;padding:4px 6px}
+  .slot.full{border-style:solid;background:#ffffff22}
+  .slot.ok{border-color:#7dff9b;background:#7dff9b22}
+  .slot.bad{border-color:#ff8a7a;background:#ff8a7a33}
+  .res{color:#7dff9b;font-weight:700}
+  .whyBtn{margin-left:8px;border:1px solid #9bd6ff;border-radius:999px;background:transparent;color:#9bd6ff;font:700 13px system-ui,sans-serif;padding:4px 12px;min-height:30px;cursor:pointer}
+  .whyBtn[aria-expanded=true]{background:#9bd6ff;color:#10261f}
+  .why{margin:8px 0;padding:8px 10px;border-left:3px solid #9bd6ff;border-radius:6px;background:#0003;font-size:13px;line-height:1.7}
+  #mres .row{margin-top:6px}
   table{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
   td,th{padding:4px 6px;border-bottom:1px solid #8884;text-align:left}
-  #logwrap{max-height:220px;overflow:auto;margin-top:10px}
+  #logwrap{max-height:260px;overflow:auto;margin-top:10px}
+  #tools{justify-content:space-between;margin-top:10px}
   .sw{display:flex;gap:6px;align-items:center;font-weight:700;cursor:pointer}
   .note{font-size:12px;opacity:.7;text-align:center}
   #code{width:130px;min-height:44px;text-transform:uppercase;text-align:center;font:700 18px ui-monospace,monospace;letter-spacing:3px;border-radius:12px;border:1px solid #8888;background:#0d1020;color:#fff}
   #roomCode{font:800 34px ui-monospace,monospace;letter-spacing:6px}
   #link{width:100%;box-sizing:border-box;margin-bottom:6px;font-size:12px;padding:8px;border-radius:8px;border:1px solid #8888;background:#0d1020;color:#fff}
   #netMsg{min-height:20px;font-size:13px}
+
+  /* phones held upright: battlefield stays on top, edge to edge; the rest scrolls under it */
+  #stage{position:sticky;top:var(--top,56px);z-index:20;margin:-10px -10px 8px;background:#0b0f19;box-shadow:0 6px 12px #0006}
+  #stage canvas,#over{border-radius:0}
+  #msg{margin:0;padding:6px 10px;font-size:14px}
+  /* computers (and phones on their side): battlefield on the left, everything else on the right */
+  @media (min-width:900px), (orientation:landscape) and (min-width:600px){
+    #game{display:grid;grid-template-columns:minmax(0,1fr) clamp(260px,30%,360px);gap:14px;align-items:start}
+    #stage{top:calc(var(--top,56px) + 10px);margin:0;box-shadow:none;background:none}
+    #board{max-width:calc((100vh - var(--top,56px) - 70px) * 1.5);margin:0 auto}
+    #stage canvas,#over{border-radius:12px}
+  }
+  /* easter egg message: big, in the middle of the window; taps pass through it */
+  #secret{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:20px;pointer-events:none}
+  #secret div{max-width:460px;text-align:center;color:#fff;background:#111a36f2;border:3px solid #ffd60a;border-radius:20px;padding:22px 24px;box-shadow:0 20px 60px #000b;animation:pop .35s ease-out}
+  #secretIcon{display:block;font-size:56px;line-height:1.2}
+  #secret b{display:block;font-size:clamp(30px,9vw,44px);color:#ffd60a;line-height:1.15}
+  #secret p{font-size:clamp(18px,5vw,23px);font-weight:700;margin:10px 0}
+  #secret small{font-size:16px}
+  @keyframes pop{from{transform:scale(.5);opacity:0}to{transform:none;opacity:1}}
 </style>
 </head>
 <body class="ccc">
 <div class="ccc-topbar">
   <a class="ccc-home" href="index.html">← Main Menu</a>
-  <h1 class="ccc-pagetitle">Cannon Duel<span class="beta">Beta</span><small>Projectile motion game</small></h1>
+  <h1 class="ccc-pagetitle">Cannon Duel<small>Projectile motion game</small></h1>
 </div>
 <main>
   <section id="menu">
@@ -74,37 +120,51 @@
       <button class="ccc-btn" data-mode="hard">🤖 Hard</button>
     </div>
     <h2>Practise</h2>
-    <button class="ccc-btn" data-mode="train">🎯 Training mode</button>
-    <p class="note">Set the angle and speed, then fire. The first cannon to be hit loses, even by its own shot.<br>No air friction, g = 9.8 m/s².</p>
+    <div class="row"><button class="ccc-btn" data-mode="train">🎯 Training mode</button>
+      <button class="ccc-btn" data-mode="maths">📐 Maths challenge</button></div>
+    <h2>Planet mode</h2>
+    <button class="ccc-btn" id="planetBtn"></button>
+    <div id="planetBox" hidden>
+      <div class="row" id="planets"></div>
+      <p class="note">Then choose who you play:</p>
+      <div class="row"><button class="ccc-btn ccc-btn-sm" data-planet="two">👥 Two players</button><button class="ccc-btn ccc-btn-sm" data-planet="easy">🤖 Easy</button><button class="ccc-btn ccc-btn-sm" data-planet="medium">🤖 Medium</button><button class="ccc-btn ccc-btn-sm" data-planet="hard">🤖 Hard</button></div>
+    </div>
+    <p class="note">Each cannon has 3 lives, and you lose one even to your own shot. Every hit moves you to a new map.<br>Map 1 starts calm. The wind changes with each new map, or after 5 shots without a hit.<br>From map 3… expect a surprise.</p>
   </section>
 
   <section id="game" hidden>
-    <div class="row" style="justify-content:space-between;margin-bottom:8px">
-      <button class="ccc-btn ccc-btn-sm" id="back">☰ Modes</button>
-      <label class="sw"><input type="checkbox" id="showMaths"> Show the maths</label>
-      <button class="ccc-btn ccc-btn-sm" id="newMap">🗺 New map</button>
+    <div id="stage">
+      <div id="board">
+        <canvas id="cv" aria-label="Battlefield"></canvas>
+        <button class="ccc-btn ccc-btn-sm" id="snd" aria-label="Sound on or off">🔊</button>
+        <div id="wind" aria-live="polite"></div>
+        <div id="over" hidden><b id="winner"></b><span id="how"></span><button class="ccc-btn ccc-btn-primary" id="again">New game</button></div>
+      </div>
+      <div id="msg" aria-live="polite"></div>
     </div>
-    <div id="board">
-      <canvas id="cv" aria-label="Battlefield"></canvas>
-      <button class="ccc-btn ccc-btn-sm" id="snd" aria-label="Sound on or off">🔊</button>
-      <div id="over" hidden><b id="winner"></b><span id="how"></span><button class="ccc-btn ccc-btn-primary" id="again">New game</button></div>
+    <div id="side">
+      <div id="calc" hidden></div>
+      <div class="ctl">
+        <div class="p"><label>Angle (°) <input type="number" id="ang" min="0" max="90" step="0.01" inputmode="decimal"></label>
+          <input type="range" id="angR" min="0" max="90" step="0.01" aria-label="Angle slider">
+          <div class="steps" data-for="ang"></div></div>
+        <div class="p"><label>Velocity (m/s) <input type="number" id="vel" min="1" max="55" step="0.01" inputmode="decimal"></label>
+          <input type="range" id="velR" min="1" max="55" step="0.01" aria-label="Velocity slider">
+          <div class="steps" data-for="vel"></div></div>
+      </div>
+      <button class="ccc-btn ccc-btn-primary" id="fire">Fire !</button>
+      <div class="row" id="tools">
+        <button class="ccc-btn ccc-btn-sm" id="back">☰ Modes</button>
+        <label class="sw"><input type="checkbox" id="showMaths"> Show the maths</label>
+        <button class="ccc-btn ccc-btn-sm" id="newMap">🗺 New map</button>
+      </div>
+      <div id="maths" hidden></div>
+      <div id="logwrap"><b>Shot log</b><table><thead><tr><th>Shot</th><th>Angle</th><th>Velocity</th><th>Wind</th><th>Result</th></tr></thead><tbody id="log"></tbody></table></div>
+      <p class="note">Tree: 1 hit · Wall: 2 hits · Building: loses the floor you hit. The ground cannot be blasted.</p>
     </div>
-    <div id="skies" class="row" role="group" aria-label="Sky"></div>
-    <div id="msg" aria-live="polite"></div>
-    <div class="ctl">
-      <div class="p"><label>Angle (°) <input type="number" id="ang" min="0" max="90" step="0.01" inputmode="decimal"></label>
-        <input type="range" id="angR" min="0" max="90" step="0.01" aria-label="Angle slider">
-        <div class="steps" data-for="ang"></div></div>
-      <div class="p"><label>Velocity (m/s) <input type="number" id="vel" min="1" max="45" step="0.01" inputmode="decimal"></label>
-        <input type="range" id="velR" min="1" max="45" step="0.01" aria-label="Velocity slider">
-        <div class="steps" data-for="vel"></div></div>
-    </div>
-    <button class="ccc-btn ccc-btn-primary" id="fire">Fire !</button>
-    <div id="maths" hidden></div>
-    <div id="logwrap"><b>Shot log</b><table><thead><tr><th>Shot</th><th>Angle</th><th>Velocity</th><th>Result</th></tr></thead><tbody id="log"></tbody></table></div>
-    <p class="note">Tree: 1 hit · Wall: 2 hits · Building: loses the floor you hit. The ground cannot be blasted.</p>
   </section>
 </main>
+<div id="secret" role="alert" hidden><div><span id="secretIcon"></span><b>Secret found!</b><p id="secretText"></p><small id="secretSub"></small></div></div>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -117,11 +177,17 @@ let ac=null, noiseBuf=null, soundOn=true;
 try{soundOn=localStorage.getItem('cannonSound')!=='off'}catch(e){}
 function audio(){ // browsers only allow sound after a tap
   const A=window.AudioContext||window.webkitAudioContext; if(!A) return null;
-  if(!ac){ac=new A(); noiseBuf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate); const d=noiseBuf.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1}
-  if(ac.state!=='running') ac.resume();
+  if(!ac||ac.state==='closed'){
+    try{navigator.audioSession.type='playback'}catch(e){} // iPhone: play even with the silent switch on
+    ac=new A(); noiseBuf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate); const d=noiseBuf.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1
+  }
+  if(ac.state!=='running'){ // wake it up (phones suspend sound after a call, lock screen or app switch)
+    ac.resume().catch(()=>{});
+    const s=ac.createBufferSource(); s.buffer=ac.createBuffer(1,1,ac.sampleRate); s.connect(ac.destination); s.start(0);
+  }
   return ac;
 }
-for(const ev of ['pointerdown','keydown']) addEventListener(ev,()=>{if(soundOn) audio()});
+for(const ev of ['pointerdown','touchend','click','keydown']) addEventListener(ev,()=>{if(soundOn) audio()});
 function env(node,at,dur,vol){ const g=ac.createGain(); g.gain.setValueAtTime(0.0001,at); g.gain.exponentialRampToValueAtTime(vol*.6,at+.008); g.gain.exponentialRampToValueAtTime(0.0001,at+dur); node.connect(g); g.connect(ac.destination) }
 function noise(delay,dur,vol,type,f0,f1=f0){ // filtered hiss: blasts, rustles, rubble
   const at=ac.currentTime+delay, src=ac.createBufferSource(), f=ac.createBiquadFilter();
@@ -138,6 +204,7 @@ const SOUNDS={
   tree(){ noise(0,.45,.45,'bandpass',3500,900); for(let i=0;i<4;i++) tone(.03+i*.06,.05,.25,'square',520-i*70,180) }, // splinters and leaves
   wall(){ noise(0,.12,.8,'highpass',1800); tone(0,.18,.6,'triangle',240,70); for(let i=1;i<5;i++) noise(i*.07,.07,.35,'bandpass',900-i*120) }, // crack
   building(){ tone(0,.5,.7,'sine',90,30); noise(0,.8,.6,'lowpass',1400,150); for(let i=0;i<7;i++) noise(.1+i*.08,.09,.25,'bandpass',600+Math.random()*900) }, // rubble
+  secret(){ [784,988,1175,1568,1319,1568].forEach((f,i)=>tone(i*.09,.22,.3,'triangle',f)) }, // sparkle
   target(){ tone(0,.9,.9,'sine',110,25); noise(0,1.1,.9,'lowpass',3000,80); [523,659,784,1047].forEach((f,i)=>tone(.75+i*.13,i<3?.14:.45,.25,'square',f)) } // big blast, then fanfare
 };
 let played=[];
@@ -149,22 +216,17 @@ const SKIES={
   day:  {name:'☀️ Day',  sky:['#3fa9f5','#d6f1ff'], land:'#57b84a', edge:'#b4ea74', ink:'#06325a', trunk:'#8a5a2b', leaf:['#2f9e44','#51cf66'], lit:0},
   dawn: {name:'🌅 Dawn', sky:['#1d2b63','#f2a27a'], land:'#4f6b35', edge:'#c9c46a', ink:'#ffffff', trunk:'#6e4320', leaf:['#3b7d3a','#5a9e48'], lit:.3},
   rain: {name:'🌧️ Rain', sky:['#2f3945','#8794a1'], land:'#2f5240', edge:'#6f9d86', ink:'#ffffff', trunk:'#4f3620', leaf:['#24603a','#2f7a49'], lit:.15},
-  night:{name:'🌙 Night',sky:['#01020a','#131f48'], land:'#122a1d', edge:'#2e5c40', ink:'#cfd8ff', trunk:'#3a2816', leaf:['#14402a','#1c5436'], lit:1}
+  night:{name:'🌙 Night',sky:['#01020a','#131f48'], land:'#122a1d', edge:'#2e5c40', ink:'#cfd8ff', trunk:'#3a2816', leaf:['#14402a','#1c5436'], lit:1},
+  moon:   {sky:['#000000','#15161c'], land:'#6f7279', edge:'#b9bcc4', ink:'#ffffff', trunk:'#4a4d55', leaf:['#7d828c','#9aa0aa'], lit:1},
+  mars:   {sky:['#8e3b22','#efb27d'], land:'#8f3319', edge:'#d9713f', ink:'#ffffff', trunk:'#5a2a18', leaf:['#7a5a2a','#98763a'], lit:.2},
+  venus:  {sky:['#8a6414','#f6d879'], land:'#6e4f22', edge:'#c79a46', ink:'#2b1c00', trunk:'#4a3416', leaf:['#6d6a22','#8a8630'], lit:.3},
+  jupiter:{sky:['#4b3226','#d8b08a'], land:'#5f4636', edge:'#b08a6a', ink:'#ffffff', trunk:'#3a2a20', leaf:['#4f5f4a','#67795e'], lit:.4}
 };
-let skyPick='random';
-try{skyPick=localStorage.getItem('cannonSky')||'random'}catch(e){}
-const skyName=()=>SKIES[skyPick]?skyPick:(map&&map.sky)||'day';
-function skyButtons(){
-  $('skies').innerHTML='';
-  for(const [id,name] of [['random','🎲 Random'],...Object.entries(SKIES).map(([k,v])=>[k,v.name])]){
-    const b=document.createElement('button'), on=id===(SKIES[skyPick]?skyPick:'random');
-    b.className='ccc-btn ccc-btn-sm'+(on?' ccc-btn-primary':''); b.dataset.sky=id; b.textContent=name; b.setAttribute('aria-pressed',on);
-    b.onclick=()=>{skyPick=id; try{localStorage.setItem('cannonSky',id)}catch(e){}
-      if(id==='random'&&map&&mode!=='online') map.sky=anySky(); skyButtons(); draw()};
-    $('skies').append(b);
-  }
-}
-const anySky=()=>Object.keys(SKIES)[rint(0,3)];
+const PLANETS={earth:{name:'Earth',g:9.8}, moon:{name:'the Moon',g:1.6,icon:'🌕'}, mars:{name:'Mars',g:3.7,icon:'🔴'}, venus:{name:'Venus',g:8.9,icon:'🟡'}, jupiter:{name:'Jupiter',g:24.8,icon:'🟠'}};
+const scaleOf=g=>Math.sqrt(g/9.8); // speeds scale with √g, so every planet gives the same shapes
+const skyName=()=>(map&&map.sky)||'day';
+let lastSky='';
+function nextSky(){ const k=['day','dawn','rain','night'].filter(n=>n!==lastSky); return lastSky=k[rint(0,k.length-1)] }
 // fixed pseudo-random spots for stars, clouds and raindrops
 const seed=i=>{const n=Math.sin(i*127.1+311.7)*43758.5453; return n-Math.floor(n)};
 function scenery(name){
@@ -173,6 +235,10 @@ function scenery(name){
   const cloud=(x,y,r,c)=>{for(const [dx,dy,k] of [[0,0,1],[r*1.1,.3*r,.8],[-r*1.1,.2*r,.7],[r*.4,.7*r,.75]]) circle(x+dx,y+dy,r*k,c)};
   if(name==='day'){circle(96,66,9,'#fff3a055'); circle(96,66,6,'#ffd83b'); cloud(30,62,5,'#ffffffdd'); cloud(66,70,4,'#ffffffcc')}
   if(name==='dawn'){circle(60,4,20,'#ffd08a44'); circle(60,4,13,'#ffdf9e'); cloud(28,60,4,'#ffc7a855'); cloud(90,54,3.5,'#ffc7a844')}
+  if(name==='moon'){for(let i=0;i<110;i++) circle(seed(i)*W,15+seed(i+200)*65,.12+seed(i+400)*.22,'#ffffffdd'); circle(96,66,6,'#3b82f6'); circle(94,67,2.4,'#4ade80'); circle(98,64,1.8,'#4ade80')}
+  if(name==='mars'){circle(92,68,3,'#f3d9c4'); circle(30,72,1.6,'#e8c4a8'); cloud(60,60,4,'#f7c9a044')}
+  if(name==='venus') for(const [x,y,r] of [[15,62,8],[45,72,9],[78,58,10],[110,70,8]]) cloud(x,y,r,'#fff0b044');
+  if(name==='jupiter'){for(let i=0;i<6;i++) box(0,30+i*9,W,3.5,i%2?'#f3dcc055':'#8a4f3a55'); circle(84,58,5,'#b9482faa')}
   if(name==='rain') for(const [x,y,r] of [[12,74,7],[36,70,8],[62,75,7],[88,69,8],[112,74,7]]) cloud(x,y,r,'#56616dcc');
   if(name==='night'){
     for(let i=0;i<90;i++) circle(seed(i)*W,20+seed(i+200)*60,.12+seed(i+400)*.22,'#ffffffcc');
@@ -183,16 +249,25 @@ function rain(){
   const t=performance.now()/1000;
   g.strokeStyle='#cfe4ff88'; g.lineWidth=Math.max(1,.18*S); g.beginPath();
   for(let i=0;i<170;i++){
-    const y=H-((t*(55+seed(i)*25)+seed(i+50)*H)%H), x=((seed(i+100)*(W+20)-(H-y)*.18)%(W+20)+W+20)%(W+20)-10;
-    g.moveTo(X(x),Y(y)); g.lineTo(X(x-.5),Y(y-2.6));
+    const y=H-((t*(55+seed(i)*25)+seed(i+50)*H)%H), x=((seed(i+100)*(W+20)+(H-y)*((map.wind||0)*.07-.05))%(W+20)+W+20)%(W+20)-10;
+    g.moveTo(X(x),Y(y)); g.lineTo(X(x+(map.wind||0)*.18-.15),Y(y-2.6));
   }
   g.stroke();
 }
-let rainOn=false;
-function keepRaining(){ // redraw while it rains (shots and blasts already redraw)
-  if(rainOn) return; rainOn=true; let prev=0;
+
+/* ---------- things that fly across the sky ---------- */
+const FLYERS={bird:{icon:'🐦',name:'a bird',gift:'The bird drops you a lucky feather 🪶'}, ufo:{icon:'🛸',name:'a UFO',gift:'👽 The aliens wave hello and beam down a present 🎁'}, heli:{icon:'🚁',name:'a helicopter',gift:'The pilot unrolls a banner: “YOU FOUND ME!” 🎉'},
+  eagle:{icon:'🦅',name:'an eagle',gift:'The eagle salutes your sharp aim 🏅'}, phoenix:{icon:'🐦‍🔥',name:'a phoenix',gift:'The phoenix rises and grants you a second chance 🔥'}};
+let mapStart=0, surprise=null;
+const skyTime=()=>(performance.now()-mapStart)/1000;
+const flyerAt=(f,T)=>({x:(((f.x0+f.vx*T)%(W+16))+W+16)%(W+16)-8, y:f.y+Math.sin(T*1.7+f.x0)*1.2});
+function makeFlyers(){ const kinds=Object.keys(FLYERS).sort(()=>Math.random()-.5).slice(0,2);
+  return kinds.map(k=>({k,x0:rand(0,W),y:rand(34,62),vx:(k==='heli'?rand(7,10):rand(3,7))*(Math.random()<.5?-1:1)})) }
+let moving=false;
+function keepMoving(){ // redraw for flyers and rain (shots and blasts already redraw)
+  if(moving) return; moving=true; let prev=0;
   (function step(now){
-    if(!map||skyName()!=='rain'){rainOn=false; return}
+    if(!map||mode==='maths'||$('game').hidden){moving=false; return}
     if(!anim&&!fx.length&&now-prev>33){prev=now; draw()}
     requestAnimationFrame(step);
   })(0);
@@ -204,13 +279,13 @@ function ground(m,x){ // height of the land at x
   for(let i=1;i<p.length;i++) if(x<=p[i][0]){const [x0,y0]=p[i-1],[x1,y1]=p[i]; return y0+(y1-y0)*(x-x0)/(x1-x0)}
   return p[p.length-1][1];
 }
-function makeMap(){
+function makeMap(){ // laid out the same on every planet
   const ha=rand(5,32), hb=rand(5,32), ax=rand(4,7), bx=W-rand(4,7);
   const pts=[[0,ha],[ax+5,ha]];
   const mids=rint(2,3), x0=ax+14, x1=bx-14;
   for(let i=0;i<=mids;i++) pts.push([x0+(x1-x0)*i/mids, rand(3,18)]);
   pts.push([bx-5,hb],[W,hb]);
-  const m={pts,c:[{x:ax,y:ha+2},{x:bx,y:hb+2}],obs:[],sky:anySky()};
+  const m={pts,c:[{x:ax,y:ha+2},{x:bx,y:hb+2}],obs:[]};
   const n=rint(3,4), span=(bx-ax-26)/n;
   for(let i=0;i<n;i++){
     const kind=['tree','wall','building'][i<3?(i+rint(0,2))%3:rint(0,2)];
@@ -237,17 +312,19 @@ function obstacleAt(m,x,y){
 }
 
 /* ---------- physics ----------
-   x = x0 + dir·v·cosθ·t      y = y0 + v·sinθ·t − ½·g·t²                        */
-function pos(side,ang,v,t,m=map){
+   x = x0 + (dir·v·cosθ + w)·t      y = y0 + v·sinθ·t − ½·g·t²      w = wind     */
+function pos(side,ang,v,t,m=map,w=m.wind||0){
   const c=m.c[side], a=ang*Math.PI/180;
-  return {x:c.x+(side?-1:1)*v*Math.cos(a)*t, y:c.y+v*Math.sin(a)*t-G*t*t/2};
+  return {x:c.x+((side?-1:1)*v*Math.cos(a)+w)*t, y:c.y+v*Math.sin(a)*t-(m.g||G)*t*t/2};
 }
-function fly(side,ang,v,m=map,ignore=false,keep=true){
+const animSpeed=m=>(m.g||G)<3?3:1.8;
+function fly(side,ang,v,m=map,ignore=false,keep=true,T0){
   const path=[], dt=.45/Math.max(v,8), own=m.c[side], foe=m.c[1-side];
   let t=0, left=false;
   for(;;){
     t+=dt; const p=pos(side,ang,v,t,m); if(keep) path.push([p.x,p.y,t]);
     if(!ignore){
+      if(T0!==undefined) for(let i=0;i<m.flyers.length;i++){ const f=flyerAt(m.flyers[i],T0+t/animSpeed(m)); if((p.x-f.x)**2+(p.y-f.y)**2<6.25) return {path,t,p,hit:'flyer',fi:i} }
       const dOwn=(p.x-own.x)**2+(p.y-own.y)**2;
       if(dOwn>(CR+.6)**2) left=true;
       else if(left && dOwn<CR*CR) return {path,t,p,hit:'own'};
@@ -259,57 +336,98 @@ function fly(side,ang,v,m=map,ignore=false,keep=true){
   }
 }
 function solutions(m,side,need){
-  const found=[];
+  const found=[], wind=m.wind, k=scaleOf(m.g||G); m.wind=0; // search in still air
   for(let a=18;a<=76;a+=2){
-    for(let v=14;v<=45;v+=.35){
+    for(let v=14*k;v<=45*k;v+=.35*k){
       const r=fly(side,a,v,m,false,false);
-      if(r.hit==='foe'){found.push([a,v]); if(found.length>=need) return found}
+      if(r.hit==='foe'){found.push([a,v]); if(found.length>=need){m.wind=wind; return found}}
     }
   }
-  return found;
+  m.wind=wind; return found;
 }
-function fairMap(){ // both sides must be able to reach the other
-  let m;
-  for(let i=0;i<60;i++){ m=makeMap(); if(solutions(m,0,6).length>=6 && solutions(m,1,6).length>=6) return m }
-  m.obs=[]; return m;
+function fairMap(no=1,planet='earth'){ // both sides must be able to reach the other
+  let m, fair=false;
+  const g=PLANETS[planet].g, k=scaleOf(g);
+  for(let i=0;i<60&&!fair;i++){ m=makeMap(); m.g=g; fair=solutions(m,0,6).length>=6 && solutions(m,1,6).length>=6 }
+  if(!fair) m.obs=[];
+  Object.assign(m,{no,planet,g,vmax:Math.round(55*k),flyers:makeFlyers(), sky:planet==='earth'?nextSky():planet});
+  // whole-number winds, used in order, each different from the one before; stored in the map so online players get the same
+  m.winds=[]; while(m.winds.length<60){const w=Math.max(1,Math.round(rint(1,6)*k))*(Math.random()<.5?-1:1); if(w!==m.winds.at(-1)) m.winds.push(w)}
+  return m; // the game picks the weather
 }
 
 /* ---------- game ---------- */
+let match={lives:[3,3],no:1}, mapShots=0, planetPick=null, overAction=null;
+const isDuel=()=>mode!=='train'&&mode!=='maths';
+const WIND_SHOTS=5; let trainMaps=0, windShown=null;
+const windText=w=>w?`${w>0?'→':'←'} ${Math.abs(w)} m/s`:'calm';
 const isAI=()=>['easy','medium','hard'].includes(mode);
 const who=s=>mode==='online'?(s===net.seat?'You':'Opponent'):mode==='train'?'You':isAI()?(s?'Computer':'You'):'Player '+'AB'[s];
 const tag=s=>isAI()&&s?'PC':'AB'[s];
-function start(shared){
-  map=shared||fairMap(); queue=[]; turn=0; over=false; anim=null; log=[]; last=[null,null]; ideal=null; fx=[]; shots=[0,0];
-  aims=[{ang:45,v:25},{ang:45,v:25}]; ai=null;
-  $('over').hidden=true; $('log').innerHTML=''; loadAim(); ready(); maths(); draw();
+function planetFor(no,prev){
+  if(planetPick) return planetPick;
+  if(mode==='train'||no<3) return 'earth';
+  const k=['moon','mars','venus','jupiter'].filter(p=>p!==prev); return k[rint(0,k.length-1)];
+}
+function showOver(title,text,button,action){
+  $('winner').textContent=title; $('how').textContent=text; $('again').textContent=button; overAction=action; $('over').hidden=false;
+}
+function start(shared){ // a new game: full lives, map 1
+  queue=[]; match={lives:[3,3],no:1}; log=[]; shots=[0,0]; $('log').innerHTML='';
+  if(mode==='train') trainMaps++;
+  loadMap(shared||fairMap(1,planetFor(1)),0,G);
+}
+function loadMap(m,first,before){
+  map=m; match.no=m.no; turn=first; over=false; anim=null; last=[null,null]; ideal=null; fx=[]; mapShots=0; surprise=null; mapStart=performance.now();
+  const v=r2(25*scaleOf(m.g));
+  aims=[{ang:45,v},{ang:45,v}]; ai=null;
+  for(const id of ['vel','velR']) $(id).max=m.vmax;
+  $('over').hidden=true;
+  if(m.g!==before) showOver('⚠️ WARNING!',`You are now teleported to ${PLANETS[m.planet].name} ${PLANETS[m.planet].icon||'🌍'}\nGravity before: g = ${before} m/s²\nGravity now: g = ${m.g} m/s²`,'Continue',()=>$('over').hidden=true);
+  loadAim(); ready(); maths(); draw();
+}
+function nextMap(){ // after a hit, while both players still have lives
+  const before=map.g, first=match.hit, m=fairMap(match.no+1,planetFor(match.no+1,map.planet));
+  if(mode==='online') send({type:'next',map:m,first});
+  loadMap(m,first,before);
 }
 function ready(){
+  // the wind only changes with a new map, or after every 5 shots on this map without a hit
+  const step=Math.floor(mapShots/WIND_SHOTS), windy=step>0||(mode==='train'?trainMaps>1:map.no>1);
+  map.wind=windy?map.winds[step%map.winds.length]:0;
   const online=mode==='online', mine=online?turn===net.seat:!(isAI()&&turn===1);
   $('fire').disabled=!mine||over;
   for(const id of ['ang','angR','vel','velR']) $(id).disabled=!mine;
   let t=online?(mine?`Your turn (${turn?'blue':'red'} cannon).`:'Waiting for your opponent to fire…'):mode==='train'?'Training: hit the blue target.':isAI()?(mine?'Your turn (red cannon).':'Computer is aiming…'):`Player ${'AB'[turn]}'s turn (${turn?'blue':'red'} cannon).`;
   if(mode==='train') t+=` Distance ${r2(map.c[1].x-map.c[0].x).toFixed(2)} m, height difference ${r2(map.c[1].y-map.c[0].y).toFixed(2)} m.`;
-  $('msg').textContent=t; $('msg').style.color=COL[turn];
+  $('msg').textContent=`${t} ${mode==='train'?'':`Map ${map.no}, `}g = ${map.g}, wind ${map.wind?(map.wind>0?'right ':'left ')+windText(map.wind):'calm'}.`; $('msg').style.color=COL[turn];
   if(!mine&&!over&&!online) setTimeout(computerShot,900,map);
 }
 function computerShot(forMap){
   if(forMap!==map||over||anim||turn!==1||$('game').hidden) return;
-  if(!ai){const s=solutions(map,1,400); const pick=s.length?s[rint(0,s.length-1)]:[50,30]; ai={ang:pick[0],v:pick[1],n:0}}
+  if(!$('over').hidden) return void setTimeout(computerShot,600,forMap); // wait until the warning is read
+  if(!ai){const all=solutions(map,1,400), k0=scaleOf(map.g), s=all.filter(([a,v])=>v*Math.cos(a*Math.PI/180)>7*k0); const list=s.length?s:all;
+    const pick=list.length?list[rint(0,list.length-1)]:[50,30*k0]; ai={ang:pick[0],v:pick[1],n:0}}
+  const rad=ai.ang*Math.PI/180, vx=Math.max(.5,ai.v*Math.cos(rad)+map.wind), vy=ai.v*Math.sin(rad); // computer is on the right: a rightward wind slows it
+  const aim={ang:Math.atan2(vy,vx)*180/Math.PI, v:Math.hypot(vx,vy)};
   const [ea,ev,decay]={easy:[11,6,.86],medium:[7,3.5,.72],hard:[3.5,1.8,.55]}[mode];
-  const k=decay**ai.n++, off=e=>(Math.random()<.5?-1:1)*rand(.35,1)*e*k;
-  aims[1]={ang:r2(Math.min(85,Math.max(5,ai.ang+off(ea)))), v:r2(Math.min(45,Math.max(8,ai.v+off(ev))))};
+  const k=decay**ai.n++, off=e=>(Math.random()<.5?-1:1)*rand(.35,1)*e*k, sc=scaleOf(map.g);
+  aims[1]={ang:r2(Math.min(85,Math.max(5,aim.ang+off(ea)))), v:r2(Math.min(map.vmax,Math.max(8*sc,aim.v+off(ev)*sc)))};
   loadAim(); shoot();
 }
 function shoot(remote){
+  if(mode==='maths') return shootMaths();
   if(anim||over) return;
   if(mode==='online'&&!remote&&turn!==net.seat) return;
-  const side=turn, {ang,v}=aims[side], res=fly(side,ang,v);
+  if(remote) mapStart=performance.now()-remote.T0*1000; // show the flyers where the shooter saw them
+  $('over').hidden=true;
+  const side=turn, {ang,v}=aims[side], T0=remote?remote.T0:skyTime(), res=fly(side,ang,v,map,false,true,T0);
   if(mode==='online'){
     // the shooter's device decides what was hit, so both screens always agree
-    if(remote) Object.assign(res,{hit:remote.hit,t:remote.t,p:remote.p,o:map.obs[remote.oi]});
-    else send({type:'shot',ang,v,hit:res.hit,t:res.t,p:res.p,oi:map.obs.indexOf(res.o)});
+    if(remote) Object.assign(res,{hit:remote.hit,t:remote.t,p:remote.p,o:map.obs[remote.oi],fi:remote.fi});
+    else send({type:'shot',ang,v,T0,hit:res.hit,t:res.t,p:res.p,fi:res.fi,oi:map.obs.indexOf(res.o)});
   }
-  ideal={side,ang,v,...fly(side,ang,v,map,true)};
+  ideal={side,ang,v,wind:map.wind,...fly(side,ang,v,map,true)};
   $('fire').disabled=true; $('maths').hidden=true;
   play('fire');
   anim={side,ang,v,res,t0:performance.now()};
@@ -317,7 +435,7 @@ function shoot(remote){
 }
 function frame(now){
   if(!anim) return;
-  const t=(now-anim.t0)/1000*1.8;
+  const t=(now-anim.t0)/1000*animSpeed(map);
   anim.t=Math.min(t,anim.res.t); draw();
   if(t<anim.res.t) requestAnimationFrame(frame); else land();
 }
@@ -327,9 +445,31 @@ function damage(o){
   if(--o.floors===0) map.obs.splice(map.obs.indexOf(o),1);
   return 'blasted a floor off a building';
 }
+let secretTimer=0;
+function showSecret(f,gets){
+  $('secretIcon').textContent=f.icon; $('secretText').textContent=f.gift; $('secretSub').textContent=gets;
+  const el=$('secret'); el.hidden=false; clearTimeout(secretTimer); secretTimer=setTimeout(()=>el.hidden=true,3500);
+}
+const hearts=n=>'❤️'.repeat(n)+'🖤'.repeat(3-n);
+function addLog(side,n,ang,v,text){
+  log.unshift({side,n,ang,v,text,wind:map.wind,map:map.no});
+  $('log').innerHTML=log.map(l=>`<tr><td style="color:${COL[l.side]};font-weight:700">${isDuel()?`M${l.map} `:''}${tag(l.side)} #${l.n}</td><td>${l.ang.toFixed(2)}°</td><td>${l.v.toFixed(2)} m/s</td><td>${windText(l.wind)}</td><td>${l.text}</td></tr>`).join('');
+}
 function land(){
   const {side,ang,v,res}=anim; anim=null;
-  last[side]=res.path; shots[side]++;
+  last[side]=res.path;
+  if(res.hit==='flyer'){ // hidden easter egg: a surprise, and the shot is given back
+    const f=FLYERS[map.flyers[res.fi].k]; map.flyers.splice(res.fi,1);
+    surprise={icon:f.icon,until:performance.now()+3000};
+    play('secret'); boom(res.p,true);
+    addLog(side,shots[side]+1,ang,v,`🎉 hit ${f.name}: free reshot`);
+    maths(); loadAim(); ready();
+    const gets=`${who(side)==='You'?'You get':who(side)+' gets'} a free reshot.`;
+    $('msg').textContent=`🎉 Secret found! ${f.gift} ${gets}`;
+    showSecret(f,gets);
+    draw(); return pump();
+  }
+  shots[side]++; mapShots++;
   let text;
   if(res.hit==='foe') text=mode==='train'?'Target destroyed!':'hit the enemy cannon!';
   else if(res.hit==='own') text='hit its own cannon!';
@@ -339,18 +479,23 @@ function land(){
   if(res.hit==='foe'||res.hit==='own') play('target');
   else if(res.hit==='obs') play(res.o.kind);
   if(res.hit!=='out') boom(res.p, res.hit==='foe'||res.hit==='own');
-  log.unshift({side,n:shots[side],ang,v,text});
-  $('log').innerHTML=log.map(l=>`<tr><td style="color:${COL[l.side]};font-weight:700">${tag(l.side)} #${l.n}</td><td>${l.ang.toFixed(2)}°</td><td>${l.v.toFixed(2)} m/s</td><td>${l.text}</td></tr>`).join('');
+  addLog(side,shots[side],ang,v,text);
   maths();
   const dead=res.hit==='foe'?1-side:res.hit==='own'&&mode!=='train'?side:null;
   if(dead!==null){
     over=true; map.c[dead].dead=true; $('fire').disabled=true;
-    const win=1-dead;
-    $('msg').textContent=`${who(side)==='You'?'You':who(side)}: ${text}`;
+    if(mode!=='train'){ match.lives[dead]--; match.hit=dead }
+    const done=mode==='train'||match.lives[dead]===0, win=1-dead;
+    const unlocked=done&&countPlay();
+    $('msg').textContent=`${who(side)}: ${text}`;
     setTimeout(forMap=>{ if(forMap!==map) return;
-      $('winner').textContent=mode==='train'?'🎯 Target destroyed!':who(win)==='You'?'🏆 You win!':`🏆 ${who(win)} wins!`;
-      $('how').textContent=mode==='train'?`${shots[0]} shot${shots[0]>1?'s':''} used`:`${who(dead)==='You'?'Your':who(dead)+"'s"} cannon was bombed${res.hit==='own'?' by its own shot':''}.`;
-      $('over').hidden=false; pump() },900,map);
+      if(mode==='train') showOver('🎯 Target destroyed!',`${mapShots} shot${mapShots>1?'s':''} used${unlocked?'\n🔓 Planet mode unlocked!':''}`,'New game',()=>start());
+      else if(done) showOver(who(win)==='You'?'🏆 You win the match!':`🏆 ${who(win)} wins the match!`,
+          `${tag(0)} ${hearts(match.lives[0])}   ${tag(1)} ${hearts(match.lives[1])}${unlocked?'\n🔓 Planet mode unlocked!':''}`,'New game',()=>{
+            if(mode!=='online') start(); else if(net.seat===0) hostNewGame(); else {send({type:'again'}); $('how').textContent='Asking for a new game…'}});
+      else showOver(`💥 ${who(dead)==='You'?'Your':who(dead)+"'s"} cannon was hit!`,`${tag(0)} ${hearts(match.lives[0])}   ${tag(1)} ${hearts(match.lives[1])}\nNext: map ${map.no+1}`,'Next map',()=>{
+            if(mode!=='online'||net.seat===0) nextMap(); else {send({type:'again'}); $('how').textContent='Loading the next map…'}});
+      pump() },900,map);
   }else{
     if(mode!=='train') turn=1-turn;
     loadAim(); ready();
@@ -370,7 +515,7 @@ const net={peer:null,conn:null,seat:0,code:'',timer:0};
 let queue=[];
 const netMsg=t=>$('netMsg').textContent=t;
 const send=m=>{if(net.conn&&net.conn.open) net.conn.send(JSON.parse(JSON.stringify(m)))};
-function showMenu(){anim=null; map=null; queue=[]; $('game').hidden=true; $('menu').hidden=false; $('newMap').hidden=false}
+function showMenu(){trainMaps=0; windShown=null; $('secret').hidden=true; anim=null; map=null; queue=[]; $('game').hidden=true; $('menu').hidden=false; $('newMap').hidden=false; updateMenu()}
 function leaveRoom(){
   const {peer,conn}=net; clearTimeout(net.timer);
   Object.assign(net,{peer:null,conn:null,code:''});
@@ -411,15 +556,16 @@ function attach(conn){
   conn.on('close',lost); conn.on('error',lost);
 }
 function enterOnline(m){
-  mode='online'; $('menu').hidden=true; $('game').hidden=false; $('newMap').hidden=true;
+  mode='online'; planetPick=null; setScene(); $('menu').hidden=true; $('game').hidden=false; $('newMap').hidden=true;
   size(); start(m); window.scrollTo(0,0);
 }
-function hostNewGame(){ const m=fairMap(); send({type:'new',map:m}); enterOnline(m) }
+function hostNewGame(){ mode='online'; planetPick=null; const m=fairMap(1,'earth'); send({type:'new',map:m}); enterOnline(m) }
 function pump(){ // handle messages once any shot on screen has finished
   while(queue.length&&!anim){
     const m=queue[0];
     if(m.type==='new'&&net.seat===1){queue.shift(); enterOnline(m.map)}
-    else if(m.type==='again'&&net.seat===0){queue.shift(); if(over) hostNewGame()}
+    else if(m.type==='next'&&net.seat===1&&map){queue.shift(); loadMap(m.map,m.first,map.g)}
+    else if(m.type==='again'&&net.seat===0){queue.shift(); if(over) match.lives.includes(0)?hostNewGame():nextMap()}
     else if(m.type==='shot'&&map){
       if(over||turn===net.seat) return;
       queue.shift(); aims[turn]={ang:m.ang,v:m.v}; shoot(m);
@@ -429,17 +575,202 @@ function pump(){ // handle messages once any shot on screen has finished
 
 /* ---------- maths panel ---------- */
 function maths(){
+  if(mode==='maths') return;
   const el=$('maths'), on=$('showMaths').checked&&ideal&&!anim;
   el.hidden=!on; if(!on) return;
-  const {side,ang,v,t,p}=ideal, a=ang*Math.PI/180, c=map.c[side];
-  const vx=v*Math.cos(a), vy=v*Math.sin(a), up=vy*vy/(2*G);
+  const {side,ang,v,t,p,wind}=ideal, a=ang*Math.PI/180, c=map.c[side];
+  const vx=v*Math.cos(a), vy=v*Math.sin(a), G=map.g, up=vy*vy/(2*G);
   el.innerHTML=`<b style="color:${COL[side]}">${tag(side)}'s last shot, with nothing in the way</b> (dashed line)<br>
   Horizontal speed: <b>${vx.toFixed(2)} m/s</b> <code>v·cos θ</code><br>
+  ${wind?`Wind: <b>${Math.abs(wind)} m/s to the ${wind>0?'right':'left'}</b>, so speed over the ground is <b>${(vx+(side?-wind:wind)).toFixed(2)} m/s</b> <code>v·cos θ ${(side?-wind:wind)>0?'+':'−'} wind</code><br>`:''}
   Vertical speed: <b>${vy.toFixed(2)} m/s</b> <code>v·sin θ</code><br>
   Max height above the cannon: <b>${up.toFixed(2)} m</b> <code>(v·sin θ)² ÷ 2g</code>, at ${(vy/G).toFixed(2)} s<br>
-  Time to landing: <b>${t.toFixed(2)} s</b> <code>solve y = v·sin θ·t − ½g·t²</code><br>
-  Horizontal distance: <b>${(vx*t).toFixed(2)} m</b> <code>x = v·cos θ·t</code><br>
+  Time to landing: <b>${t.toFixed(2)} s</b> <code>solve y = v·sin θ·t − ½g·t², g = ${G}</code><br>
+  Horizontal distance: <b>${Math.abs(p.x-c.x).toFixed(2)} m</b> <code>x = ${wind?'(v·cos θ ± wind)':'v·cos θ'}·t</code><br>
   Landing height compared with the cannon: <b>${(p.y-c.y).toFixed(2)} m</b>${p.x<0||p.x>W?' (beyond the edge of the map)':''}`;
+}
+
+/* ---------- maths challenge: its own chalkboard scene, g = 10, one shot per question ----------
+   x = (v·cosθ + w)·t        h = v·sinθ·t − 5t²                                                  */
+let q=null, score={asked:0,right:0,streak:0};
+const MG=10, X0=8, TOL=1, d1=x=>Math.round(x*10)/10;
+function makeQuestion(level){
+  for(;;){
+    const ang=rint(30,60), x=d1(rand(40,100)), w=level>1?d1(rand(1,6))*(Math.random()<.5?-1:1):0, h=level>2?d1(rand(3,15))*(Math.random()<.5?-1:1):0;
+    const a=ang*Math.PI/180, T=Math.tan(a), disc=(w*T)**2-20*(h-x*T); if(disc<0) continue;
+    const t=(-w*T+Math.sqrt(disc))/10, v=(x/t-w)/Math.cos(a), vy=v*Math.sin(a), y0=h<0?8-h:8;
+    if(t>0&&v>8&&v<55&&vy<=10*t&&y0+vy*vy/20<72) return {level,ang,x,w,h,v,y0,done:false};
+  }
+}
+function startMaths(){ score={asked:0,right:0,streak:0}; log=[]; askQuestion() }
+function askQuestion(){
+  q=makeQuestion(score.asked%3+1); map={maths:true,vmax:55}; turn=0; over=false; anim=null; fx=[]; aims=[{ang:q.ang,v:20},{ang:45,v:20}];
+  for(const id of ['vel','velR']) $(id).max=55;
+  loadAim(); $('ang').disabled=$('angR').disabled=true; $('vel').disabled=$('velR').disabled=false; $('fire').disabled=false; $('over').hidden=true;
+  buildCalc();
+  const facts=[`Angle θ = <b>${q.ang}°</b>`,`Horizontal distance x = <b>${q.x.toFixed(1)} m</b>`,`Height of the target h = <b>${q.h>0?'+':''}${q.h.toFixed(1)} m</b>`,`Wind w = <b>${q.w?`${Math.abs(q.w).toFixed(1)} m/s ${q.w>0?'helping (→)':'against (←)'}`:'none'}</b>`,`g = <b>10 m/s²</b>`];
+  $('maths').hidden=false;
+  $('maths').innerHTML=`<b>Level ${q.level}: find the velocity v</b><br>${facts.join('<br>')}<br>Give v to 2 d.p. It must land within ${TOL.toFixed(1)} m. Only your first shot counts for the score, but you can redo as often as you like.
+  <details><summary>Hint</summary>x = (v·cos θ + w)·t<br>h = v·sin θ·t − 5t²<br>(w is negative when the wind is against you)${q.level===1?'<br>On level ground with no wind: x = v²·sin 2θ ÷ 10':''}</details><div id="mres"></div>`;
+  $('msg').style.color='#ffe98a'; $('msg').textContent=`Question ${score.asked+1}. Score ${score.right}/${score.asked}, streak ${score.streak}.`;
+  draw();
+}
+function mpos(v,t){ const a=q.ang*Math.PI/180; return {x:X0+(v*Math.cos(a)+q.w)*t, y:q.y0+v*Math.sin(a)*t-MG*t*t/2} }
+function shootMaths(){
+  if(anim||!q||q.done) return;
+  const v=aims[0].v, vy=v*Math.sin(q.ang*Math.PI/180), disc=vy*vy-20*q.h;
+  const reach=disc>=0, t=reach?(vy+Math.sqrt(disc))/10:(vy+Math.sqrt(vy*vy+20*q.y0))/10;
+  const path=Array.from({length:121},(_,i)=>{const s=t*i/120, p=mpos(v,s); return [p.x,p.y,s]});
+  q.done=true; $('fire').disabled=true; $('vel').disabled=$('velR').disabled=true;
+  play('fire'); anim={side:0,v,t:0,res:{t,path},reach,t0:performance.now()}; requestAnimationFrame(mframe);
+}
+function mframe(now){
+  if(!anim||mode!=='maths') return;
+  const t=(now-anim.t0)/1000*1.8; anim.t=Math.min(t,anim.res.t); draw();
+  if(t<anim.res.t) return requestAnimationFrame(mframe);
+  const {v,reach,res}=anim, end=mpos(v,res.t), miss=end.x-X0-q.x, ok=reach&&Math.abs(miss)<=TOL;
+  anim=null; q.path=res.path; q.ok=ok;
+  const first=!q.scored; q.scored=true;
+  if(first){ score.asked++; if(ok){score.right++; score.streak++; countPlay()} else score.streak=0 }
+  play(ok?'target':'wall'); boom(end,ok);
+  const text=ok?'✅ Correct! Target hit.':!reach?'❌ Too slow: the ball never reaches the target height.':`❌ ${miss>0?'Long':'Short'} by ${Math.abs(miss).toFixed(1)} m.`;
+  q.text=text; q.shotV=v;
+  $('msg').textContent=`${text} ${first?'':'(redo) '}Score ${score.right}/${score.asked}, streak ${score.streak}.`;
+  mathsResult(ok);
+  draw();
+}
+function mathsResult(full){
+  const a=q.ang*Math.PI/180, T=Math.tan(a), ts=(-q.w*T+Math.sqrt((q.w*T)**2-20*(q.h-q.x*T)))/10, sg=n=>n<0?`− ${Math.abs(n).toFixed(2)}`:`+ ${n.toFixed(2)}`;
+  $('mres').innerHTML=`<hr><b>${q.text}</b><br>Your v = ${q.shotV.toFixed(2)} m/s.${full?` Correct v = <b>${q.v.toFixed(2)} m/s</b><br>
+  <b>Working</b><br>1. Put v·cos θ = x ÷ t − w into h = v·sin θ·t − 5t²<br>2. 5t² ${sg(q.w*T)}·t ${sg(q.h-q.x*T)} = 0<br>3. t = <b>${ts.toFixed(2)} s</b> (the positive root)<br>4. v = (x ÷ t − w) ÷ cos θ = (${q.x.toFixed(1)} ÷ ${ts.toFixed(2)} ${sg(-q.w)}) ÷ cos ${q.ang}° = <b>${q.v.toFixed(2)} m/s</b>`:''}
+  <div class="row"><button class="ccc-btn ccc-btn-sm ccc-btn-primary" id="redo">🔁 Redo</button>${full?'':'<button class="ccc-btn ccc-btn-sm" id="answer">👁 Show answer</button>'}</div>
+  Or press <b>➡ Next question</b>.`;
+  $('redo').onclick=redoMaths;
+  if(!full) $('answer').onclick=()=>mathsResult(true);
+}
+function redoMaths(){
+  if(anim||!q) return;
+  q.done=false; fx=[]; $('mres').innerHTML=''; $('fire').disabled=false; $('vel').disabled=$('velR').disabled=false;
+  $('msg').textContent=`Redo question ${score.asked}. The dashed line is your last shot.`;
+  draw(); $('stage').scrollIntoView({block:'nearest'});
+}
+
+/* ---------- guided calculator: drag (or tap) the values into the equations ---------- */
+let calc=null;
+const num=(v,d=2)=>{const t=Math.abs(v).toFixed(d); return v<0&&+t?`(−${t})`:t};
+function buildCalc(){
+  const a=q.ang*Math.PI/180;
+  calc={step:0,sel:null,fills:{},bad:{},why:{},vals:{
+    cos:{n:'cos θ',v:Math.cos(a),d:4}, sin:{n:'sin θ',v:Math.sin(a),d:4}, tan:{n:'tan θ',v:Math.tan(a),d:4},
+    x:{n:'x',v:q.x,d:1}, h:{n:'h',v:q.h,d:1}, w:{n:'w',v:q.w,d:1}}};
+  drawCalc();
+}
+/* "Why?" text for each step */
+const WHY=[
+  `We have two equations, and both contain the unknowns v and t:<br>Across: <b>x = (v·cos θ + w)·t</b><br>Up: <b>h = v·sin θ·t − 5t²</b> (5 is ½ × g)<br>
+   1. From "across": <b>v·cos θ·t = x − w·t</b><br>2. Since sin θ = tan θ × cos θ, "up" becomes h = tan θ × (v·cos θ·t) − 5t²<br>3. Put 1 into 2: h = tan θ × (x − w·t) − 5t². Now v is gone.<br>
+   4. Move everything to the left: <b>5t² + (w·tan θ)·t + (h − x·tan θ) = 0</b><br>So <b>b = w × tan θ</b> and <b>c = h − x × tan θ</b>.`,
+  `Step 1 gave a quadratic, 5t² + b·t + c = 0. Use the quadratic formula with a = 5:<br><b>t = (−b ± √(b² − 4 × 5 × c)) ÷ (2 × 5)</b><br>4 × 5 = 20 and 2 × 5 = 10.<br>
+   We take the <b>+</b> sign: c is negative here, so the other answer is a negative time, which is not possible.`,
+  `Now that t is known, go back to the "across" equation:<br><b>x = (v·cos θ + w)·t</b><br>Divide by t: x ÷ t = v·cos θ + w<br>Take away the wind: x ÷ t − w = v·cos θ<br>Divide by cos θ: <b>v = (x ÷ t − w) ÷ cos θ</b>`,
+  `We used the "up" equation to remove v, so put your answer back into it:<br><b>height = v·sin θ·t − 5t²</b><br>v·sin θ is the upward speed at launch, and 5t² is how much gravity pulls the ball down in t seconds.<br>If the result equals h, the ball reaches the target.`
+];
+/* each step: rows of text and slots; groups lists which values belong together (any order inside a group) */
+const STEPS=[
+  {title:'Step 1: build 5t² + b·t + c = 0', rows:[['b =',0,'×',1],['c =',2,'−',3,'×',4]], groups:[[[0,1],['w','tan']],[[2],['h']],[[3,4],['x','tan']]],
+    out:v=>({b:{n:'b',v:v.w.v*v.tan.v,d:3}, c:{n:'c',v:v.h.v-v.x.v*v.tan.v,d:3}})},
+  {title:'Step 2: find the flight time t', rows:[['t = ( −',0,'+ √(',1,'² − 20 ×',2,') ) ÷ 10']], groups:[[[0],['b']],[[1],['b']],[[2],['c']]],
+    out:v=>({t:{n:'t',v:(-v.b.v+Math.sqrt(v.b.v**2-20*v.c.v))/10,d:3}})},
+  {title:'Step 3: find the velocity v', rows:[['v = (',0,'÷',1,'−',2,') ÷',3]], groups:[[[0],['x']],[[1],['t']],[[2],['w']],[[3],['cos']]],
+    out:v=>({v:{n:'v',v:(v.x.v/v.t.v-v.w.v)/v.cos.v,d:2}})},
+  {title:'Step 4: check the height', rows:[['height =',0,'×',1,'×',2,'− 5 ×',3,'²']], groups:[[[0,1,2],['v','sin','t']],[[3],['t']]],
+    out:v=>({})}
+];
+function drawCalc(){
+  const V=calc.vals, show=k=>`${V[k].n} = ${num(V[k].v,V[k].d)}`;
+  let html=`<h3>🧮 Guided calculator</h3><p class="how">Drag a yellow value into a box, or tap the value and then the box. Tap a filled box to empty it.<br>w is negative when the wind is against you.</p>`;
+  STEPS.forEach((st,i)=>{
+    if(i>calc.step) return;
+    const done=i<calc.step, active=i===calc.step;
+    if(active) html+=`<div class="tray">${Object.keys(V).map(k=>`<button type="button" class="tile${calc.sel===k?' sel':''}" data-k="${k}">${show(k)}</button>`).join('')}</div>`;
+    html+=`<div class="cstep"><b>${done?'✅ ':''}${st.title}</b><button type="button" class="whyBtn" data-why="${i}" aria-expanded="${!!calc.why[i]}">Why?</button>`;
+    if(calc.why[i]) html+=`<div class="why">${WHY[i]}</div>`;
+    st.rows.forEach(row=>{
+      html+='<div class="eq">'+row.map(part=>{
+        if(typeof part==='string') return `<span>${part}</span>`;
+        const id=`${i}.${part}`, k=calc.fills[id];
+        return `<button type="button" class="slot${k?' full':''}${done?' ok':calc.bad[id]?' bad':''}" data-slot="${id}" ${done?'disabled':''} aria-label="Box">${k?num(V[k].v,V[k].d):'?'}</button>`;
+      }).join('')+'</div>';
+    });
+    if(done){
+      const out=Object.keys(st.out(V));
+      if(out.length) html+=`<div class="res">${out.map(show).join(' &nbsp; ')}</div>`;
+      else html+=`<div class="res">height = ${V.h.v.toFixed(1)} m, the same as h. Your v is right!</div><div class="row"><button type="button" class="ccc-btn ccc-btn-sm ccc-btn-primary" id="useV">Set velocity to ${V.v.v.toFixed(2)} m/s</button></div>`;
+    }else if(Object.keys(calc.bad).length) html+=`<div style="color:#ffb4a8">Check the red box and try another value.</div>`;
+    html+='</div>';
+  });
+  $('calc').innerHTML=html;
+  for(const t of $('calc').querySelectorAll('.tile')) dragTile(t);
+  for(const b of $('calc').querySelectorAll('.whyBtn')) b.onclick=()=>{calc.why[b.dataset.why]=!calc.why[b.dataset.why]; drawCalc()};
+  for(const b of $('calc').querySelectorAll('.slot')) b.onclick=()=>{
+    const id=b.dataset.slot;
+    if(calc.sel) fill(id,calc.sel); else if(calc.fills[id]){delete calc.fills[id]; delete calc.bad[id]; drawCalc()}
+  };
+  if($('useV')) $('useV').onclick=()=>{ if(q.done) redoMaths(); setAim('vel',+V.v.v.toFixed(2)); $('fire').scrollIntoView({block:'nearest'}) };
+}
+function fill(id,key){
+  const i=+id.split('.')[0], st=STEPS[i]; if(i!==calc.step) return;
+  calc.fills[id]=key; calc.sel=null; calc.bad={};
+  const V=calc.vals, at=n=>calc.fills[`${i}.${n}`];
+  const slots=st.groups.flatMap(g=>g[0]);
+  if(slots.every(at)){
+    for(const [ns,keys] of st.groups){ // compare values, so two zeros count as the same
+      const got=ns.map(n=>V[at(n)].v).sort((a,b)=>a-b), want=keys.map(k=>V[k].v).sort((a,b)=>a-b);
+      if(got.some((v,j)=>Math.abs(v-want[j])>1e-9)) ns.forEach(n=>{ if(!keys.some(k=>Math.abs(V[k].v-V[at(n)].v)<1e-9)||ns.length>1) calc.bad[`${i}.${n}`]=true });
+    }
+    if(!Object.keys(calc.bad).length){ Object.assign(V,st.out(V)); calc.step++ }
+  }
+  drawCalc();
+}
+function dragTile(t){
+  const k=t.dataset.k; let start=null, ghost=null, dragged=false;
+  t.onpointerdown=e=>{start={x:e.clientX,y:e.clientY}; dragged=false; t.setPointerCapture(e.pointerId)};
+  t.onpointermove=e=>{
+    if(!start) return;
+    if(!ghost&&Math.hypot(e.clientX-start.x,e.clientY-start.y)>6){ dragged=true; ghost=t.cloneNode(true); ghost.classList.add('ghost'); document.body.append(ghost) }
+    if(ghost){ ghost.style.left=e.clientX+'px'; ghost.style.top=e.clientY+'px' }
+  };
+  const stop=()=>{start=null; if(ghost){ghost.remove(); ghost=null}};
+  t.onpointerup=e=>{
+    const was=!!ghost; stop(); if(!was) return;
+    // the ghost floats above the finger, so accept the box under either one
+    const slot=[0,-34].map(dy=>document.elementFromPoint(e.clientX,e.clientY+dy)?.closest('.slot')).find(Boolean);
+    if(slot) fill(slot.dataset.slot,k);
+  };
+  t.onpointercancel=stop;
+  t.onclick=()=>{ if(dragged){dragged=false; return} calc.sel=calc.sel===k?null:k; drawCalc() };
+}
+function drawMaths(){
+  g.fillStyle='#14382c'; g.fillRect(0,0,cv.width,cv.height);
+  g.fillStyle='#ffffff14'; for(let x=10;x<W;x+=10) g.fillRect(X(x),0,1,cv.height); for(let y=10;y<H;y+=10) g.fillRect(0,Y(y),cv.width,1);
+  const tx=X0+q.x, ty=q.y0+q.h, chalk='#f4f1e8';
+  const seg=(x1,y1,x2,y2,c=chalk,dash=[],w=.4)=>line([[x1,y1,0],[x2,y2,0]],c,dash,w);
+  seg(0,q.y0,X0+6,q.y0,chalk,[],.6); seg(tx-6,ty,tx+6,ty,chalk,[],.6);
+  for(let k=-5;k<=5;k+=2.5){seg(tx+k,ty,tx+k-1.6,ty-2,'#f4f1e866'); if(k+X0>1) seg(X0+k,q.y0,X0+k-1.6,q.y0-2,'#f4f1e866')}
+  seg(X0,q.y0,tx,q.y0,'#9bd6ff',[1.2,1],.3); if(q.h) seg(tx,q.y0,tx,ty,'#9bd6ff',[1.2,1],.3);
+  const a=q.ang*Math.PI/180;
+  seg(X0,q.y0,X0+Math.cos(a)*9,q.y0+Math.sin(a)*9,'#ff8a7a',[],1.4); circle(X0,q.y0,1.6,'#ff8a7a');
+  g.strokeStyle=chalk; g.lineWidth=.3*S; g.beginPath(); g.arc(X(X0),Y(q.y0),6*S,-a,0); g.stroke();
+  for(const [r,c] of [[2.6,chalk],[1.7,'#ff8a7a'],[.8,chalk]]) circle(tx,ty,r,c);
+  if(!anim) aimLine(X0,q.y0,q.ang,1,false);
+  label(`θ = ${q.ang}°`,X0+13,q.y0+2.2,chalk);
+  label(`x = ${q.x.toFixed(1)} m`,(X0+tx)/2,q.y0-4,'#9bd6ff');
+  if(q.h) label(`h = ${q.h>0?'+':''}${q.h.toFixed(1)} m`,tx-9,(q.y0+ty)/2,'#9bd6ff');
+  showWind(q.w?`WIND ${q.w>0?'→':'←'} ${Math.abs(q.w).toFixed(1)} m/s`:'NO WIND',q.w,'#ffe98a');
+  label('g = 10 m/s²',14,H-7,chalk);
+  if(q.path&&!anim) line(q.path,'#ffe98a',[1.4,1],.5);
+  if(anim){ line(anim.res.path,'#ffe98a',[],.5,anim.t); const p=mpos(anim.v,anim.t); if(p.y<H) circle(p.x,p.y,1.1,chalk) }
+  for(const f of fx) circle(f.x,f.y,f.r,f.c);
 }
 
 /* ---------- drawing ---------- */
@@ -457,8 +788,23 @@ function label(text,x,y,color){
   const px=Math.min(cv.width-w-4,Math.max(4,X(x)-w/2)), py=Math.min(cv.height-4,Math.max(3.4*S,Y(y)));
   g.lineWidth=.7*S; g.strokeStyle='#000c'; g.strokeText(text,px,py); g.fillStyle=color; g.fillText(text,px,py);
 }
+function showWind(text,value,color){
+  const el=$('wind');
+  if(!$('over').hidden||text===windShown) return; // wait for any overlay to close, so the change is seen
+  const pop=value!==0||windShown!==null; windShown=text;
+  el.textContent=text; el.style.color=color; el.classList.remove('pop');
+  if(pop){void el.offsetWidth; el.classList.add('pop')} // reading offsetWidth restarts the animation
+}
+function aimLine(x,y,ang,d,text){
+  const a=ang*Math.PI/180, at=r=>[x+d*Math.cos(a)*r,y+Math.sin(a)*r,0];
+  const flat=[[x,y,0],[x+d*11,y,0]], arc=Array.from({length:13},(_,i)=>{const b=a*i/12; return [x+d*Math.cos(b)*7,y+Math.sin(b)*7,0]});
+  line(flat,'#ffffff99',[.7,.9],.25); line(arc,'#ffd60a',[],.25);
+  line([at(4.5),at(18)],'#000a',[1.2,1.1],.8); line([at(4.5),at(18)],'#ffd60a',[1.2,1.1],.45);
+  if(text){const [tx,ty]=at(21.5); label(`${ang.toFixed(2)}°`,Math.min(W-6,Math.max(6,tx)),ty,'#ffd60a')}
+}
 function draw(){
   if(!map) return;
+  if(mode==='maths') return drawMaths();
   const name=skyName(), look=SKIES[name];
   scenery(name);
   g.globalAlpha=.16; g.fillStyle=look.ink; for(let x=20;x<W;x+=20){g.fillRect(X(x),0,1,cv.height)} for(let y=20;y<H;y+=20){g.fillRect(0,Y(y),cv.width,1)}
@@ -482,9 +828,13 @@ function draw(){
   last.forEach((p,s)=>{if(p){line(p,'#0005',[],.8); line(p,COL[s]+'cc',[],.4)}});
   if($('showMaths').checked&&ideal&&!anim){
     line(ideal.path,'#000a',[1.4,1.2],.9); line(ideal.path,'#fff',[1.4,1.2],.45);
-    const vy=ideal.v*Math.sin(ideal.ang*Math.PI/180), top=pos(ideal.side,ideal.ang,ideal.v,vy/G), up=vy*vy/(2*G);
+    const vy=ideal.v*Math.sin(ideal.ang*Math.PI/180), top=pos(ideal.side,ideal.ang,ideal.v,vy/map.g,map,ideal.wind), up=vy*vy/(2*map.g);
     const ty=Math.min(top.y,H-5); circle(top.x,ty,.8,'#ffd60a'); label(`${top.y>H-5?'↑ ':''}max ${up.toFixed(2)} m`,top.x,ty+1.6,'#ffd60a');
     const p=ideal.p; circle(p.x,p.y,.9,'#ffd60a'); label(`lands ${Math.abs(p.x-map.c[ideal.side].x).toFixed(2)} m`,p.x,p.y+3.4,'#ffd60a');
+  }
+  if(!anim&&!over){ // dotted line showing the launch angle of the cannon being aimed
+    const s=mode==='online'?net.seat:turn, c=map.c[s];
+    if(c&&!c.dead) aimLine(c.x,c.y,aims[s].ang,s?-1:1,true);
   }
   map.c.forEach((c,s)=>{
     if(c.dead){circle(c.x,c.y-1,2.4,'#222'); circle(c.x+1,c.y+.5,1.2,'#444'); return}
@@ -500,7 +850,17 @@ function draw(){
     if(p.y>H){ label(`▲ ${p.y.toFixed(0)} m`,p.x,H-4,'#fff') } else{circle(p.x,p.y,1.2,'#fff'); circle(p.x,p.y,.85,'#111')}
   }
   for(const f of fx) circle(f.x,f.y,f.r,f.c);
-  if(name==='rain'){rain(); keepRaining()}
+  const T=skyTime();
+  for(const f of map.flyers){const p=flyerAt(f,T); emoji(FLYERS[f.k].icon,p.x,p.y,f.k==='bird'?2.4:3.1,f.k!=='ufo'&&f.vx>0)}
+  if(surprise&&performance.now()<surprise.until){const k=1-(surprise.until-performance.now())/3000; emoji(surprise.icon,W/2,20+k*18,8.4+k*4.2); for(let i=0;i<14;i++) emoji(['🎉','⭐','🎁','✨'][i%4],seed(i)*W,H-((k*90+seed(i+9)*80)%H),2.45)}
+  if(name==='rain') rain();
+  keepMoving();
+  if(isDuel()) match.lives.forEach((n,s)=>label(`${tag(s)} ${hearts(n)}`,s?W-24:12,H-9,COL[s]));
+  const w=map.wind, n=Math.abs(w);
+  showWind(!w?'NO WIND':`WIND ${(w>0?'›':'‹').repeat(Math.ceil(n/2))} ${n} m/s`,w,'#fff');
+}
+function emoji(ch,x,y,size,flip){
+  g.save(); g.translate(X(x),Y(y)); if(flip) g.scale(-1,1); g.font=`${size*S}px system-ui,sans-serif`; g.textAlign='center'; g.textBaseline='middle'; g.fillStyle='#fff'; g.fillText(ch,0,0); g.restore();
 }
 function boom(p,big){
   const parts=Array.from({length:big?60:22},()=>({x:p.x,y:p.y,vx:rand(-1,1)*(big?18:10),vy:rand(-.4,1)*(big?20:11),r:rand(.3,big?1.6:1),c:['#ffd60a','#ff7b00','#ff3b30','#fff'][rint(0,3)]}));
@@ -518,7 +878,7 @@ function boom(p,big){
 function loadAim(){const a=aims[mode==='online'?net.seat:turn]; $('ang').value=a.ang.toFixed(2); $('angR').value=a.ang; $('vel').value=a.v.toFixed(2); $('velR').value=a.v}
 function setAim(key,value,typing){
   if(!map||anim) return;
-  const [lo,hi]=key==='ang'?[0,90]:[1,45];
+  const [lo,hi]=key==='ang'?[0,90]:[1,map.vmax||55];
   if(!isFinite(value)) return;
   const v=r2(Math.min(hi,Math.max(lo,value)));
   aims[turn][key==='ang'?'ang':'v']=v;
@@ -537,24 +897,57 @@ for(const key of ['ang','vel']){
 }
 $('fire').onclick=()=>{if(mode!=='online'||turn===net.seat){loadAim(); shoot()}};
 $('snd').onclick=()=>{soundOn=!soundOn; try{localStorage.setItem('cannonSound',soundOn?'on':'off')}catch(e){} soundButton(); if(soundOn) play('fire')};
-soundButton(); skyButtons();
+soundButton();
 $('showMaths').onchange=()=>{maths(); draw()};
-for(const b of document.querySelectorAll('[data-mode]')) b.onclick=()=>{
-  leaveRoom(); mode=b.dataset.mode; $('newMap').hidden=false; $('menu').hidden=true; $('game').hidden=false;
-  $('showMaths').checked=mode==='train'; size(); start(); window.scrollTo(0,0);
-};
+function setScene(){ // show only what the chosen mode uses
+  const m=mode==='maths';
+  $('showMaths').parentNode.hidden=m; $('logwrap').hidden=m; document.querySelector('#side .note').hidden=m;
+  $('newMap').textContent=m?'➡ Next question':'🗺 New map'; $('newMap').hidden=mode==='online';
+  $('maths').hidden=!m; $('calc').hidden=!m;
+  // in the maths challenge the question and calculator come first, right under the chalkboard
+  if(m) $('side').prepend($('maths'),$('calc')); else $('tools').after($('maths'),$('calc'));
+}
+function play_(chosen,planet){
+  leaveRoom(); mode=chosen; planetPick=planet||null; $('menu').hidden=true; $('game').hidden=false;
+  $('showMaths').checked=mode==='train'; setScene(); size();
+  if(mode==='maths') startMaths(); else start();
+  window.scrollTo(0,0);
+}
+for(const b of document.querySelectorAll('[data-mode]')) b.onclick=()=>play_(b.dataset.mode);
+/* Planet mode unlocks after 5 finished games */
+const UNLOCK=5;
+let plays=0, chosenPlanet='mars';
+try{plays=+localStorage.getItem('cannonPlays')||0}catch(e){}
+function countPlay(){ plays++; try{localStorage.setItem('cannonPlays',plays)}catch(e){} updateMenu(); return plays===UNLOCK }
+function updateMenu(){
+  const open=plays>=UNLOCK, b=$('planetBtn');
+  b.textContent=open?'🪐 Planet mode':`🔒 Planet mode (${plays}/${UNLOCK} games)`; b.disabled=!open;
+  if(!open) $('planetBox').hidden=true;
+  $('planets').innerHTML='';
+  for(const [id,p] of Object.entries(PLANETS)){ if(id==='earth') continue;
+    const c=document.createElement('button'); c.className='ccc-btn ccc-btn-sm'+(id===chosenPlanet?' ccc-btn-primary':''); c.textContent=`${p.icon} ${p.name.replace('the ','')} (g ${p.g})`;
+    c.onclick=()=>{chosenPlanet=id; updateMenu()}; $('planets').append(c) }
+}
+$('planetBtn').onclick=()=>$('planetBox').hidden=!$('planetBox').hidden;
+for(const b of document.querySelectorAll('[data-planet]')) b.onclick=()=>play_(b.dataset.planet,chosenPlanet);
+updateMenu();
 $('back').onclick=()=>{leaveRoom(); showMenu()};
-$('newMap').onclick=()=>start();
-$('again').onclick=()=>{
-  if(mode!=='online') return start();
-  if(net.seat===0) hostNewGame(); else {send({type:'again'}); $('how').textContent='Asking for a new game…'}
+$('newMap').onclick=()=>{
+  if(mode==='maths') return askQuestion();
+  if(mode==='train'||match.lives.includes(0)) return start();
+  if(over) return nextMap();
+  loadMap(fairMap(match.no,map.planet),turn,map.g);
 };
+$('again').onclick=()=>overAction&&overAction();
 $('create').onclick=()=>openRoom();
 $('join').onclick=()=>{const c=$('code').value.trim().toUpperCase(); c?openRoom(c):netMsg('Enter the room code first.')};
 $('cancel').onclick=leaveRoom;
 $('copy').onclick=()=>{$('link').select(); (navigator.clipboard?navigator.clipboard.writeText($('link').value):Promise.reject()).catch(()=>document.execCommand('copy')).finally(()=>{$('copy').textContent='Copied!'; setTimeout(()=>$('copy').textContent='Copy link',1500)})};
 addEventListener('load',()=>{const r=new URLSearchParams(location.search).get('room'); if(r){$('code').value=r.toUpperCase(); openRoom(r.toUpperCase())}});
-addEventListener('resize',()=>{if(!$('game').hidden) size()});
+// keep the battlefield just below the top bar, and redraw whenever its size changes
+const bar=document.querySelector('.ccc-topbar');
+new ResizeObserver(()=>document.documentElement.style.setProperty('--top',bar.offsetHeight+'px')).observe(bar);
+new ResizeObserver(()=>{if(map) size()}).observe($('board'));
 </script>
 </body>
 </html>
