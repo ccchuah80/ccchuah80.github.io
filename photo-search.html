@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0f172a">
 <meta name="color-scheme" content="dark">
-<title>Photo Search</title>
+<title>Photo Search (Beta)</title>
 <link rel="stylesheet" href="assets/ccc.css">
 <meta name="claude:search" content="Photo Search counts items in a photo taken with a phone camera. A person finds a word or number in photos, counts human faces, counts automatically on a plain background, taps one item to find similar ones, or taps each item by hand, then corrects the markers. The photo is processed in the browser. It is an object counter or tally app.">
 <style>
@@ -23,7 +23,7 @@ button,.btn{font:inherit;border:1px solid var(--line);background:var(--card);col
 <body class="ccc">
 <header class="ccc-topbar">
   <a class="ccc-home" href="index.html" title="Back to Main Menu"><span class="ccc-logo">CCC</span><span class="ccc-home-arrow">←</span><span class="ccc-home-text">Main Menu</span></a>
-  <h1 class="ccc-pagetitle">Photo Search</h1>
+  <h1 class="ccc-pagetitle">Photo Search <span style="font:800 11px system-ui;letter-spacing:.06em;background:#f59e0b;color:#1c1200;border-radius:6px;padding:2px 6px;margin-left:6px;vertical-align:middle">BETA</span></h1>
 </header>
 <main>
 <p>Take a photo, get a count. Your photo is processed on this phone.</p>
@@ -35,6 +35,7 @@ button,.btn{font:inherit;border:1px solid var(--line);background:var(--card);col
   <button id="m-face">Faces</button>
   <button id="m-find">Look for</button>
 </div>
+<p>Beta: still being improved, so check the results yourself.</p>
 <p id="hint"></p>
 <style>
 #q{width:100%;font:inherit;font-size:18px;padding:12px;margin-top:6px;border:2px solid var(--acc);border-radius:12px;background:var(--card);color:var(--ink)}
@@ -48,6 +49,7 @@ button,.btn{font:inherit;border:1px solid var(--line);background:var(--card);col
 <div id="c-find" hidden>
   <input id="q" type="search" enterkeyhint="search" autocomplete="off" aria-label="Word or number to look for" placeholder="Word or number, e.g. 25 or EXIT">
   <label><input id="exact" type="checkbox" checked> Exact match only (25 will not match 125)</label>
+  <label><input id="anyway" type="checkbox" checked> Also find sideways, tilted and upside-down text (slower)</label>
   <p>Reads clear printed English letters and digits. Handwriting and tiny or slanted text may be missed.</p>
 </div>
 
@@ -70,6 +72,8 @@ canvas{display:block;width:100%;height:auto;margin-top:8px;border-radius:12px;to
 <section id="stage" hidden>
   <div id="bar"><span id="num">0</span><span id="status" aria-live="polite"></span></div>
   <canvas id="cv"></canvas>
+  <div class="row"><button id="rot-l">⟲ Rotate left</button><button id="rot-r">Rotate right ⟳</button></div>
+  <label class="ctl">Straighten <span id="tiltv">0°</span><input id="tilt" type="range" min="-45" max="45" value="0"></label>
 
   <div id="c-auto">
     <label class="ctl">Sensitivity (raise if items are missed)<input id="sens" type="range" min="0" max="100" value="50"></label>
@@ -120,14 +124,26 @@ function setMode(m){
 }
 function snapshot(){history.push(JSON.stringify([marks,sample])); if(history.length>100)history.shift()}
 
+let base=null, turn=0;
+function turned(src,deg){
+  deg=((deg%360)+360)%360; if(!deg) return src;
+  const a=deg*Math.PI/180, cos=Math.abs(Math.cos(a)), sin=Math.abs(Math.sin(a)), c=document.createElement('canvas');
+  c.width=Math.round(src.width*cos+src.height*sin); c.height=Math.round(src.width*sin+src.height*cos);
+  const g=c.getContext('2d'), edge=src.getContext('2d').getImageData(2,2,1,1).data;
+  g.fillStyle=`rgb(${edge[0]},${edge[1]},${edge[2]})`; g.fillRect(0,0,c.width,c.height);
+  g.translate(c.width/2,c.height/2); g.rotate(a); g.drawImage(src,-src.width/2,-src.height/2);
+  return c;
+}
+function setTilt(deg){const t=((deg%90)+135)%90-45; $('tilt').value=t; $('tiltv').textContent=t+'°'}
 function load(source,w,h){
   const f=Math.min(1,2400/Math.max(w,h));
   full=document.createElement('canvas'); full.width=Math.round(w*f); full.height=Math.round(h*f);
   full.getContext('2d').drawImage(source,0,0,full.width,full.height);
-  faces=null; job++;
+  faces=null; job++; base=full; turn=0; setTilt(0);
   const k=Math.min(1,1000/Math.max(w,h));
   W=cv.width=Math.round(w*k); H=cv.height=Math.round(h*k);
   ctx.drawImage(source,0,0,W,H);
+  keepView();
   img=document.createElement('canvas'); img.width=W; img.height=H; img.getContext('2d').drawImage(cv,0,0);
   px=ctx.getImageData(0,0,W,H).data;
   marks=[]; history=[]; sample=null; $('out').innerHTML=''; $('stage').hidden=false;
@@ -158,6 +174,23 @@ $('demo').onclick=()=>{
 };
 
 /* ---------- Auto: separate items from the background ---------- */
+function keepView(){
+  img=document.createElement('canvas'); img.width=W; img.height=H; img.getContext('2d').drawImage(cv,0,0);
+  px=ctx.getImageData(0,0,W,H).data;
+}
+function rotateTo(deg){
+  if(!img) return;
+  deg=((deg%360)+360)%360; setTilt(deg);
+  if(mode==='find'){
+    const it=items[cur]; if(!it) return;
+    it.angle=deg; it.words=null; it.thumb=null; show(cur).then(()=>readItem(cur)); return;
+  }
+  turn=deg; full=turned(base,deg); faces=null; job++; sample=null; marks=[]; history=[];
+  const k=Math.min(1,1000/Math.max(full.width,full.height));
+  W=cv.width=Math.round(full.width*k); H=cv.height=Math.round(full.height*k);
+  ctx.drawImage(full,0,0,W,H); keepView(); $('out').innerHTML=''; run();
+}
+const angleNow=()=>mode==='find'?(items[cur]&&items[cur].angle)||0:turn;
 function median(a){const b=[...a].sort((x,y)=>x-y); return b.length?b[b.length>>1]:0}
 function otsu(v){
   const hist=new Float64Array(256); for(const d of v) hist[d]++;
@@ -354,12 +387,13 @@ function loadReader(){
   return reader;
 }
 function openPhoto(it){
-  if(it.canvas) return Promise.resolve(it.canvas);
+  const turnIt=c=>turned(c,it.angle||0);
+  if(it.canvas) return Promise.resolve(turnIt(it.canvas));
   return new Promise((ok,no)=>{
     const url=URL.createObjectURL(it.file), im=new Image();
     im.onload=()=>{const k=Math.min(1,2000/Math.max(im.naturalWidth,im.naturalHeight)), c=document.createElement('canvas');
       c.width=Math.round(im.naturalWidth*k); c.height=Math.round(im.naturalHeight*k); c.getContext('2d').drawImage(im,0,0,c.width,c.height);
-      URL.revokeObjectURL(url); ok(c)};
+      URL.revokeObjectURL(url); ok(turnIt(c))};
     im.onerror=()=>{URL.revokeObjectURL(url); no(new Error('unreadable'))};
     im.src=url;
   });
@@ -367,9 +401,30 @@ function openPhoto(it){
 async function readWords(photo){
   const w=await loadReader(), k=Math.max(photo.width,photo.height)<1200?2:1, c=document.createElement('canvas');
   c.width=photo.width*k; c.height=photo.height*k; c.getContext('2d').drawImage(photo,0,0,c.width,c.height);
-  const {data}=await w.recognize(c,{},{blocks:true}), lines=[];
-  for(const b of data.blocks||[])for(const p of b.paragraphs)for(const l of p.lines)
-    lines.push(l.words.filter(x=>x.confidence>30).map(x=>({t:x.text,x0:x.bbox.x0/c.width,y0:x.bbox.y0/c.height,x1:x.bbox.x1/c.width,y1:x.bbox.y1/c.height})));
+  const all=[], angles=$('anyway').checked?[0,90,180,270]:[0];
+  let line=0;
+  for(const a of angles){
+    const v=turned(c,a), {data}=await w.recognize(v,{},{blocks:true});
+    for(const b of data.blocks||[])for(const p of b.paragraphs)for(const l of p.lines){
+      line++;
+      l.words.forEach((x,order)=>{
+        const n=x.text.replace(/[^\p{L}\p{N}]/gu,'').length;
+        if(x.confidence<=(a?70:30)||(a&&n<2)) return;
+        let {x0,y0,x1,y1}=x.bbox;
+        if(a===90)[x0,y0,x1,y1]=[y0,c.height-x1,y1,c.height-x0];
+        if(a===180)[x0,y0,x1,y1]=[c.width-x1,c.height-y1,c.width-x0,c.height-y0];
+        if(a===270)[x0,y0,x1,y1]=[c.width-y1,x0,c.width-y0,x1];
+        all.push({t:x.text,x0:x0/c.width,y0:y0/c.height,x1:x1/c.width,y1:y1/c.height,line,order,score:x.confidence+(a?0:8)});
+      });
+    }
+  }
+  // where two directions saw the same spot, keep the surer reading
+  const area=o=>(o.x1-o.x0)*(o.y1-o.y0), kept=[];
+  for(const x of all.sort((m,n)=>n.score-m.score))
+    if(!kept.some(o=>Math.max(0,Math.min(x.x1,o.x1)-Math.max(x.x0,o.x0))*Math.max(0,Math.min(x.y1,o.y1)-Math.max(x.y0,o.y0))>.3*Math.min(area(x),area(o)))) kept.push(x);
+  const byLine=new Map();
+  for(const x of kept.sort((m,n)=>m.line-n.line||m.order-n.order)){if(!byLine.has(x.line))byLine.set(x.line,[]); byLine.get(x.line).push(x)}
+  const lines=[...byLine.values()];
   // a label read up close replaces whatever the whole-photo pass saw in the same spot
   const labels=await readLabels(w,photo);
   const covered=x=>labels.some(l=>{const cx=(x.x0+x.x1)/2, cy=(x.y0+x.y1)/2; return cx>l.x0&&cx<l.x1&&cy>l.y0&&cy<l.y1});
@@ -409,22 +464,24 @@ async function readLabels(reader,photo){
   const found=[], c=document.createElement('canvas'), g=c.getContext('2d',{willReadFrequently:true});
   await reader.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ'});
   try{
-    for(const o of dots.slice(0,200)){
-      const votes={};
-      // read each dot several ways and let the results vote
-      for(const [size,zoom,cut,soft] of [[80,1.05,.55,.25],[80,1.25,.4,.4],[56,1.05,.4,.4],[40,1.05,.55,.25],[56,1.05,.55,.25],[40,1.05,.4,.4]]){
+    // one close-up reading of a dot, turned by "deg"
+    const look=async(o,deg,[size,zoom,cut,soft])=>{
+        const co=Math.cos(deg*Math.PI/180), si=Math.sin(deg*Math.PI/180);
         const pad=size/3|0, rr=o.r*zoom; c.width=c.height=size+pad*2;
         g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height); g.imageSmoothingQuality='high';
-        g.drawImage(photo,o.x-rr,o.y-rr,rr*2,rr*2,pad,pad,size,size);
+        g.save(); g.beginPath(); g.rect(pad,pad,size,size); g.clip();
+        g.translate(c.width/2,c.height/2); g.rotate(deg*Math.PI/180); g.scale(size/(rr*2),size/(rr*2)); g.translate(-o.x,-o.y);
+        g.drawImage(photo,0,0); g.restore();
         const im=g.getImageData(0,0,c.width,c.height), p=im.data;
         // only pixels that belong to the dot itself can be text
-        const inDot=(x,y)=>{const sx=Math.round(o.x-rr+(x-pad+.5)*rr*2/size), sy=Math.round(o.y-rr+(y-pad+.5)*rr*2/size);
+        const inDot=(x,y)=>{const u=(x-c.width/2+.5)*rr*2/size, v=(y-c.height/2+.5)*rr*2/size;
+          const sx=Math.round(o.x+u*co+v*si), sy=Math.round(o.y-u*si+v*co);
           return sx>=0&&sy>=0&&sx<w&&sy<h&&dist[sy*w+sx]>1.5};
         const vals=[];
         for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++) if(inDot(x,y)) vals.push(p[(y*c.width+x)*4+1]);
         vals.sort((m,n)=>m-n);
         const lo=vals[vals.length*.1|0]||0, hi=vals[vals.length*.98|0]||0;
-        if(hi-lo<60) break; // no light text in this dot
+        if(hi-lo<60) return null; // no light text in this dot
         for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++){
           const i=(y*c.width+x)*4, light=(p[i+1]-lo)/(hi-lo+1);
           const ink=inDot(x,y)?Math.max(0,Math.min(1,(light-cut)/soft+.5)):0;
@@ -433,7 +490,33 @@ async function readLabels(reader,photo){
         g.putImageData(im,0,0);
         const {data}=await reader.recognize(c);
         const t=data.text.replace(/[^0-9A-Z]/g,'');
-        if(t&&t.length<=4) votes[t]=(votes[t]||0)+((data.confidence/100)**4+.02)*t.length**2;
+        return t&&t.length<=4 ? {t,conf:data.confidence/100} : null;
+    };
+    const weight=r=>r?(r.conf**4+.02)*r.t.length**2:0;
+    // labels on one sheet usually lean the same way: find that angle from a few of them
+    let lean=0;
+    if($('anyway').checked){
+      const some=dots.filter((o,i)=>i%Math.max(1,Math.floor(dots.length/12))===0).slice(0,12);
+      let top=0;
+      const rate=async deg=>{
+        let sum=0;
+        for(const o of some){const r=await look(o,deg,[56,1.05,.4,.4]); if(r&&/^[0-9]+$/.test(r.t)) sum+=weight(r)}
+        if(deg%90===0) sum*=deg?1.1:1.2; // most photos are square-on, upright above all
+        if(sum>top){top=sum;lean=deg}
+      };
+      for(let deg=0;deg<360;deg+=15) await rate(deg);
+      const rough=lean; if(rough%90) for(const step of [-10,-5,5,10]) await rate((rough+step+360)%360); // fine-tune a real tilt
+    }
+    const reads=[[80,1.05,.55,.25],[80,1.25,.4,.4],[56,1.05,.4,.4],[40,1.05,.55,.25],[56,1.05,.55,.25],[40,1.05,.4,.4]];
+    for(const o of dots.slice(0,200)){
+      const votes={}; let sure=0, deg=lean;
+      const count=async d=>{for(const way of reads){const r=await look(o,d,way); if(r){votes[r.t]=(votes[r.t]||0)+weight(r); sure=Math.max(sure,r.conf)}}};
+      await count(deg);
+      // a label that reads badly may be turned differently from the rest
+      if($('anyway').checked&&sure<.4){
+        let top=0, other=0;
+        for(const d of [90,180,270]){const r=await look(o,lean+d,reads[2]); if(weight(r)>top&&r.conf>.85&&/^[0-9]{2,}$/.test(r.t)){top=weight(r);other=d}}
+        if(other){for(const t in votes) delete votes[t]; await count(lean+other)}
       }
       const best=Object.keys(votes).sort((m,n)=>votes[n]-votes[m])[0];
       if(best) found.push({t:best,x0:(o.x-o.r)/w,y0:(o.y-o.r)/h,x1:(o.x+o.r)/w,y1:(o.y+o.r)/h});
@@ -485,25 +568,34 @@ function findStatus(){
 function refresh(){ if(mode!=='find'||!img) return; marks=findMarks(); $('out').innerHTML=''; draw(); renderList(); findStatus() }
 async function show(i){
   cur=i;
-  try{const photo=await openPhoto(items[i]); if(cur!==i||mode!=='find') return; load(photo,photo.width,photo.height)}
+  try{const photo=await openPhoto(items[i]); if(cur!==i||mode!=='find') return; load(photo,photo.width,photo.height); setTilt(items[i].angle||0)}
   catch(e){$('status').textContent='This photo could not be opened'}
   renderList();
 }
-async function addPhotos(list){
-  const mine=++findJob; items=list; cur=0;
-  await show(0); $('stage').hidden=false;
-  for(let i=0;i<list.length;i++){
-    const it=list[i];
+let queue=Promise.resolve();
+function readItem(i){ // one photo at a time, as there is one text reader
+  const mine=findJob, it=items[i];
+  queue=queue.then(async()=>{
+    if(mine!==findJob||!it||it.words) return;
+    const angle=it.angle||0, any=$('anyway').checked;
     try{
       const photo=await openPhoto(it), t=document.createElement('canvas'); t.width=t.height=88;
       const m=Math.min(photo.width,photo.height); t.getContext('2d').drawImage(photo,(photo.width-m)/2,(photo.height-m)/2,m,m,0,0,88,88);
       it.thumb=t.toDataURL('image/jpeg',.7);
       try{await loadReader()}catch(e){console.error(e); if(mine===findJob&&mode==='find')$('status').textContent='The text reader could not load. Check your connection and pick the photo again.'; return}
-      it.words=await readWords(photo);
+      const words=await readWords(photo);
+      // ignore the result if the photo was turned or the setting changed meanwhile
+      if((it.angle||0)!==angle||$('anyway').checked!==any) return;
+      it.words=words; it.error=false;
     }catch(e){console.error(e); it.error=true}
     if(mine!==findJob) return;
-    if(i===cur) refresh(); else {renderList(); findStatus()}
-  }
+    if(items[cur]===it) refresh(); else {renderList(); findStatus()}
+  });
+}
+async function addPhotos(list){
+  findJob++; items=list; cur=0;
+  await show(0); $('stage').hidden=false;
+  list.forEach((it,i)=>readItem(i));
 }
 function demoText(){
   const c=document.createElement('canvas'); c.width=1200; c.height=800; const g=c.getContext('2d');
@@ -562,6 +654,12 @@ $('box').addEventListener('input',()=>{if(img)draw()});
 for(const [id,v] of [['s-round',true],['s-any',false]]) $(id).onclick=()=>{
   round=v; $('s-round').classList.toggle('on',v); $('s-any').classList.toggle('on',!v); if(img){snapshot();run()}};
 for(const k of MODES) $('m-'+k).onclick=()=>setMode(k);
+$('rot-l').onclick=()=>rotateTo(angleNow()-90);
+$('rot-r').onclick=()=>rotateTo(angleNow()+90);
+let tiltFrom=null;
+$('tilt').addEventListener('input',()=>{if(tiltFrom===null){const a=angleNow(); tiltFrom=a-(((a%90)+135)%90-45)} $('tiltv').textContent=$('tilt').value+'°'});
+$('tilt').addEventListener('change',()=>{const to=tiltFrom+ +$('tilt').value; tiltFrom=null; rotateTo(to)});
+$('anyway').addEventListener('change',()=>{items.forEach((it,i)=>{it.words=null; readItem(i)}); refresh()});
 $('undo').onclick=()=>{const s=history.pop(); if(s){[marks,sample]=JSON.parse(s); draw()}};
 $('clear').onclick=()=>{if(img){snapshot(); marks=[]; sample=null; draw(); if(mode==='match')$('status').textContent='Tap the centre of one item'}};
 $('resample').onclick=()=>{if(img){snapshot(); sample=null; marks=[]; draw(); $('status').textContent='Tap the centre of one item'}};
