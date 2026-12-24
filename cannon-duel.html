@@ -14,16 +14,18 @@
   #menu h2{margin:8px 0 0;font-size:15px;opacity:.8}
   #menu .ccc-btn{min-height:48px}
   #board{position:relative}
-  #wind{position:absolute;left:50%;top:6%;transform:translateX(-50%);transform-origin:50% 0;white-space:nowrap;pointer-events:none;font:800 13px system-ui,sans-serif;text-shadow:0 0 3px #000,0 1px 3px #000,0 0 6px #000}
-  #wind.pop{animation:windPop 2s ease-out}
+  #wind{position:absolute;left:50%;top:6%;transform:translateX(-50%);transform-origin:50% 0;white-space:nowrap;pointer-events:none;font:900 20px system-ui,sans-serif;text-shadow:0 0 3px #000,0 1px 3px #000,0 0 6px #000}
+  #windAlert{position:fixed;inset:0;z-index:55;display:grid;place-items:center;padding:16px;pointer-events:none}
+  #windAlert div{text-align:center;color:#fff;background:#0b2d52f2;border:4px solid #ffd60a;border-radius:24px;padding:20px 26px;box-shadow:0 0 0 100vmax #0006,0 20px 60px #000c;animation:windPop 2.2s ease-out both}
+  #windAlert small{display:block;font:800 clamp(18px,5vw,26px) system-ui,sans-serif}
+  #windAlert b{display:block;font:900 clamp(40px,13vw,88px)/1.15 system-ui,sans-serif;color:#ffd60a;white-space:nowrap}
   @keyframes windPop{
-    0%{transform:translateX(-50%) scale(1)}
-    12%,62%{transform:translateX(-50%) scale(2.4);color:#ffd60a}
-    24%{transform:translate(-50%,14px) scale(2);color:#ffd60a}
-    36%{transform:translate(-50%,0) scale(2.4);color:#ffd60a}
-    46%{transform:translate(-50%,7px) scale(2.2);color:#ffd60a}
-    54%{transform:translate(-50%,0) scale(2.4);color:#ffd60a}
-    100%{transform:translateX(-50%) scale(1)}
+    0%{transform:scale(.2);opacity:0}
+    14%{transform:scale(1.15);opacity:1}
+    22%{transform:scale(.92)}
+    30%{transform:scale(1.06)}
+    38%,85%{transform:scale(1);opacity:1}
+    100%{transform:scale(.6);opacity:0}
   }
   #snd{position:absolute;top:6px;right:6px;background:#0009}
   canvas{display:block;width:100%;aspect-ratio:3/2;border-radius:12px;touch-action:manipulation}
@@ -66,6 +68,7 @@
   #tools{justify-content:space-between;margin-top:10px}
   .sw{display:flex;gap:6px;align-items:center;font-weight:700;cursor:pointer}
   .note{font-size:12px;opacity:.7;text-align:center}
+  input.name{width:160px;max-width:44vw;min-height:44px;box-sizing:border-box;border-radius:12px;border:1px solid #8888;background:#0d1020;color:#fff;font:700 15px system-ui,sans-serif;padding:6px 10px}
   #code{width:130px;min-height:44px;text-transform:uppercase;text-align:center;font:700 18px ui-monospace,monospace;letter-spacing:3px;border-radius:12px;border:1px solid #8888;background:#0d1020;color:#fff}
   #roomCode{font:800 34px ui-monospace,monospace;letter-spacing:6px}
   #link{width:100%;box-sizing:border-box;margin-bottom:6px;font-size:12px;padding:8px;border-radius:8px;border:1px solid #8888;background:#0d1020;color:#fff}
@@ -99,6 +102,11 @@
 </div>
 <main>
   <section id="menu">
+    <h2>Player names (optional)</h2>
+    <div class="row">
+      <input class="name" id="n1" maxlength="12" placeholder="Your name" aria-label="Your name" autocomplete="off">
+      <input class="name" id="n2" maxlength="12" placeholder="Player B (same phone)" aria-label="Second player's name, for two players on one phone" autocomplete="off">
+    </div>
     <h2>Two players, one phone</h2>
     <button class="ccc-btn ccc-btn-primary" data-mode="two">👥 Player A vs Player B</button>
     <h2>Two players, two devices (online)</h2>
@@ -164,6 +172,7 @@
     </div>
   </section>
 </main>
+<div id="windAlert" role="alert" hidden><div><small id="windTitle"></small><b id="windValue"></b><small id="windSide"></small></div></div>
 <div id="secret" role="alert" hidden><div><span id="secretIcon"></span><b>Secret found!</b><p id="secretText"></p><small id="secretSub"></small></div></div>
 <script>
 'use strict';
@@ -362,8 +371,17 @@ const isDuel=()=>mode!=='train'&&mode!=='maths';
 const WIND_SHOTS=5; let trainMaps=0, windShown=null;
 const windText=w=>w?`${w>0?'→':'←'} ${Math.abs(w)} m/s`:'calm';
 const isAI=()=>['easy','medium','hard'].includes(mode);
-const who=s=>mode==='online'?(s===net.seat?'You':'Opponent'):mode==='train'?'You':isAI()?(s?'Computer':'You'):'Player '+'AB'[s];
-const tag=s=>isAI()&&s?'PC':'AB'[s];
+let names=['',''], peerName='';
+const cleanName=t=>String(t||'').replace(/\s+/g,' ').trim().slice(0,12);
+const esc=t=>t.replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const myName=()=>cleanName($('n1').value);
+function setNames(){ names=mode==='online'?(net.seat?[peerName,myName()]:[myName(),peerName]):[myName(),mode==='two'?cleanName($('n2').value):'']; }
+const who=s=>mode==='online'?(s===net.seat?'You':names[s]||'Opponent'):mode==='train'?'You':isAI()?(s?'Computer':names[0]||'You'):names[s]||'Player '+'AB'[s];
+const tag=s=>isAI()&&s?'PC':names[s]||'AB'[s];
+for(const [id,key] of [['n1','cannonName1'],['n2','cannonName2']]){
+  try{$(id).value=localStorage.getItem(key)||''}catch(e){}
+  $(id).oninput=()=>{try{localStorage.setItem(key,cleanName($(id).value))}catch(e){}};
+}
 function planetFor(no,prev){
   if(planetPick) return planetPick;
   if(mode==='train'||no<3) return 'earth';
@@ -373,12 +391,12 @@ function showOver(title,text,button,action){
   $('winner').textContent=title; $('how').textContent=text; $('again').textContent=button; overAction=action; $('over').hidden=false;
 }
 function start(shared){ // a new game: full lives, map 1
-  queue=[]; match={lives:[3,3],no:1}; log=[]; shots=[0,0]; $('log').innerHTML='';
+  setNames(); queue=[]; match={lives:[3,3],no:1}; log=[]; shots=[0,0]; $('log').innerHTML='';
   if(mode==='train') trainMaps++;
   loadMap(shared||fairMap(1,planetFor(1)),0,G);
 }
 function loadMap(m,first,before){
-  map=m; match.no=m.no; turn=first; over=false; anim=null; last=[null,null]; ideal=null; fx=[]; mapShots=0; surprise=null; mapStart=performance.now();
+  $('secret').hidden=true; clearTimeout(secretTimer); map=m; match.no=m.no; turn=first; over=false; anim=null; last=[null,null]; ideal=null; fx=[]; mapShots=0; surprise=null; mapStart=performance.now();
   const v=r2(25*scaleOf(m.g));
   aims=[{ang:45,v},{ang:45,v}]; ai=null;
   for(const id of ['vel','velR']) $(id).max=m.vmax;
@@ -395,17 +413,17 @@ function ready(){
   // the wind only changes with a new map, or after every 5 shots on this map without a hit
   const step=Math.floor(mapShots/WIND_SHOTS), windy=step>0||(mode==='train'?trainMaps>1:map.no>1);
   map.wind=windy?map.winds[step%map.winds.length]:0;
-  const online=mode==='online', mine=online?turn===net.seat:!(isAI()&&turn===1);
-  $('fire').disabled=!mine||over;
+  const online=mode==='online', mine=myTurn();
+  $('fire').disabled=!mine||over||paused();
   for(const id of ['ang','angR','vel','velR']) $(id).disabled=!mine;
-  let t=online?(mine?`Your turn (${turn?'blue':'red'} cannon).`:'Waiting for your opponent to fire…'):mode==='train'?'Training: hit the blue target.':isAI()?(mine?'Your turn (red cannon).':'Computer is aiming…'):`Player ${'AB'[turn]}'s turn (${turn?'blue':'red'} cannon).`;
+  let t=online?(mine?`Your turn (${turn?'blue':'red'} cannon).`:`Waiting for ${names[turn]||'your opponent'} to fire…`):mode==='train'?'Training: hit the blue target.':isAI()?(mine?`${names[0]?names[0]+"'s":'Your'} turn (red cannon).`:'Computer is aiming…'):`${who(turn)}'s turn (${turn?'blue':'red'} cannon).`;
   if(mode==='train') t+=` Distance ${r2(map.c[1].x-map.c[0].x).toFixed(2)} m, height difference ${r2(map.c[1].y-map.c[0].y).toFixed(2)} m.`;
   $('msg').textContent=`${t} ${mode==='train'?'':`Map ${map.no}, `}g = ${map.g}, wind ${map.wind?(map.wind>0?'right ':'left ')+windText(map.wind):'calm'}.`; $('msg').style.color=COL[turn];
   if(!mine&&!over&&!online) setTimeout(computerShot,900,map);
 }
 function computerShot(forMap){
   if(forMap!==map||over||anim||turn!==1||$('game').hidden) return;
-  if(!$('over').hidden) return void setTimeout(computerShot,600,forMap); // wait until the warning is read
+  if(!$('over').hidden||paused()||!$('windAlert').hidden) return void setTimeout(computerShot,600,forMap); // wait until messages are read
   if(!ai){const all=solutions(map,1,400), k0=scaleOf(map.g), s=all.filter(([a,v])=>v*Math.cos(a*Math.PI/180)>7*k0); const list=s.length?s:all;
     const pick=list.length?list[rint(0,list.length-1)]:[50,30*k0]; ai={ang:pick[0],v:pick[1],n:0}}
   const rad=ai.ang*Math.PI/180, vx=Math.max(.5,ai.v*Math.cos(rad)+map.wind), vy=ai.v*Math.sin(rad); // computer is on the right: a rightward wind slows it
@@ -419,6 +437,7 @@ function shoot(remote){
   if(mode==='maths') return shootMaths();
   if(anim||over) return;
   if(mode==='online'&&!remote&&turn!==net.seat) return;
+  if(paused()) return;
   if(remote) mapStart=performance.now()-remote.T0*1000; // show the flyers where the shooter saw them
   $('over').hidden=true;
   const side=turn, {ang,v}=aims[side], T0=remote?remote.T0:skyTime(), res=fly(side,ang,v,map,false,true,T0);
@@ -427,7 +446,7 @@ function shoot(remote){
     if(remote) Object.assign(res,{hit:remote.hit,t:remote.t,p:remote.p,o:map.obs[remote.oi],fi:remote.fi});
     else send({type:'shot',ang,v,T0,hit:res.hit,t:res.t,p:res.p,fi:res.fi,oi:map.obs.indexOf(res.o)});
   }
-  ideal={side,ang,v,wind:map.wind,...fly(side,ang,v,map,true)};
+  if(mode!=='online'||side===net.seat) ideal={side,ang,v,wind:map.wind,...fly(side,ang,v,map,true)};
   $('fire').disabled=true; $('maths').hidden=true;
   play('fire');
   anim={side,ang,v,res,t0:performance.now()};
@@ -448,12 +467,18 @@ function damage(o){
 let secretTimer=0;
 function showSecret(f,gets){
   $('secretIcon').textContent=f.icon; $('secretText').textContent=f.gift; $('secretSub').textContent=gets;
-  const el=$('secret'); el.hidden=false; clearTimeout(secretTimer); secretTimer=setTimeout(()=>el.hidden=true,3500);
+  $('secret').hidden=false; $('fire').disabled=true; clearTimeout(secretTimer); secretTimer=setTimeout(hideSecret,3500);
 }
+function hideSecret(){
+  clearTimeout(secretTimer); $('secret').hidden=true;
+  if(map&&mode!=='maths'){ $('fire').disabled=!myTurn()||over||!!anim; pump() }
+}
+const myTurn=()=>mode==='online'?turn===net.seat:!(isAI()&&turn===1);
+const paused=()=>!$('secret').hidden;
 const hearts=n=>'❤️'.repeat(n)+'🖤'.repeat(3-n);
 function addLog(side,n,ang,v,text){
   log.unshift({side,n,ang,v,text,wind:map.wind,map:map.no});
-  $('log').innerHTML=log.map(l=>`<tr><td style="color:${COL[l.side]};font-weight:700">${isDuel()?`M${l.map} `:''}${tag(l.side)} #${l.n}</td><td>${l.ang.toFixed(2)}°</td><td>${l.v.toFixed(2)} m/s</td><td>${windText(l.wind)}</td><td>${l.text}</td></tr>`).join('');
+  $('log').innerHTML=log.filter(l=>mode!=='online'||l.side===net.seat).map(l=>`<tr><td style="color:${COL[l.side]};font-weight:700">${isDuel()?`M${l.map} `:''}${esc(tag(l.side))} #${l.n}</td><td>${l.ang.toFixed(2)}°</td><td>${l.v.toFixed(2)} m/s</td><td>${windText(l.wind)}</td><td>${l.text}</td></tr>`).join('');
 }
 function land(){
   const {side,ang,v,res}=anim; anim=null;
@@ -515,7 +540,7 @@ const net={peer:null,conn:null,seat:0,code:'',timer:0};
 let queue=[];
 const netMsg=t=>$('netMsg').textContent=t;
 const send=m=>{if(net.conn&&net.conn.open) net.conn.send(JSON.parse(JSON.stringify(m)))};
-function showMenu(){trainMaps=0; windShown=null; $('secret').hidden=true; anim=null; map=null; queue=[]; $('game').hidden=true; $('menu').hidden=false; $('newMap').hidden=false; updateMenu()}
+function showMenu(){trainMaps=0; windShown=null; names=['','']; $('secret').hidden=true; $('windAlert').hidden=true; clearTimeout(secretTimer); clearTimeout(windTimer); anim=null; map=null; queue=[]; $('game').hidden=true; $('menu').hidden=false; $('newMap').hidden=false; updateMenu()}
 function leaveRoom(){
   const {peer,conn}=net; clearTimeout(net.timer);
   Object.assign(net,{peer:null,conn:null,code:''});
@@ -547,9 +572,11 @@ function openRoom(join){
 }
 function attach(conn){
   net.conn=conn;
-  conn.on('open',()=>{clearTimeout(net.timer); netMsg('Connected!'); if(net.seat===0) hostNewGame()});
+  peerName='';
+  conn.on('open',()=>{clearTimeout(net.timer); netMsg('Connected!'); send({type:'hello',name:myName()}); if(net.seat===0) hostNewGame()});
   conn.on('data',m=>{ if(net.conn!==conn||!m) return;
     if(m.type==='full') return drop('That room already has 2 players.');
+    if(m.type==='hello'){ peerName=cleanName(m.name); if(mode==='online'&&map){setNames(); if(!anim&&!over) ready(); draw()} return }
     queue.push(m); pump();
   });
   const lost=()=>{if(net.conn===conn) drop('Your opponent disconnected. Create or join a room to play again.')};
@@ -567,7 +594,7 @@ function pump(){ // handle messages once any shot on screen has finished
     else if(m.type==='next'&&net.seat===1&&map){queue.shift(); loadMap(m.map,m.first,map.g)}
     else if(m.type==='again'&&net.seat===0){queue.shift(); if(over) match.lives.includes(0)?hostNewGame():nextMap()}
     else if(m.type==='shot'&&map){
-      if(over||turn===net.seat) return;
+      if(over||turn===net.seat||paused()) return;
       queue.shift(); aims[turn]={ang:m.ang,v:m.v}; shoot(m);
     } else queue.shift();
   }
@@ -580,7 +607,7 @@ function maths(){
   el.hidden=!on; if(!on) return;
   const {side,ang,v,t,p,wind}=ideal, a=ang*Math.PI/180, c=map.c[side];
   const vx=v*Math.cos(a), vy=v*Math.sin(a), G=map.g, up=vy*vy/(2*G);
-  el.innerHTML=`<b style="color:${COL[side]}">${tag(side)}'s last shot, with nothing in the way</b> (dashed line)<br>
+  el.innerHTML=`<b style="color:${COL[side]}">${esc(tag(side))}'s last shot, with nothing in the way</b> (dashed line)<br>
   Horizontal speed: <b>${vx.toFixed(2)} m/s</b> <code>v·cos θ</code><br>
   ${wind?`Wind: <b>${Math.abs(wind)} m/s to the ${wind>0?'right':'left'}</b>, so speed over the ground is <b>${(vx+(side?-wind:wind)).toFixed(2)} m/s</b> <code>v·cos θ ${(side?-wind:wind)>0?'+':'−'} wind</code><br>`:''}
   Vertical speed: <b>${vy.toFixed(2)} m/s</b> <code>v·sin θ</code><br>
@@ -792,8 +819,16 @@ function showWind(text,value,color){
   const el=$('wind');
   if(!$('over').hidden||text===windShown) return; // wait for any overlay to close, so the change is seen
   const pop=value!==0||windShown!==null; windShown=text;
-  el.textContent=text; el.style.color=color; el.classList.remove('pop');
-  if(pop){void el.offsetWidth; el.classList.add('pop')} // reading offsetWidth restarts the animation
+  el.textContent=text; el.style.color=color;
+  if(pop) windAlert(text,value);
+}
+let windTimer=0;
+function windAlert(text,value){
+  $('windTitle').textContent=value?'💨 WIND CHANGED!':'💨 THE WIND DROPPED';
+  $('windValue').textContent=value?text.replace('WIND ',''):'NO WIND';
+  $('windSide').textContent=value?`blowing to the ${value>0?'right':'left'}`:'';
+  const el=$('windAlert'); el.hidden=true; void el.offsetWidth; el.hidden=false; // restarts the animation
+  clearTimeout(windTimer); windTimer=setTimeout(()=>el.hidden=true,2200);
 }
 function aimLine(x,y,ang,d,text){
   const a=ang*Math.PI/180, at=r=>[x+d*Math.cos(a)*r,y+Math.sin(a)*r,0];
@@ -840,8 +875,15 @@ function draw(){
     if(c.dead){circle(c.x,c.y-1,2.4,'#222'); circle(c.x+1,c.y+.5,1.2,'#444'); return}
     if(mode==='train'&&s===1){[[CR,'#fff'],[CR*.68,COL[1]],[CR*.36,'#fff'],[CR*.14,COL[1]]].forEach(([r,k])=>circle(c.x,c.y,r,k)); label('Target',c.x,c.y+4.5,'#fff'); return}
     const a=(anim&&anim.side===s?anim.ang:aims[s].ang)*Math.PI/180, d=s?-1:1;
-    g.strokeStyle=COL[s]; g.lineWidth=1.7*S; g.lineCap='round'; g.beginPath(); g.moveTo(X(c.x),Y(c.y)); g.lineTo(X(c.x+d*Math.cos(a)*4.2),Y(c.y+Math.sin(a)*4.2)); g.stroke();
-    circle(c.x,c.y,1.9,COL[s]); circle(c.x,c.y-1,1.2,'#222'); circle(c.x,c.y-1,.45,'#ddd');
+    // barrel, body and wheel; "grow" makes the same shape slightly bigger for the blink layer
+    const shape=(barrel,body,wheel,hub,grow)=>{
+      g.strokeStyle=barrel; g.lineWidth=(1.7+2*grow)*S; g.lineCap='round'; g.beginPath(); g.moveTo(X(c.x),Y(c.y)); g.lineTo(X(c.x+d*Math.cos(a)*4.2),Y(c.y+Math.sin(a)*4.2)); g.stroke();
+      circle(c.x,c.y,1.9+grow,body); circle(c.x,c.y-1,1.2+grow,wheel); if(hub) circle(c.x,c.y-1,.45,hub);
+    };
+    if(s===turn&&!anim&&!over&&Math.floor(performance.now()/700)%2===0){ // yellow copy behind the cannon whose turn it is
+      g.save(); g.shadowColor='#ffd60a'; g.shadowBlur=1*S; shape('#ffd60a','#ffd60a','#ffd60a',null,.45); g.restore();
+    }
+    shape(COL[s],COL[s],'#222','#ddd',0);
     label(tag(s),c.x-d*4,c.y+1,'#fff');
   });
   if(anim){
