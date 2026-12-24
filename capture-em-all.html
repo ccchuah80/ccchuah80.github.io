@@ -10,7 +10,10 @@
 <link rel="stylesheet" href="assets/ccc.css">
 <style>
 body.ccc{font-size:15px;line-height:1.45}
-main{max-width:560px;margin:0 auto;padding:12px 12px 40px}
+main{max-width:560px;margin:0 auto;padding:12px 12px 40px;display:flex;flex-direction:column}
+/* phones held upright: one column, in this order */
+.side{display:contents}
+.stats{order:1}#msg{order:2}#board{order:3}#themes{order:4}#play,#show{order:5}h2{order:6}#tray{order:7}p.how{order:8}
 .stats{display:flex;justify-content:space-between;gap:8px;font-weight:700}
 #msg{min-height:44px;margin:8px 0;color:var(--ccc-muted);text-align:center}
 #msg b{color:var(--ccc-text)}
@@ -26,6 +29,18 @@ p.how{color:var(--ccc-muted);font-size:13px}
 dialog{border:1px solid var(--ccc-border-strong);border-radius:16px;background:var(--ccc-panel-solid);color:var(--ccc-text);padding:20px;width:min(340px,90vw);text-align:center}
 dialog::backdrop{background:#000a}
 dialog h3{margin:0 0 6px;font:600 20px var(--ccc-font-title)}
+/* wide screens and sideways phones: only the board in the middle, everything else left and right */
+@media (min-width:640px), (orientation:landscape) and (min-width:560px){
+  main{max-width:1200px;display:grid;grid-template-columns:clamp(130px,20vw,230px) minmax(0,1fr) clamp(130px,20vw,230px);gap:14px;align-items:start;padding-bottom:12px}
+  .side{display:flex;flex-direction:column;min-width:0}
+  #sideL{grid-column:1;grid-row:1}
+  #board{grid-column:2;grid-row:1;justify-self:center;max-width:max(260px,calc(100vh - 90px))}
+  #sideR{grid-column:3;grid-row:1}
+  .stats{flex-direction:column;gap:2px}
+  #themes{flex-direction:column;flex-wrap:nowrap;margin-top:14px}
+  #msg{margin-top:0;text-align:left}
+  #play,#show{flex-direction:column;margin-top:4px}#play>*,#show>*{flex:none}
+}
 </style>
 </head>
 <body class="ccc">
@@ -34,27 +49,28 @@ dialog h3{margin:0 0 6px;font:600 20px var(--ccc-font-title)}
   <h1 class="ccc-pagetitle">Capture 'em All<small>Solo Noble · peg solitaire</small></h1>
 </header>
 <main>
-  <div class="stats"><span>Marbles: <span id="left">32</span></span><span>Moves: <span id="moves">0</span></span><span id="best"></span></div>
-  <div id="msg" aria-live="polite"></div>
+  <aside class="side" id="sideL">
+    <div class="stats"><span>Marbles: <span id="left">32</span></span><span>Moves: <span id="moves">0</span></span><span id="best"></span></div>
+    <div id="themes" role="group" aria-label="Theme"></div>
+    <p class="how">Jump one marble over a neighbour into an empty hole, up, down, left or right. The jumped marble is removed. Try to finish with a single marble in the centre.</p>
+  </aside>
   <svg id="board" viewBox="0 0 440 440" role="group" aria-label="Solo Noble board"></svg>
-
-  <div id="themes" role="group" aria-label="Theme"></div>
-
-  <div class="row" id="play">
+  <aside class="side" id="sideR">
+    <div id="msg" aria-live="polite"></div>
+    <div class="row" id="play">
     <button class="ccc-btn" id="undo">Undo</button>
     <button class="ccc-btn" id="restart">Restart</button>
     <button class="ccc-btn" id="expert" hidden>Expert solution</button>
   </div>
-  <div class="row" id="show" hidden>
+    <div class="row" id="show" hidden>
     <button class="ccc-btn" id="prev">◀ Back</button>
     <button class="ccc-btn" id="auto">▶ Play</button>
     <button class="ccc-btn ccc-btn-primary" id="next">Next ▶</button>
     <button class="ccc-btn" id="exit">Exit</button>
   </div>
-
-  <h2>Removed marbles</h2>
-  <div id="tray"></div>
-  <p class="how">Jump one marble over a neighbour into an empty hole, up, down, left or right. The jumped marble is removed. Try to finish with a single marble in the centre.</p>
+    <h2>Removed marbles</h2>
+    <div id="tray"></div>
+  </aside>
 </main>
 
 <dialog id="end">

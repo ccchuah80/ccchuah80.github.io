@@ -93,6 +93,13 @@
   #secret p{font-size:clamp(18px,5vw,23px);font-weight:700;margin:10px 0}
   #secret small{font-size:16px}
   @keyframes pop{from{transform:scale(.5);opacity:0}to{transform:none;opacity:1}}
+  dialog.hof{width:min(380px,92vw);box-sizing:border-box;border:3px solid #ffd60a;border-radius:18px;background:#111a36;color:#fff;padding:18px;text-align:center}
+  dialog.hof::backdrop{background:#000a}
+  dialog.hof h3{margin:0 0 6px;font-size:22px;color:#ffd60a}
+  dialog.hof input{width:100%;box-sizing:border-box;min-height:44px;margin:8px 0;border-radius:10px;border:1px solid #8888;background:#0d1020;color:#fff;font:700 17px system-ui,sans-serif;text-align:center}
+  dialog.hof .row{justify-content:center;margin-top:8px}
+  dialog.hof ol{text-align:left;margin:8px 0;padding-left:28px;line-height:1.5}
+  dialog.hof li small{display:block;opacity:.7}
 </style>
 </head>
 <body class="ccc">
@@ -102,6 +109,7 @@
 </div>
 <main>
   <section id="menu">
+    <button class="ccc-btn" id="hofBtn">🏆 Hall of Fame: Shot in One</button>
     <h2>Player names (optional)</h2>
     <div class="row">
       <input class="name" id="n1" maxlength="12" placeholder="Your name" aria-label="Your name" autocomplete="off">
@@ -172,6 +180,23 @@
     </div>
   </section>
 </main>
+<dialog class="hof" id="hofAsk">
+  <form method="dialog">
+    <h3>🎯 Shot in One!</h3>
+    <div id="hofInfo"></div>
+    <input id="hofName" maxlength="12" placeholder="Your nickname" aria-label="Your nickname" autocomplete="off">
+    <div class="row"><button class="ccc-btn ccc-btn-sm" value="skip" formnovalidate>Skip</button><button class="ccc-btn ccc-btn-sm ccc-btn-primary" id="hofSave" value="save">Save to Hall of Fame</button></div>
+  </form>
+</dialog>
+<dialog class="hof" id="hofList">
+  <form method="dialog">
+    <h3>🏆 Hall of Fame</h3>
+    <div>Shot in One, fastest on instinct first</div>
+    <ol id="hofRows"></ol>
+    <div id="hofNote" class="note"></div>
+    <div class="row"><button class="ccc-btn ccc-btn-sm ccc-btn-primary">Close</button></div>
+  </form>
+</dialog>
 <div id="windAlert" role="alert" hidden><div><small id="windTitle"></small><b id="windValue"></b><small id="windSide"></small></div></div>
 <div id="secret" role="alert" hidden><div><span id="secretIcon"></span><b>Secret found!</b><p id="secretText"></p><small id="secretSub"></small></div></div>
 <script>
@@ -396,7 +421,7 @@ function start(shared){ // a new game: full lives, map 1
   loadMap(shared||fairMap(1,planetFor(1)),0,G);
 }
 function loadMap(m,first,before){
-  $('secret').hidden=true; clearTimeout(secretTimer); map=m; match.no=m.no; turn=first; over=false; anim=null; last=[null,null]; ideal=null; fx=[]; mapShots=0; surprise=null; mapStart=performance.now();
+  mapFired=[0,0]; turnStart=performance.now(); $('secret').hidden=true; clearTimeout(secretTimer); map=m; match.no=m.no; turn=first; over=false; anim=null; last=[null,null]; ideal=null; fx=[]; mapShots=0; surprise=null; mapStart=performance.now();
   const v=r2(25*scaleOf(m.g));
   aims=[{ang:45,v},{ang:45,v}]; ai=null;
   for(const id of ['vel','velR']) $(id).max=m.vmax;
@@ -409,6 +434,44 @@ function nextMap(){ // after a hit, while both players still have lives
   if(mode==='online') send({type:'next',map:m,first});
   loadMap(m,first,before);
 }
+/* ---------- Hall of Fame: "Shot in One" = a player's first shot on a map hits the other cannon ----------
+   HALL_URL is the address of the Google Apps Script web app (see hall-of-fame.gs).
+   Left empty, the list is kept on this device only.                                                     */
+const HALL_URL='https://script.google.com/macros/s/AKfycbxahcuZBn2oRbTVMu5eq3WbOfAo7NlaPdou3E6LHL848Jhr0o9Vly87O2gIRNuDy8epgg/exec';
+let turnStart=0, mapFired=[0,0], hofEntry=null;
+function localHall(){try{const a=JSON.parse(localStorage.getItem('cannonHall')); return Array.isArray(a)?a:[]}catch(e){return []}}
+function askShotInOne(side,seconds){
+  const c=map.c, dist=Math.abs(c[1-side].x-c[side].x);
+  hofEntry={score:+seconds.toFixed(2),detail:`${dist.toFixed(0)} m, ${PLANETS[map.planet].name.replace('the ','')}, wind ${windText(map.wind)}${isAI()?', vs '+mode+' computer':mode==='train'?', training':''}`};
+  $('hofInfo').textContent=`${seconds.toFixed(2)} seconds from your turn to Fire. ${hofEntry.detail}.`;
+  $('hofName').value=names[side]||'';
+  $('hofAsk').returnValue=''; $('hofAsk').showModal();
+}
+$('hofAsk').addEventListener('close',()=>{
+  if($('hofAsk').returnValue!=='save'||!hofEntry) return;
+  const entry={name:cleanName($('hofName').value)||'Anonymous',...hofEntry}; hofEntry=null;
+  const all=[...localHall(),entry].sort((a,b)=>a.score-b.score).slice(0,10);
+  try{localStorage.setItem('cannonHall',JSON.stringify(all))}catch(e){}
+  // text/plain avoids a preflight request, which Apps Script cannot answer
+  const sent=HALL_URL?fetch(HALL_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({game:'Cannon Duel',...entry})}).catch(()=>{}):Promise.resolve();
+  sent.then(showHall);
+});
+function hallRows(list){
+  $('hofRows').replaceChildren(...list.map(e=>{
+    const li=document.createElement('li'), d=document.createElement('small');
+    li.textContent=`${e.name}: ${(+e.score).toFixed(2)} s`; d.textContent=e.detail||''; li.append(d); return li;
+  }));
+}
+function showHall(){
+  const here=localHall(), note=t=>$('hofNote').textContent=t;
+  hallRows(here); note(here.length?'Saved on this device only.':'No Shot in One yet. Be the first!');
+  if(!$('hofList').open) $('hofList').showModal();
+  if(!HALL_URL) return;
+  note('Loading everyone’s scores…');
+  fetch(HALL_URL+'?game=Cannon%20Duel').then(r=>r.json()).then(list=>{hallRows(list); note(list.length?'Everyone’s top 10.':'No Shot in One yet. Be the first!')})
+    .catch(()=>note('Could not load the shared list. Showing this device only.'));
+}
+$('hofBtn').onclick=showHall;
 function ready(){
   // the wind only changes with a new map, or after every 5 shots on this map without a hit
   const step=Math.floor(mapShots/WIND_SHOTS), windy=step>0||(mode==='train'?trainMaps>1:map.no>1);
@@ -449,7 +512,10 @@ function shoot(remote){
   if(mode!=='online'||side===net.seat) ideal={side,ang,v,wind:map.wind,...fly(side,ang,v,map,true)};
   $('fire').disabled=true; $('maths').hidden=true;
   play('fire');
-  anim={side,ang,v,res,t0:performance.now()};
+  // only a person's own shot counts: not the computer's, and not the opponent's replayed online
+  const person=!remote&&!(isAI()&&side===1);
+  anim={side,ang,v,res,t0:performance.now(),first:person&&mapFired[side]===0,seconds:(performance.now()-turnStart)/1000};
+  mapFired[side]++;
   requestAnimationFrame(frame);
 }
 function frame(now){
@@ -481,7 +547,7 @@ function addLog(side,n,ang,v,text){
   $('log').innerHTML=log.filter(l=>mode!=='online'||l.side===net.seat).map(l=>`<tr><td style="color:${COL[l.side]};font-weight:700">${isDuel()?`M${l.map} `:''}${esc(tag(l.side))} #${l.n}</td><td>${l.ang.toFixed(2)}°</td><td>${l.v.toFixed(2)} m/s</td><td>${windText(l.wind)}</td><td>${l.text}</td></tr>`).join('');
 }
 function land(){
-  const {side,ang,v,res}=anim; anim=null;
+  const {side,ang,v,res,first,seconds}=anim; anim=null; turnStart=performance.now();
   last[side]=res.path;
   if(res.hit==='flyer'){ // hidden easter egg: a surprise, and the shot is given back
     const f=FLYERS[map.flyers[res.fi].k]; map.flyers.splice(res.fi,1);
@@ -520,6 +586,7 @@ function land(){
             if(mode!=='online') start(); else if(net.seat===0) hostNewGame(); else {send({type:'again'}); $('how').textContent='Asking for a new game…'}});
       else showOver(`💥 ${who(dead)==='You'?'Your':who(dead)+"'s"} cannon was hit!`,`${tag(0)} ${hearts(match.lives[0])}   ${tag(1)} ${hearts(match.lives[1])}\nNext: map ${map.no+1}`,'Next map',()=>{
             if(mode!=='online'||net.seat===0) nextMap(); else {send({type:'again'}); $('how').textContent='Loading the next map…'}});
+      if(first&&res.hit==='foe') askShotInOne(side,seconds);
       pump() },900,map);
   }else{
     if(mode!=='train') turn=1-turn;
@@ -980,7 +1047,7 @@ $('newMap').onclick=()=>{
   if(over) return nextMap();
   loadMap(fairMap(match.no,map.planet),turn,map.g);
 };
-$('again').onclick=()=>overAction&&overAction();
+$('again').onclick=()=>{turnStart=performance.now(); overAction&&overAction()};
 $('create').onclick=()=>openRoom();
 $('join').onclick=()=>{const c=$('code').value.trim().toUpperCase(); c?openRoom(c):netMsg('Enter the room code first.')};
 $('cancel').onclick=leaveRoom;
