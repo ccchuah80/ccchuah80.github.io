@@ -186,7 +186,8 @@ function fillHoles(m){
   for(let h=0;h<n;h++){const i=q[h],x=i%W; if(x)add(i-1); if(x<W-1)add(i+1); if(i>=W)add(i-W); if(i<W*(H-1))add(i+W)}
   for(let i=0;i<W*H;i++) if(!seen[i]) m[i]=1;
 }
-function distance(m){ // chamfer distance to background
+function distance(m,W0=W,H0=H){ // chamfer distance to background
+  const W=W0,H=H0;
   const d=new Float32Array(W*H); for(let i=0;i<d.length;i++) d[i]=m[i]?1e6:0;
   const pass=(x,y,s)=>{const i=y*W+x; if(!d[i])return;
     if(x===0||y===0||x===W-1||y===H-1){d[i]=Math.min(d[i],1);return}
@@ -369,7 +370,76 @@ async function readWords(photo){
   const {data}=await w.recognize(c,{},{blocks:true}), lines=[];
   for(const b of data.blocks||[])for(const p of b.paragraphs)for(const l of p.lines)
     lines.push(l.words.filter(x=>x.confidence>30).map(x=>({t:x.text,x0:x.bbox.x0/c.width,y0:x.bbox.y0/c.height,x1:x.bbox.x1/c.width,y1:x.bbox.y1/c.height})));
-  return lines;
+  // a label read up close replaces whatever the whole-photo pass saw in the same spot
+  const labels=await readLabels(w,photo);
+  const covered=x=>labels.some(l=>{const cx=(x.x0+x.x1)/2, cy=(x.y0+x.y1)/2; return cx>l.x0&&cx<l.x1&&cy>l.y0&&cy<l.y1});
+  return lines.map(l=>l.filter(x=>!covered(x))).concat(labels.map(l=>[l]));
+}
+/* Numbered labels (white text on a red dot) are too small for whole-photo reading, so read each one up close */
+async function readLabels(reader,photo){
+  const w=photo.width,h=photo.height, d=photo.getContext('2d',{willReadFrequently:true}).getImageData(0,0,w,h).data;
+  const red=new Uint8Array(w*h);
+  for(let i=0;i<w*h;i++){const r=d[i*4],g=d[i*4+1],b=d[i*4+2]; red[i]=r>140&&g<r*.55&&b<r*.6&&b>g*.25?1:0}
+  // close small gaps left by glare and blur
+  for(const grow of [true,true,false,false]){
+    const was=red.slice();
+    for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x; red[i]=grow?was[i]|was[i-1]|was[i+1]|was[i-w]|was[i+w]:was[i]&was[i-1]&was[i+1]&was[i-w]&was[i+w]}
+  }
+  // fill the white digits, so each dot is one solid shape
+  const out=new Uint8Array(w*h), q=new Int32Array(w*h); let n=0;
+  const add=i=>{if(!red[i]&&!out[i]){out[i]=1;q[n++]=i}};
+  for(let x=0;x<w;x++){add(x);add((h-1)*w+x)} for(let y=0;y<h;y++){add(y*w);add(y*w+w-1)}
+  for(let k=0;k<n;k++){const i=q[k],x=i%w; if(x)add(i-1); if(x<w-1)add(i+1); if(i>=w)add(i-w); if(i<w*(h-1))add(i+w)}
+  const solid=new Uint8Array(w*h); for(let i=0;i<w*h;i++) solid[i]=out[i]?0:1;
+  const dist=distance(solid,w,h), dots=[], seen=new Uint8Array(w*h), big=Math.max(w,h);
+  for(let s=0;s<w*h;s++){
+    if(!solid[s]||seen[s]) continue;
+    let len=1,x0=w,x1=0,y0=h,y1=0,best=s; q[0]=s; seen[s]=1;
+    for(let k=0;k<len;k++){
+      const i=q[k],x=i%w,y=(i/w)|0; x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);
+      if(dist[i]>dist[best]) best=i;
+      for(const j of [x?i-1:-1,x<w-1?i+1:-1,i-w,i+w]) if(j>=0&&j<w*h&&solid[j]&&!seen[j]){seen[j]=1;q[len++]=j}
+    }
+    const r=dist[best], bw=x1-x0+1, bh=y1-y0+1;
+    // round or square, small, and solid (a pointer tail is allowed)
+    if(r<big*.004||r>big*.035||Math.max(bw,bh)>r*4.2||len<2.4*r*r||len>8*r*r) continue;
+    dots.push({x:best%w,y:(best/w)|0,r});
+  }
+  if(!dots.length) return [];
+  const found=[], c=document.createElement('canvas'), g=c.getContext('2d',{willReadFrequently:true});
+  await reader.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ'});
+  try{
+    for(const o of dots.slice(0,200)){
+      const votes={};
+      // read each dot several ways and let the results vote
+      for(const [size,zoom,cut,soft] of [[80,1.05,.55,.25],[80,1.25,.4,.4],[56,1.05,.4,.4],[40,1.05,.55,.25],[56,1.05,.55,.25],[40,1.05,.4,.4]]){
+        const pad=size/3|0, rr=o.r*zoom; c.width=c.height=size+pad*2;
+        g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height); g.imageSmoothingQuality='high';
+        g.drawImage(photo,o.x-rr,o.y-rr,rr*2,rr*2,pad,pad,size,size);
+        const im=g.getImageData(0,0,c.width,c.height), p=im.data;
+        // only pixels that belong to the dot itself can be text
+        const inDot=(x,y)=>{const sx=Math.round(o.x-rr+(x-pad+.5)*rr*2/size), sy=Math.round(o.y-rr+(y-pad+.5)*rr*2/size);
+          return sx>=0&&sy>=0&&sx<w&&sy<h&&dist[sy*w+sx]>1.5};
+        const vals=[];
+        for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++) if(inDot(x,y)) vals.push(p[(y*c.width+x)*4+1]);
+        vals.sort((m,n)=>m-n);
+        const lo=vals[vals.length*.1|0]||0, hi=vals[vals.length*.98|0]||0;
+        if(hi-lo<60) break; // no light text in this dot
+        for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++){
+          const i=(y*c.width+x)*4, light=(p[i+1]-lo)/(hi-lo+1);
+          const ink=inDot(x,y)?Math.max(0,Math.min(1,(light-cut)/soft+.5)):0;
+          p[i]=p[i+1]=p[i+2]=255*(1-ink);
+        }
+        g.putImageData(im,0,0);
+        const {data}=await reader.recognize(c);
+        const t=data.text.replace(/[^0-9A-Z]/g,'');
+        if(t&&t.length<=4) votes[t]=(votes[t]||0)+((data.confidence/100)**4+.02)*t.length**2;
+      }
+      const best=Object.keys(votes).sort((m,n)=>votes[n]-votes[m])[0];
+      if(best) found.push({t:best,x0:(o.x-o.r)/w,y0:(o.y-o.r)/h,x1:(o.x+o.r)/w,y1:(o.y+o.r)/h});
+    }
+  }finally{await reader.setParameters({tessedit_pageseg_mode:'11',tessedit_char_whitelist:''})}
+  return found;
 }
 const norm=s=>s.toLowerCase().replace(/(\d),(?=\d{3})/g,'$1').replace(/[^\p{L}\p{N}.]/gu,'').replace(/^\.+|\.+$/g,'');
 function search(lines){
@@ -389,7 +459,7 @@ function search(lines){
 }
 function findMarks(){
   const it=items[cur];
-  return it&&it.words ? search(it.words).map(b=>({x:(b.x0+b.x1)/2*W,y:(b.y0+b.y1)/2*H,w:(b.x1-b.x0)*W+8,h:(b.y1-b.y0)*H+8,hl:true})) : [];
+  return it&&it.words ? search(it.words).map(b=>({x:(b.x0+b.x1)/2*W,y:(b.y0+b.y1)/2*H,w:Math.max((b.x1-b.x0)*W+8,W/22),h:Math.max((b.y1-b.y0)*H+8,W/22),hl:true})) : [];
 }
 function renderList(){
   const box=$('list'); box.innerHTML='';
