@@ -8,6 +8,12 @@ Newest changes are at the top. Dates are in Malaysia time (UTC+8).
 ## 2026-12-24
 
 ### Added
+- **Capture 'em All** (`capture-em-all.html`): Solo Noble peg solitaire on a wooden 33-hole board with black marbles. Undo, restart, best score, and when no jumps are left it offers a 31-step Expert solution. Five themes: Classic wood, Metal & crystal, Cartoon, Futuristic neon and Random colours. Added to the Main Menu (Puzzle Games).
+
+### Changed
+- Main Menu: World Cup 2026 Pool and Pickleball Betting Pool moved into a new **Past Events** group at the bottom (folded by default, cards dimmed). The **Pools** filter is now **Past**. Photo Search shows an orange BETA label.
+
+### Added
 - **Photo Search, Beta** (`photo-search.html`; still has bugs to fix; rotate and straighten buttons, finds turned text, reads red number labels): count things with the phone camera — Auto (items on a plain background), Find similar (tap one), Tap count, Faces (counts only, no identification) and Look for (find a word or number in one photo or several). Photos are processed on the device; Faces and Look for download their detector on first use (data in `photo-search-data/`). Added to the Main Menu (Utilities Tools).
 
 ---

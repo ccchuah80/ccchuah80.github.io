@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f172a">
+<meta name="color-scheme" content="dark">
+<title>Capture 'em All</title>
+<meta name="claude:search" content="Capture 'em All is Solo Noble, the one-player peg solitaire puzzle on a wooden 33-hole cross board with black marbles. A player jumps marbles to remove them, aiming to leave one in the centre, and can watch a step by step solution at the end.">
+<link rel="stylesheet" href="assets/ccc.css">
+<style>
+body.ccc{font-size:15px;line-height:1.45}
+main{max-width:560px;margin:0 auto;padding:12px 12px 40px}
+.stats{display:flex;justify-content:space-between;gap:8px;font-weight:700}
+#msg{min-height:44px;margin:8px 0;color:var(--ccc-muted);text-align:center}
+#msg b{color:var(--ccc-text)}
+#board{display:block;width:100%;height:auto;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.row{display:flex;gap:8px;margin-top:12px}.row>*{flex:1;min-width:0;min-height:44px}
+[hidden]{display:none!important}
+h2{font:600 14px var(--ccc-font-title);color:var(--ccc-muted);margin:16px 0 6px}
+#themes{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:10px}
+#themes .ccc-btn{min-height:40px}
+#tray{display:flex;flex-wrap:wrap;gap:4px;min-height:40px;padding:10px;border-radius:12px;background:#5b2c13;border:6px solid #8a4a22;box-shadow:inset 0 3px 10px #0009}
+#tray i{width:18px;height:18px;border-radius:50%}
+p.how{color:var(--ccc-muted);font-size:13px}
+dialog{border:1px solid var(--ccc-border-strong);border-radius:16px;background:var(--ccc-panel-solid);color:var(--ccc-text);padding:20px;width:min(340px,90vw);text-align:center}
+dialog::backdrop{background:#000a}
+dialog h3{margin:0 0 6px;font:600 20px var(--ccc-font-title)}
+</style>
+</head>
+<body class="ccc">
+<header class="ccc-topbar">
+  <a class="ccc-home" href="index.html" title="Back to Main Menu"><span class="ccc-logo">CCC</span><span class="ccc-home-arrow">←</span><span class="ccc-home-text">Main Menu</span></a>
+  <h1 class="ccc-pagetitle">Capture 'em All<small>Solo Noble · peg solitaire</small></h1>
+</header>
+<main>
+  <div class="stats"><span>Marbles: <span id="left">32</span></span><span>Moves: <span id="moves">0</span></span><span id="best"></span></div>
+  <div id="msg" aria-live="polite"></div>
+  <svg id="board" viewBox="0 0 440 440" role="group" aria-label="Solo Noble board"></svg>
+
+  <div id="themes" role="group" aria-label="Theme"></div>
+
+  <div class="row" id="play">
+    <button class="ccc-btn" id="undo">Undo</button>
+    <button class="ccc-btn" id="restart">Restart</button>
+    <button class="ccc-btn" id="expert" hidden>Expert solution</button>
+  </div>
+  <div class="row" id="show" hidden>
+    <button class="ccc-btn" id="prev">◀ Back</button>
+    <button class="ccc-btn" id="auto">▶ Play</button>
+    <button class="ccc-btn ccc-btn-primary" id="next">Next ▶</button>
+    <button class="ccc-btn" id="exit">Exit</button>
+  </div>
+
+  <h2>Removed marbles</h2>
+  <div id="tray"></div>
+  <p class="how">Jump one marble over a neighbour into an empty hole, up, down, left or right. The jumped marble is removed. Try to finish with a single marble in the centre.</p>
+</main>
+
+<dialog id="end">
+  <h3 id="endTitle"></h3>
+  <p id="endText"></p>
+  <p><b>Do you want to see how an Expert solves it?</b></p>
+  <div class="row"><button class="ccc-btn" id="no">No, thanks</button><button class="ccc-btn ccc-btn-primary" id="yes">Yes, show me</button></div>
+</dialog>
+
+<script>
+const $=id=>document.getElementById(id), svg=$('board'), NS='http://www.w3.org/2000/svg';
+const holes=[], at={};
+for(let r=0;r<7;r++)for(let c=0;c<7;c++) if((r>=2&&r<=4)||(c>=2&&c<=4)){at[r+','+c]=holes.length; holes.push({r,c,x:58+c*54,y:58+r*54})}
+const CENTRE=at['3,3'], name=i=>'ABCDEFG'[holes[i].c]+(holes[i].r+1);
+const SOLUTION='D2D4 B3D3 C1C3 E1C1 D3B3 A3C3 E3E1 G3E3 C4C2 C1C3 A4C4 C4C2 E4E2 E1E3 G4E4 E4E2 C6C4 A5C5 C5C3 C2C4 C4E4 E5E3 E2E4 G5E5 D5F5 E7E5 E4E6 C7E7 E7E5 F5D5 D6D4'.split(' ')
+  .map(m=>[m.slice(0,2),m.slice(2)].map(s=>at[(+s[1]-1)+','+'ABCDEFG'.indexOf(s[0])]));
+
+let full, history, picked=null, demo=null, timer=null;
+// each hole holds 0 (empty) or the colour number of its marble, so a marble keeps its colour as it moves
+const start=()=>holes.map((h,i)=>i!==CENTRE?i%6+1:0);
+function over(a,b){ // the hole jumped over, or -1 if a to b is not a straight jump of two
+  const A=holes[a],B=holes[b],dr=B.r-A.r,dc=B.c-A.c;
+  return (Math.abs(dr)===2&&!dc)||(Math.abs(dc)===2&&!dr) ? at[(A.r+dr/2)+','+(A.c+dc/2)] : -1;
+}
+function targets(a){ return holes.map((h,b)=>b).filter(b=>{const m=over(a,b); return m>=0&&full[a]&&full[m]&&!full[b]}) }
+const anyMove=()=>holes.some((h,a)=>full[a]&&targets(a).length);
+
+function el(tag,attrs,parent=svg){const e=document.createElementNS(NS,tag); for(const k in attrs) e.setAttribute(k,attrs[k]); parent.append(e); return e}
+/* ---------- themes ---------- */
+const hsl=(h,s,l)=>`hsl(${Math.round(h)%360} ${s}% ${l}%)`;
+function randomTheme(){
+  const h=Math.random()*360, dark=Math.random()<.5, m=(k)=>{const c=h+150+k*(Math.random()<.5?0:55); return [hsl(c,90,82),hsl(c,80,52),hsl(c,75,24)]};
+  return {style:'plain', board:[hsl(h,55,dark?30:78),hsl(h+40,55,dark?16:62)], edge:hsl(h+180,80,60), pit:[hsl(h,45,dark?22:55),hsl(h,45,dark?8:34)],
+    label:dark?'#fff':'#111', marbles:[m(0),m(1),m(2)], tray:hsl(h,45,dark?18:45), rim:hsl(h,55,dark?32:62)};
+}
+const THEMES={
+  classic:{name:'Classic', style:'wood', board:['#a5603a','#73391c'], edge:'#c98a58', pit:['#9a5526','#4a220e'], label:'#f3d3b5',
+    marbles:[['#777','#222','#000']], tray:'#5b2c13', rim:'#8a4a22'},
+  metal:{name:'Metal & crystal', style:'metal', board:['#dfe4ea','#6d7580'], edge:'#f4f7fa', pit:['#8b939e','#3d434c'], label:'#1d232b',
+    marbles:[['#ffffff','#8fd8f5','#1c6f9e']], tray:'#4a515b', rim:'#aab2bd'},
+  cartoon:{name:'Cartoon', style:'cartoon', board:['#ffe14d','#ffc21a'], edge:'#1b1b1b', pit:['#e59a00','#c87f00'], label:'#1b1b1b',
+    marbles:[['#ff6b6b','#ff3b3b','#ff3b3b'],['#5cc8ff','#1ea7ff','#1ea7ff'],['#7ee06a','#3cc62c','#3cc62c'],['#c58bff','#a25bf5','#a25bf5'],['#ff9ed2','#ff5fb0','#ff5fb0'],['#ffb25c','#ff8a14','#ff8a14']], tray:'#2fb3a5', rim:'#1b1b1b'},
+  neon:{name:'Futuristic', style:'neon', board:['#10142a','#04050c'], edge:'#00f0ff', pit:['#161c38','#05070f'], label:'#7ffaff',
+    marbles:[['#ffffff','#ff3df2','#5a0070']], tray:'#070a16', rim:'#00f0ff'},
+  random:{name:'🎲 Random'}
+};
+let themeId='classic', theme=THEMES.classic;
+function setTheme(id){
+  themeId=THEMES[id]?id:'classic';
+  theme=themeId==='random'?randomTheme():THEMES[themeId];
+  try{localStorage.setItem('captureEmAllTheme',themeId)}catch(e){}
+  for(const b of $('themes').children){const on=b.dataset.t===themeId; b.classList.toggle('ccc-btn-primary',on); b.setAttribute('aria-pressed',on)}
+  $('tray').style.background=theme.tray; $('tray').style.borderColor=theme.rim;
+  build(); draw();
+}
+
+function build(){
+  const T=theme, st=T.style;
+  const grad=(id,cols,cx=.35,cy=.3)=>`<radialGradient id="${id}" cx="${cx}" cy="${cy}" r=".75">${cols.map((c,i)=>`<stop offset="${i/(cols.length-1)}" stop-color="${c}"/>`).join('')}</radialGradient>`;
+  svg.innerHTML=`<defs>
+   <linearGradient id="face" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${T.board[0]}"/><stop offset=".5" stop-color="${st==='metal'?'#9aa3ae':T.board[0]}"/><stop offset="1" stop-color="${T.board[1]}"/></linearGradient>
+   ${grad('pit',T.pit,.5,.65)}${T.marbles.map((m,i)=>grad('mq'+i,m)).join('')}
+   <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`;
+  el('rect',{x:6,y:6,width:428,height:428,rx:st==='cartoon'?40:st==='neon'?22:10,fill:'url(#face)',stroke:T.edge,'stroke-width':st==='cartoon'?9:2});
+  if(st==='wood') for(let i=0;i<34;i++){const x=12+i*12.4+(i*7%5); el('path',{d:`M${x} 8 q ${i%3*3-3} 140 ${i%4} 212 t ${i%5-2} 212`,fill:'none',stroke:i%3?'#5e2c12':'#b97446','stroke-width':1+i%4*.7,opacity:.28})}
+  if(st==='metal'){
+    for(let i=0;i<120;i++) el('line',{x1:8+i*13%40,x2:432-i*29%60,y1:10+i*3.5,y2:10+i*3.5,stroke:i%2?'#fff':'#3a4048','stroke-width':1,opacity:.18});
+    for(const [x,y] of [[34,34],[406,34],[34,406],[406,406]]){el('circle',{cx:x,cy:y,r:10,fill:'url(#pit)',stroke:'#e8edf2','stroke-width':2}); el('line',{x1:x-6,y1:y+6,x2:x+6,y2:y-6,stroke:'#cfd6de','stroke-width':3})}
+  }
+  if(st==='neon'){
+    for(const [inset,col,w] of [[9,'#00f0ff',5],[19,'#ff2bd6',2.5]]) el('rect',{x:inset,y:inset,width:440-2*inset,height:440-2*inset,rx:18,fill:'none',stroke:col,'stroke-width':w,filter:'url(#glow)'});
+    for(let i=1;i<8;i++){el('line',{x1:31+(i-1)*54,x2:31+(i-1)*54,y1:28,y2:412,stroke:'#00f0ff',opacity:.1}); el('line',{y1:31+(i-1)*54,y2:31+(i-1)*54,x1:28,x2:412,stroke:'#00f0ff',opacity:.1})}
+  }
+  for(let i=0;i<7;i++){
+    el('text',{x:58+i*54,y:st==='neon'?34:26,'text-anchor':'middle','font-size':12,'font-weight':700,fill:T.label,opacity:.8}).textContent='ABCDEFG'[i];
+    el('text',{x:st==='neon'?33:22,y:62+i*54,'text-anchor':'middle','font-size':12,'font-weight':700,fill:T.label,opacity:.8}).textContent=i+1;
+  }
+  holes.forEach((h,i)=>{
+    el('circle',{cx:h.x,cy:h.y,r:19,fill:'url(#pit)',stroke:st==='cartoon'?'#1b1b1b':st==='neon'?'#1f7f99':T.pit[1],'stroke-width':st==='cartoon'?3:st==='neon'?1.5:1});
+    const g=el('g',{id:'m'+i}), {x,y}=h;
+    if(st!=='neon') el('ellipse',{cx:x+3,cy:y+5,rx:21,ry:20,fill:'#000',opacity:st==='cartoon'?.25:.4},g);
+    el('circle',{cx:x,cy:y,r:21,class:'body',...(st==='cartoon'?{stroke:'#1b1b1b','stroke-width':3.5}:st==='neon'?{stroke:'#ff7df6','stroke-width':2,filter:'url(#glow)'}:st==='metal'?{stroke:'#e9fbff','stroke-width':1.5,'fill-opacity':.92}:{})},g);
+    if(st==='metal'){ // cut-crystal facets and a sparkle
+      const pts=[0,1,2,3,4,5].map(k=>`${x+11*Math.cos(k*Math.PI/3)},${y+11*Math.sin(k*Math.PI/3)}`);
+      el('polygon',{points:pts.join(' '),fill:'#fff','fill-opacity':.22,stroke:'#fff','stroke-width':1,opacity:.8},g);
+      for(let k=0;k<6;k++) el('line',{x1:x+11*Math.cos(k*Math.PI/3),y1:y+11*Math.sin(k*Math.PI/3),x2:x+20*Math.cos(k*Math.PI/3),y2:y+20*Math.sin(k*Math.PI/3),stroke:'#fff',opacity:.5},g);
+      el('path',{d:`M${x-8} ${y-15}l2 6 6 2 -6 2 -2 6 -2 -6 -6 -2 6 -2z`,fill:'#fff'},g);
+    }else if(st==='cartoon'){ // little faces
+      for(const dx of [-7,7]){el('circle',{cx:x+dx,cy:y-3,r:5.5,fill:'#fff',stroke:'#1b1b1b','stroke-width':1.5},g); el('circle',{cx:x+dx+1,cy:y-2,r:2.5,fill:'#1b1b1b'},g)}
+      el('path',{d:`M${x-8} ${y+8}q8 8 16 0`,fill:'none',stroke:'#1b1b1b','stroke-width':2.5,'stroke-linecap':'round'},g);
+    }else el('ellipse',{cx:x-7,cy:y-9,rx:6,ry:4,fill:'#fff',opacity:.85,transform:`rotate(-35 ${x-7} ${y-9})`},g);
+  });
+  el('g',{id:'marks'});
+  holes.forEach((h,i)=>{
+    const t=el('rect',{x:h.x-27,y:h.y-27,width:54,height:54,fill:'transparent',tabindex:0,role:'button',id:'t'+i});
+    t.style.cursor='pointer';
+    t.addEventListener('click',()=>tap(i));
+    t.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tap(i)}});
+  });
+}
+function ring(i,colour,dash){el('circle',{cx:holes[i].x,cy:holes[i].y,r:24,fill:'none',stroke:'#000','stroke-width':7,opacity:.55},$('marks')); el('circle',{cx:holes[i].x,cy:holes[i].y,r:24,fill:'none',stroke:colour,'stroke-width':4,...(dash?{'stroke-dasharray':'6 5'}:{})},$('marks'))}
+function draw(){
+  holes.forEach((h,i)=>{
+    $('m'+i).style.display=full[i]?'':'none';
+    if(full[i]) $('m'+i).querySelector('.body').setAttribute('fill',`url(#mq${(full[i]-1)%theme.marbles.length})`);
+    $('t'+i).setAttribute('aria-label',name(i)+(full[i]?' marble':' empty'));
+  });
+  $('marks').innerHTML='';
+  const left=full.filter(Boolean).length;
+  $('left').textContent=left; $('moves').textContent=32-left;
+  const n=theme.marbles.length;
+  $('tray').innerHTML=Array.from({length:32-left},(x,k)=>{const [a,b,c]=theme.marbles[k%n]; return `<i style="background:radial-gradient(circle at 35% 30%,${a},${b} 40%,${c})"></i>`}).join('');
+  if(demo===null){
+    if(picked!==null){ring(picked,'#fbbf24'); targets(picked).forEach(b=>ring(b,'#34d399',true))}
+    $('undo').disabled=!history.length;
+    $('expert').hidden=!history.length||anyMove();
+    $('msg').textContent=picked!==null?'Now tap a green ring to jump there.':anyMove()?'Tap a marble, then tap where it should jump.':'No more jumps. Undo, restart or see the Expert solution.';
+  }else{
+    const n=SOLUTION.length;
+    $('prev').disabled=demo===0; $('next').disabled=demo===n; $('auto').textContent=timer?'❚❚ Pause':'▶ Play';
+    if(demo<n){
+      const [a,b]=SOLUTION[demo], A=holes[a], B=holes[b];
+      ring(a,'#fbbf24'); ring(b,'#34d399',true); ring(over(a,b),'#f87171');
+      const ux=Math.sign(B.x-A.x), uy=Math.sign(B.y-A.y), x=B.x-ux*16, y=B.y-uy*16;
+      el('path',{d:`M${A.x+ux*14} ${A.y+uy*14} L${x} ${y}`,stroke:'#000','stroke-width':9,'stroke-linecap':'round',opacity:.55},$('marks'));
+      el('path',{d:`M${A.x+ux*14} ${A.y+uy*14} L${x} ${y}`,stroke:'#fbbf24','stroke-width':5,'stroke-linecap':'round'},$('marks'));
+      el('path',{d:`M${x+ux*10} ${y+uy*10} L${x-uy*9} ${y+ux*9} L${x+uy*9} ${y-ux*9} Z`,fill:'#fbbf24'},$('marks'));
+      $('msg').innerHTML=`Expert solution · step <b>${demo+1} of ${n}</b><br>Jump <b>${name(a)}</b> over ${name(over(a,b))} to <b>${name(b)}</b>`;
+    }else $('msg').innerHTML='<b>Solved!</b> One marble left, right in the centre.';
+  }
+}
+function tap(i){
+  if(demo!==null) return;
+  if(picked!==null&&targets(picked).includes(i)){
+    history.push(full.slice());
+    full[i]=full[picked]; full[over(picked,i)]=0; full[picked]=0; picked=null; draw();
+    if(!anyMove()) setTimeout(finish,500);
+    return;
+  }
+  picked=full[i]&&picked!==i?i:null; draw();
+}
+function finish(){
+  if(demo!==null||anyMove()) return;
+  const left=full.filter(Boolean).length, won=left===1&&full[CENTRE];
+  let best=33; try{best=+localStorage.getItem('captureEmAllBest')||33}catch(e){}
+  if(left<best){try{localStorage.setItem('captureEmAllBest',left)}catch(e){} showBest()}
+  $('endTitle').textContent=won?'Brilliant! You solved it 🏆':'Game over';
+  $('endText').textContent=won?'One marble left, right in the centre.':`${left} marble${left>1?'s':''} left. ${left===1?'So close: it just needs to end in the centre.':left<=3?'Very good!':left<=6?'Good try.':'Keep practising.'}`;
+  $('end').showModal();
+}
+function showBest(){let b; try{b=localStorage.getItem('captureEmAllBest')}catch(e){} $('best').textContent=b?'Best: '+b+' left':''}
+function stop(){clearInterval(timer); timer=null}
+function seek(n){ // board as it stands after n expert moves
+  demo=n; full=start();
+  for(const [a,b] of SOLUTION.slice(0,n)){full[b]=full[a]; full[over(a,b)]=0; full[a]=0}
+  if(n===SOLUTION.length) stop();
+  draw();
+}
+let saved=null;
+function watch(){ saved=[full,history]; picked=null; $('play').hidden=true; $('show').hidden=false; seek(0); $('board').scrollIntoView({behavior:'smooth',block:'nearest'}) }
+function leave(){ stop(); demo=null; [full,history]=saved; $('play').hidden=false; $('show').hidden=true; draw() }
+function restart(){ full=start(); history=[]; picked=null; draw() }
+
+for(const id in THEMES){
+  const b=document.createElement('button'); b.className='ccc-btn ccc-btn-sm'; b.dataset.t=id; b.textContent=THEMES[id].name;
+  b.onclick=()=>setTheme(id); $('themes').append(b);
+}
+let remembered='classic'; try{remembered=localStorage.getItem('captureEmAllTheme')||'classic'}catch(e){}
+full=start(); history=[]; setTheme(remembered); showBest();
+$('undo').onclick=()=>{if(history.length){full=history.pop(); picked=null; draw()}};
+$('restart').onclick=restart;
+$('expert').onclick=watch; $('yes').onclick=()=>{$('end').close(); watch()}; $('no').onclick=()=>$('end').close();
+$('next').onclick=()=>{stop(); seek(Math.min(SOLUTION.length,demo+1))};
+$('prev').onclick=()=>{stop(); seek(Math.max(0,demo-1))};
+$('auto').onclick=()=>{
+  if(timer){stop(); draw(); return}
+  if(demo===SOLUTION.length) seek(0);
+  timer=setInterval(()=>seek(demo+1),1300); draw();
+};
+$('exit').onclick=leave;
+</script>
+</body>
+</html>

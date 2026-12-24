@@ -69,6 +69,14 @@
   }
   .family{--c:var(--family)} .multi{--c:var(--multi)} .puzzle{--c:var(--puzzle)} .games{--c:var(--games)} .pools{--c:var(--pools)} .calc{--c:var(--calc)} .learn{--c:var(--learn)} .utils{--c:var(--tools)}
   .icon.cai{background:#facc15;color:#7f1d1d;font-family:'Noto Serif SC','Songti SC','PingFang SC','Microsoft YaHei',serif;font-weight:900;font-size:27px}
+  .past{--c:#64748b}
+  .past-toggle{display:inline-flex;align-items:center;gap:10px;background:none;border:0;padding:4px 0;font:inherit;color:inherit;letter-spacing:inherit;text-transform:inherit;cursor:pointer}
+  .past-count{font-size:12px;font-weight:600;text-transform:none;letter-spacing:0;opacity:.75}
+  .past-chev{font-size:11px;transition:transform .2s}
+  .past.open .past-chev{transform:rotate(90deg)}
+  .past .grid[hidden]{display:none}
+  .past .card{opacity:.6;filter:grayscale(.85);transition:opacity .2s,filter .2s,transform .15s}
+  .past .card:hover,.past .card:focus-visible{opacity:.85;filter:grayscale(.3)}
   .empty{display:none;text-align:center;color:var(--muted);margin-top:40px}
   footer{text-align:center;color:var(--muted);font-size:13px;margin-top:56px}
   footer .footer-box{display:inline-block;padding:14px 22px;border-radius:12px;background:rgba(8,8,8,.85);border:1px solid var(--line);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
@@ -113,7 +121,7 @@
   .chip.active{background:color-mix(in srgb,var(--g) 85%,#000);border-color:var(--g);color:#0b0e1c;font-weight:700;
     box-shadow:0 0 22px color-mix(in srgb,var(--g) 75%,transparent),0 0 44px color-mix(in srgb,var(--g) 35%,transparent)}
   .chip[data-f=family]{--g:var(--family)} .chip[data-f=multi]{--g:var(--multi)} .chip[data-f=puzzle]{--g:var(--puzzle)}
-  .chip[data-f=games]{--g:var(--games)} .chip[data-f=pools]{--g:var(--pools)} .chip[data-f=calc]{--g:var(--calc)} .chip[data-f=learn]{--g:var(--learn)} .chip[data-f=tools]{--g:var(--tools)}
+  .chip[data-f=games]{--g:var(--games)} .chip[data-f=past]{--g:#94a3b8} .chip[data-f=calc]{--g:var(--calc)} .chip[data-f=learn]{--g:var(--learn)} .chip[data-f=tools]{--g:var(--tools)}
   .chip[data-f=all] .ic{display:none}            /* "All" has no icon on computers */
   @media (max-width:600px){
     .search{max-width:none;padding:13px 18px;text-align:center;background-image:none}
@@ -175,6 +183,7 @@
   .egg-toast button{border:0;border-radius:12px;padding:11px 22px;background:#6366f1;color:#fff;font-size:16px;font-weight:700;cursor:pointer;white-space:nowrap}
 
   /* ===== What's New (short changelog) ===== */
+  .beta{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.06em;line-height:1.5;background:#f59e0b;color:#1c1200;border-radius:6px;padding:1px 6px;text-transform:uppercase}
   .cl{--c:#fbbf24}
   .cl.open .fb-chev{transform:rotate(90deg)}
   .cl-latest{font-size:12px;font-weight:600;color:var(--muted);text-transform:none;letter-spacing:0;margin-left:4px}
@@ -265,10 +274,10 @@
         <button class="chip" data-f="multi"><span class="ic" aria-hidden="true">🎮</span><span class="lb">Multiplayer</span></button>
         <button class="chip" data-f="puzzle"><span class="ic" aria-hidden="true">🧩</span><span class="lb">Puzzles</span></button>
         <button class="chip" data-f="games"><span class="ic" aria-hidden="true">🃏</span><span class="lb">Games</span></button>
-        <button class="chip" data-f="pools"><span class="ic" aria-hidden="true">🏆</span><span class="lb">Pools</span></button>
         <button class="chip" data-f="calc"><span class="ic" aria-hidden="true">🧮</span><span class="lb">Calculators</span></button>
         <button class="chip" data-f="learn"><span class="ic" aria-hidden="true">📚</span><span class="lb">Languages</span></button>
         <button class="chip" data-f="tools"><span class="ic" aria-hidden="true">🛠️</span><span class="lb">Utilities</span></button>
+        <button class="chip" data-f="past"><span class="ic" aria-hidden="true">🏁</span><span class="lb">Past</span></button>
       </div>
     </div>
   </header>
@@ -318,6 +327,12 @@
           <p>Fill every square of the 8×8 board with 3-cell L-blocks around a fixed block. Easy, Medium and Difficult modes.</p>
           <span class="tag">1 player · Puzzle</span></div>
       </a>
+      <a class="card puzzle" href="capture-em-all.html">
+        <div class="icon">⚫</div>
+        <div><h3>Capture 'em All <span class="arrow">→</span></h3>
+          <p>Solo Noble peg solitaire: jump marbles to capture them and leave just one. See how an Expert solves it.</p>
+          <span class="tag">1 player · Solo Noble</span></div>
+      </a>
     </div>
   </section>
 
@@ -347,24 +362,6 @@
         <div><h3>Poker Tracker <span class="arrow">→</span></h3>
           <p>Track buy-ins, cash-outs and each player's net result. Create, load and share games.</p>
           <span class="tag">PokerManager</span></div>
-      </a>
-    </div>
-  </section>
-
-  <section class="pools" data-cat="pools">
-    <h2>Prediction &amp; Betting Pools</h2>
-    <div class="grid">
-      <a class="card pools" href="https://ccchuah80.github.io/WorldCup2026Prediction/">
-        <div class="icon">⚽</div>
-        <div><h3>World Cup 2026 Pool <span class="arrow">→</span></h3>
-          <p>"Pick 32" bracket: choose your countries, predict every round and earn points.</p>
-          <span class="tag">Prediction</span></div>
-      </a>
-      <a class="card pools" href="https://ccchuah80.github.io/BettingPool/">
-        <div class="icon">🏓</div>
-        <div><h3>Pickleball Betting Pool <span class="arrow">→</span></h3>
-          <p>Just-for-fun pool for the Mornetic Tournament 3.0 with payouts by winning team share.</p>
-          <span class="tag">Pickleball World Cup 2026</span></div>
       </a>
     </div>
   </section>
@@ -410,7 +407,7 @@
     <div class="grid">
       <a class="card utils" href="photo-search.html">
         <div class="icon">📷</div>
-        <div><h3>Photo Search (Beta) <span class="arrow">→</span></h3>
+        <div><h3>Photo Search <span class="beta">Beta</span> <span class="arrow">→</span></h3>
           <p>Use your camera to count items or faces, or look for a word or number in photos.</p>
           <span class="tag">Tool</span></div>
       </a>
@@ -419,6 +416,24 @@
         <div><h3>SVG Editor <span class="arrow">→</span></h3>
           <p>Create and edit SVG graphics right in your browser.</p>
           <span class="tag">Tool</span></div>
+      </a>
+    </div>
+  </section>
+
+  <section class="past" data-cat="past">
+    <h2><button type="button" class="past-toggle" id="pastToggle" aria-expanded="false" aria-controls="pastGrid">Past Events <span class="past-count">2 ended</span><span class="past-chev" aria-hidden="true">▶</span></button></h2>
+    <div class="grid" id="pastGrid" hidden>
+      <a class="card past" href="https://ccchuah80.github.io/WorldCup2026Prediction/">
+        <div class="icon">⚽</div>
+        <div><h3>World Cup 2026 Pool <span class="arrow">→</span></h3>
+          <p>"Pick 32" bracket: choose your countries, predict every round and earn points.</p>
+          <span class="tag">Prediction</span></div>
+      </a>
+      <a class="card past" href="https://ccchuah80.github.io/BettingPool/">
+        <div class="icon">🏓</div>
+        <div><h3>Pickleball Betting Pool <span class="arrow">→</span></h3>
+          <p>Just-for-fun pool for the Mornetic Tournament 3.0 with payouts by winning team share.</p>
+          <span class="tag">Pickleball World Cup 2026</span></div>
       </a>
     </div>
   </section>
@@ -448,6 +463,7 @@
               <option>Double Layer Tic-Tac-Toe</option>
               <option>Dots (Tochki)</option>
               <option>Fix the L-Block</option>
+              <option>Capture 'em All</option>
               <option>Chor Dai Dee Scorecard</option>
               <option>Chor Dai Dee for 3</option>
               <option>CNY Ngao Master</option>
@@ -506,7 +522,16 @@
   const q = document.getElementById('q');
   const chips = document.querySelectorAll('.chip');
   let filter = 'all';
+  // Past Events stays folded until opened, picked in the category bar, or a search finds something in it
+  const past = document.querySelector('section.past'), pastBtn = document.getElementById('pastToggle'), pastGrid = document.getElementById('pastGrid');
+  let pastOpen = false;
+  function showPast(){
+    const open = pastOpen || filter === 'past' || q.value.trim() !== '';
+    pastGrid.hidden = !open; past.classList.toggle('open', open); pastBtn.setAttribute('aria-expanded', open);
+  }
+  pastBtn.addEventListener('click', () => { pastOpen = pastGrid.hidden; if (!pastOpen && filter === 'past') document.querySelector('.chip[data-f=all]').click(); showPast(); });
   function apply(){
+    showPast();
     const term = q.value.trim().toLowerCase();
     let shown = 0;
     document.querySelectorAll('section[data-cat]').forEach(sec => {
@@ -955,11 +980,13 @@
 </script>
 <script>
   // What's New — short changelog. Newest first. One line per date: [App] Added / Rebuild / Updated.
-  //   [app name, 'Added' | 'Rebuild' | 'Updated', page link (optional)]
+  //   [app name, 'Added' | 'Rebuild' | 'Updated', page link (optional), 'beta' (optional)]
   // (The full details stay in CHANGELOG.md.)
   const CHANGES = [
     { date: '2026-12-24', items: [
-      ['Photo Search', 'Added', 'photo-search.html'] ] },
+      ['Capture \'em All', 'Added', 'capture-em-all.html'],
+      ['Photo Search', 'Added', 'photo-search.html', 'beta'],
+      ['Main Menu', 'Updated'] ] },
     { date: '2026-12-22', items: [
       ['English Vocab', 'Added', 'vocabulary.html'],
       ['中文 Mandarin', 'Added', 'mandarin.html'],
@@ -996,12 +1023,12 @@
     const box = document.getElementById('clBox'), tog = document.getElementById('clToggle'), sec = document.getElementById('whats-new');
     const esc = t => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     box.innerHTML = CHANGES.map(d => `<div class="cl-row"><div class="cl-date">${d.date}</div><div class="cl-items">` +
-      d.items.map(([app, kind, href]) => {
-        const inner = `${esc(app)} <span class="cl-tag ${kind.toLowerCase()}">${kind}</span>`;
+      d.items.map(([app, kind, href, beta]) => {
+        const inner = `${esc(app)}${beta ? ' <span class="beta">Beta</span>' : ''} <span class="cl-tag ${kind.toLowerCase()}">${kind}</span>`;
         return href ? `<a class="cl-item" href="${href}">${inner}</a>` : `<span class="cl-item">${inner}</span>`;
       }).join('') + '</div></div>').join('');
     const first = CHANGES[0];
-    if (first) document.getElementById('clLatest').textContent = `· latest ${first.date}: ${first.items[0][0]} ${first.items[0][1]}`;
+    if (first) { const [app, kind, , beta] = first.items[0]; document.getElementById('clLatest').innerHTML = `· latest ${first.date}: ${esc(app)}${beta ? ' <span class="beta">Beta</span>' : ''} ${kind}`; }
     let isOpen = false;
     function setOpen(open, animate){
       isOpen = open; sec.classList.toggle('open', open); tog.setAttribute('aria-expanded', open);
