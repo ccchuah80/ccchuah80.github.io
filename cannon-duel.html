@@ -93,13 +93,26 @@
   #secret p{font-size:clamp(18px,5vw,23px);font-weight:700;margin:10px 0}
   #secret small{font-size:16px}
   @keyframes pop{from{transform:scale(.5);opacity:0}to{transform:none;opacity:1}}
-  dialog.hof{width:min(380px,92vw);box-sizing:border-box;border:3px solid #ffd60a;border-radius:18px;background:#111a36;color:#fff;padding:18px;text-align:center}
-  dialog.hof::backdrop{background:#000a}
-  dialog.hof h3{margin:0 0 6px;font-size:22px;color:#ffd60a}
-  dialog.hof input{width:100%;box-sizing:border-box;min-height:44px;margin:8px 0;border-radius:10px;border:1px solid #8888;background:#0d1020;color:#fff;font:700 17px system-ui,sans-serif;text-align:center}
-  dialog.hof .row{justify-content:center;margin-top:8px}
-  dialog.hof ol{text-align:left;margin:8px 0;padding-left:28px;line-height:1.5}
-  dialog.hof li small{display:block;opacity:.7}
+  #hofBtn{display:block;width:100%;min-height:58px;margin:4px 0 6px;border:3px solid #fff6;border-radius:16px;cursor:pointer;color:#fff;font:900 19px system-ui,sans-serif;text-shadow:0 2px 4px #0009;
+    background:linear-gradient(100deg,#ff8a00,#ff2d75,#8b2cff,#00c2ff,#ff8a00);background-size:300% 100%;box-shadow:0 0 18px #ff2d7599;animation:hofShine 6s linear infinite}
+  @keyframes hofShine{to{background-position:-300% 0}}
+  dialog.hof{width:min(400px,94vw);max-height:88vh;box-sizing:border-box;border:4px solid #ffd60a;border-radius:20px;color:#fff;padding:18px;text-align:center;
+    background:linear-gradient(160deg,#ff2d75 0%,#8b2cff 48%,#0a6cff 100%);box-shadow:0 0 0 4px #ff8a00,0 0 40px #ffd60aaa}
+  dialog.hof::backdrop{background:#000c}
+  dialog.hof h3{margin:0 0 8px;font-size:25px;color:#ffe45c;text-shadow:0 2px 0 #b3005e}
+  dialog.hof input{width:100%;box-sizing:border-box;min-height:46px;margin:8px 0;border-radius:10px;border:3px solid #ffd60a;background:#fff;color:#111;font:800 18px system-ui,sans-serif;text-align:center}
+  dialog.hof .row{justify-content:center;margin-top:10px}
+  dialog.hof .ccc-btn{background:#fff;color:#3b0a6b;border-color:#fff;font-weight:800}
+  dialog.hof .ccc-btn[aria-selected=true],dialog.hof .ccc-btn-primary{background:#ffd60a;color:#2b1400;border-color:#ffd60a}
+  .hofBox{background:#fff;color:#1b1035;border-radius:14px;padding:6px 10px;margin:10px 0 6px;text-align:left}
+  .hofBox ol{list-style:none;margin:0;padding:0}
+  .hofBox li{display:flex;align-items:center;gap:8px;padding:7px 8px;margin:4px 0;border-radius:10px;background:#eee9ff;font-weight:800}
+  .hofBox li:nth-child(1){background:#ffe45c}.hofBox li:nth-child(2){background:#dbe4f0}.hofBox li:nth-child(3){background:#ffc99a}
+  .hofBox li small{display:block;font-weight:500;opacity:.7}
+  .hofBox li b{margin-left:auto;white-space:nowrap;font-size:17px}
+  .hofBox h4{margin:8px 0 2px;font-size:14px;color:#8b2cff}
+  .hofBox p{margin:3px 0;font-size:13px}
+  #hofNote{font-size:12px;opacity:.9}
 </style>
 </head>
 <body class="ccc">
@@ -109,7 +122,7 @@
 </div>
 <main>
   <section id="menu">
-    <button class="ccc-btn" id="hofBtn">🏆 Hall of Fame: Shot in One</button>
+    <button type="button" id="hofBtn">🏆 Hall of Fame 🏆</button>
     <h2>Player names (optional)</h2>
     <div class="row">
       <input class="name" id="n1" maxlength="12" placeholder="Your name" aria-label="Your name" autocomplete="off">
@@ -190,10 +203,13 @@
 </dialog>
 <dialog class="hof" id="hofList">
   <form method="dialog">
-    <h3>🏆 Hall of Fame</h3>
-    <div>Shot in One, fastest on instinct first</div>
-    <ol id="hofRows"></ol>
-    <div id="hofNote" class="note"></div>
+    <h3>🏆 Hall of Fame 🏆</h3>
+    <div class="row" role="tablist">
+      <button type="button" class="ccc-btn ccc-btn-sm" role="tab" data-tab="rounds">⚔️ Round winners</button>
+      <button type="button" class="ccc-btn ccc-btn-sm" role="tab" data-tab="shots">🎯 Shot in One</button>
+    </div>
+    <div class="hofBox"><ol id="hofRows"></ol><div id="hofRecent"></div></div>
+    <div id="hofNote"></div>
     <div class="row"><button class="ccc-btn ccc-btn-sm ccc-btn-primary">Close</button></div>
   </form>
 </dialog>
@@ -439,7 +455,25 @@ function nextMap(){ // after a hit, while both players still have lives
    Left empty, the list is kept on this device only.                                                     */
 const HALL_URL='https://script.google.com/macros/s/AKfycbxahcuZBn2oRbTVMu5eq3WbOfAo7NlaPdou3E6LHL848Jhr0o9Vly87O2gIRNuDy8epgg/exec';
 let turnStart=0, mapFired=[0,0], hofEntry=null;
-function localHall(){try{const a=JSON.parse(localStorage.getItem('cannonHall')); return Array.isArray(a)?a:[]}catch(e){return []}}
+// only people who typed their own name are recorded, never the default A, B or the computer
+const realName=t=>{const n=cleanName(t); return /^((player )?[ab]|computer|pc|anonymous)?$/i.test(n)?'':n};
+const stored=key=>{try{const a=JSON.parse(localStorage.getItem(key)); return Array.isArray(a)?a:[]}catch(e){return []}};
+const keep=(key,list)=>{try{localStorage.setItem(key,JSON.stringify(list))}catch(e){}};
+const localHall=()=>stored('cannonHall').filter(e=>realName(e.name));
+// text/plain avoids a preflight request, which Apps Script cannot answer
+const share=data=>HALL_URL?fetch(HALL_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({game:'Cannon Duel',...data})}).catch(()=>{}):Promise.resolve();
+function recordRound(winner,loser){
+  const w=realName(names[winner]), l=realName(names[loser]);
+  if(!w&&!l) return;
+  const round={winner:w,loser:l,detail:`${mode==='online'?'online':isAI()?'vs '+mode+' computer':'one phone'}, ${PLANETS[map.planet].name.replace('the ','')}`};
+  keep('cannonRounds',[round,...stored('cannonRounds')].slice(0,200));
+  share({type:'round',...round});
+}
+function tallyRounds(rounds){ // rounds are newest first
+  const by=new Map(), add=(name,key)=>{if(!name) return; const id=name.toLowerCase(); if(!by.has(id)) by.set(id,{name,won:0,lost:0}); by.get(id)[key]++};
+  for(const r of rounds){add(r.winner,'won'); add(r.loser,'lost')}
+  return {tally:[...by.values()].sort((a,b)=>b.won-a.won||a.lost-b.lost).slice(0,10),recent:rounds.slice(0,8)};
+}
 function askShotInOne(side,seconds){
   const c=map.c, dist=Math.abs(c[1-side].x-c[side].x);
   hofEntry={score:+seconds.toFixed(2),detail:`${dist.toFixed(0)} m, ${PLANETS[map.planet].name.replace('the ','')}, wind ${windText(map.wind)}${isAI()?', vs '+mode+' computer':mode==='train'?', training':''}`};
@@ -449,29 +483,47 @@ function askShotInOne(side,seconds){
 }
 $('hofAsk').addEventListener('close',()=>{
   if($('hofAsk').returnValue!=='save'||!hofEntry) return;
-  const entry={name:cleanName($('hofName').value)||'Anonymous',...hofEntry}; hofEntry=null;
-  const all=[...localHall(),entry].sort((a,b)=>a.score-b.score).slice(0,10);
-  try{localStorage.setItem('cannonHall',JSON.stringify(all))}catch(e){}
-  // text/plain avoids a preflight request, which Apps Script cannot answer
-  const sent=HALL_URL?fetch(HALL_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({game:'Cannon Duel',...entry})}).catch(()=>{}):Promise.resolve();
-  sent.then(showHall);
+  const name=realName($('hofName').value), entry={name,...hofEntry}; hofEntry=null;
+  if(!name) return;
+  keep('cannonHall',[...localHall(),entry].sort((a,b)=>a.score-b.score).slice(0,10));
+  share(entry).then(()=>showHall('shots'));
 });
-function hallRows(list){
-  $('hofRows').replaceChildren(...list.map(e=>{
-    const li=document.createElement('li'), d=document.createElement('small');
-    li.textContent=`${e.name}: ${(+e.score).toFixed(2)} s`; d.textContent=e.detail||''; li.append(d); return li;
-  }));
+let hofTab='rounds', hofAsked=0;
+const node=(tag,text)=>{const e=document.createElement(tag); e.textContent=text; return e}; // names are always shown as plain text
+function row(rank,title,small,score){
+  const li=node('li',''), who=node('span',title); if(small) who.append(node('small',small));
+  li.append(node('span',['🥇','🥈','🥉'][rank]||`${rank+1}.`),who,node('b',score)); return li;
 }
-function showHall(){
-  const here=localHall(), note=t=>$('hofNote').textContent=t;
-  hallRows(here); note(here.length?'Saved on this device only.':'No Shot in One yet. Be the first!');
+function hallShots(list){
+  $('hofRows').replaceChildren(...list.map((e,i)=>row(i,e.name,e.detail||'',`${(+e.score).toFixed(2)} s`)));
+  $('hofRecent').replaceChildren();
+  return list.length;
+}
+function hallRounds({tally,recent}){
+  $('hofRows').replaceChildren(...tally.map((p,i)=>row(i,p.name,`lost ${p.lost}`,`won ${p.won}`)));
+  $('hofRecent').replaceChildren(...(recent.length?[node('h4','Latest results')]:[]),...recent.map(r=>node('p',
+    `${r.winner&&r.loser?`${r.winner} beat ${r.loser}`:r.winner?`${r.winner} won a round`:`${r.loser} lost a round`}${r.detail?` (${r.detail})`:''}`)));
+  return tally.length;
+}
+function showHall(tab){
+  if(typeof tab==='string') hofTab=tab;
+  const shots=hofTab==='shots', asked=++hofAsked, note=t=>$('hofNote').textContent=t;
+  const none=shots?'No Shot in One yet. Be the first!':'No round winners yet. Enter your name and win one!';
+  const show=data=>shots?hallShots(data):hallRounds(data);
+  for(const b of $('hofList').querySelectorAll('[data-tab]')) b.setAttribute('aria-selected',b.dataset.tab===hofTab);
+  const count=show(shots?localHall():tallyRounds(stored('cannonRounds')));
+  note(count?'Saved on this device only.':none);
   if(!$('hofList').open) $('hofList').showModal();
   if(!HALL_URL) return;
   note('Loading everyone’s scores…');
-  fetch(HALL_URL+'?game=Cannon%20Duel').then(r=>r.json()).then(list=>{hallRows(list); note(list.length?'Everyone’s top 10.':'No Shot in One yet. Be the first!')})
-    .catch(()=>note('Could not load the shared list. Showing this device only.'));
+  fetch(`${HALL_URL}?game=Cannon%20Duel${shots?'':'&view=rounds'}`).then(r=>r.json()).then(data=>{
+    if(asked!==hofAsked) return; // the other tab was chosen meanwhile
+    if(!shots&&!data.tally) return note('The Google script needs its new version. Showing this device only.');
+    note(show(data)?'Everyone’s top 10.':none);
+  }).catch(()=>{if(asked===hofAsked) note('Could not load the shared list. Showing this device only.')});
 }
-$('hofBtn').onclick=showHall;
+for(const b of $('hofList').querySelectorAll('[data-tab]')) b.onclick=()=>showHall(b.dataset.tab);
+$('hofBtn').onclick=()=>showHall('rounds');
 function ready(){
   // the wind only changes with a new map, or after every 5 shots on this map without a hit
   const step=Math.floor(mapShots/WIND_SHOTS), windy=step>0||(mode==='train'?trainMaps>1:map.no>1);
@@ -575,7 +627,7 @@ function land(){
   const dead=res.hit==='foe'?1-side:res.hit==='own'&&mode!=='train'?side:null;
   if(dead!==null){
     over=true; map.c[dead].dead=true; $('fire').disabled=true;
-    if(mode!=='train'){ match.lives[dead]--; match.hit=dead }
+    if(mode!=='train'){ match.lives[dead]--; match.hit=dead; if(mode!=='online'||net.seat===0) recordRound(1-dead,dead) }
     const done=mode==='train'||match.lives[dead]===0, win=1-dead;
     const unlocked=done&&countPlay();
     $('msg').textContent=`${who(side)}: ${text}`;
