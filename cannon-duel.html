@@ -931,7 +931,7 @@ for(const key of ['ang','vel']){
   $(key+'R').addEventListener('input',e=>setAim(key,+e.target.value));
   $(key).addEventListener('input',e=>{if(e.target.value!=='') setAim(key,+e.target.value,true)});
   $(key).addEventListener('change',loadAim);
-  for(const d of [-1,-.01,.01,1]){
+  for(const d of [-1,-.1,.1,1]){
     const b=document.createElement('button'); b.className='ccc-btn ccc-btn-sm'; b.textContent=(d>0?'+':'−')+Math.abs(d);
     b.onclick=()=>{if(!$(key).disabled) setAim(key,+$(key).value+d)};
     document.querySelector(`.steps[data-for=${key}]`).append(b);
