@@ -8,6 +8,7 @@ Newest changes are at the top. Dates are in Malaysia time (UTC+8).
 ## 2026-12-24
 
 ### Added
+- **Cannon Duel, Beta** (`cannon-duel.html`): projectile motion game. Set angle and velocity (2 decimal places) to hit the other cannon, with blastable trees, walls and buildings on random maps. Two players on one phone or online on two devices (room code), computer on Easy/Medium/Hard, and Training mode. Shot log and "Show the maths". Sound effects (fire, tree, wall, building, target hit) with a mute button. Day, dawn, rain and night skies with matching land and building lights; battlefield runs to the screen edges on phones. Added to the Main Menu (Multiplayer Games).
 - **Capture 'em All** (`capture-em-all.html`): Solo Noble peg solitaire on a wooden 33-hole board with black marbles. Undo, restart, best score, and when no jumps are left it offers a 31-step Expert solution. Five themes: Classic wood, Metal & crystal, Cartoon, Futuristic neon and Random colours. Added to the Main Menu (Puzzle Games).
 
 ### Changed

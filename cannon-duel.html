@@ -1,0 +1,560 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cannon Duel (Beta)</title>
+<link rel="stylesheet" href="assets/ccc.css">
+<script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js" defer></script>
+<style>
+  [hidden]{display:none!important}
+  main{max-width:900px;margin:0 auto;padding:10px}
+  .beta{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:1px;background:#f59e0b;color:#1c1200;border-radius:6px;padding:2px 6px;vertical-align:middle;margin-left:6px}
+  .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
+  #menu{max-width:420px;margin:10px auto;display:grid;gap:10px;text-align:center}
+  #menu h2{margin:8px 0 0;font-size:15px;opacity:.8}
+  #menu .ccc-btn{min-height:48px}
+  #board{position:relative}
+  #skies{margin-top:8px;gap:4px}
+  #skies .ccc-btn{min-height:38px;padding:4px 7px;font-size:12px}
+  @media (max-width:640px){ /* battlefield runs to both screen edges */
+    #board{margin:0 -10px;width:100vw;left:50%;margin-left:-50vw;margin-right:0} canvas,#over{border-radius:0} }
+  #snd{position:absolute;top:6px;right:6px;background:#0009}
+  canvas{display:block;width:100%;aspect-ratio:3/2;border-radius:12px;touch-action:manipulation}
+  #msg{text-align:center;min-height:24px;margin:8px 0;font-weight:700}
+  #over{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:10px;background:#000a;border-radius:12px;color:#fff;text-align:center;padding:10px}
+  #over b{font-size:30px}
+  .ctl{display:grid;grid-template-columns:1fr;gap:8px}
+  @media (min-width:640px){.ctl{grid-template-columns:1fr 1fr}}
+  .p{border:1px solid #8886;border-radius:12px;padding:8px 10px}
+  .p label{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700}
+  .p input[type=number]{width:104px;font:700 18px ui-monospace,monospace;text-align:right;padding:4px 8px;border-radius:8px;border:1px solid #8888;background:#0d1020;color:#fff}
+  .p input[type=range]{width:100%;margin:6px 0}
+  .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .steps .ccc-btn{min-height:36px;padding:4px;font-size:13px}
+  #fire{width:100%;min-height:52px;font-size:20px;margin-top:8px}
+  #maths{margin-top:10px;border:1px solid #8886;border-radius:12px;padding:8px 12px;font-size:14px;line-height:1.7}
+  #maths code{opacity:.75;font-size:12px}
+  table{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
+  td,th{padding:4px 6px;border-bottom:1px solid #8884;text-align:left}
+  #logwrap{max-height:220px;overflow:auto;margin-top:10px}
+  .sw{display:flex;gap:6px;align-items:center;font-weight:700;cursor:pointer}
+  .note{font-size:12px;opacity:.7;text-align:center}
+  #code{width:130px;min-height:44px;text-transform:uppercase;text-align:center;font:700 18px ui-monospace,monospace;letter-spacing:3px;border-radius:12px;border:1px solid #8888;background:#0d1020;color:#fff}
+  #roomCode{font:800 34px ui-monospace,monospace;letter-spacing:6px}
+  #link{width:100%;box-sizing:border-box;margin-bottom:6px;font-size:12px;padding:8px;border-radius:8px;border:1px solid #8888;background:#0d1020;color:#fff}
+  #netMsg{min-height:20px;font-size:13px}
+</style>
+</head>
+<body class="ccc">
+<div class="ccc-topbar">
+  <a class="ccc-home" href="index.html">← Main Menu</a>
+  <h1 class="ccc-pagetitle">Cannon Duel<span class="beta">Beta</span><small>Projectile motion game</small></h1>
+</div>
+<main>
+  <section id="menu">
+    <h2>Two players, one phone</h2>
+    <button class="ccc-btn ccc-btn-primary" data-mode="two">👥 Player A vs Player B</button>
+    <h2>Two players, two devices (online)</h2>
+    <div id="lobby" class="row">
+      <button class="ccc-btn ccc-btn-primary" id="create">🌐 Create room</button>
+      <input id="code" maxlength="5" placeholder="CODE" aria-label="Room code" autocomplete="off">
+      <button class="ccc-btn" id="join">Join</button>
+    </div>
+    <div id="room" hidden>
+      <div id="roomCode"></div>
+      <div id="invite"><input id="link" readonly aria-label="Invite link"><button class="ccc-btn ccc-btn-sm" id="copy">Copy link</button></div>
+      <button class="ccc-btn ccc-btn-sm" id="cancel">Leave room</button>
+    </div>
+    <div id="netMsg" aria-live="polite"></div>
+    <h2>Play against the computer</h2>
+    <div class="row">
+      <button class="ccc-btn" data-mode="easy">🤖 Easy</button>
+      <button class="ccc-btn" data-mode="medium">🤖 Medium</button>
+      <button class="ccc-btn" data-mode="hard">🤖 Hard</button>
+    </div>
+    <h2>Practise</h2>
+    <button class="ccc-btn" data-mode="train">🎯 Training mode</button>
+    <p class="note">Set the angle and speed, then fire. The first cannon to be hit loses, even by its own shot.<br>No air friction, g = 9.8 m/s².</p>
+  </section>
+
+  <section id="game" hidden>
+    <div class="row" style="justify-content:space-between;margin-bottom:8px">
+      <button class="ccc-btn ccc-btn-sm" id="back">☰ Modes</button>
+      <label class="sw"><input type="checkbox" id="showMaths"> Show the maths</label>
+      <button class="ccc-btn ccc-btn-sm" id="newMap">🗺 New map</button>
+    </div>
+    <div id="board">
+      <canvas id="cv" aria-label="Battlefield"></canvas>
+      <button class="ccc-btn ccc-btn-sm" id="snd" aria-label="Sound on or off">🔊</button>
+      <div id="over" hidden><b id="winner"></b><span id="how"></span><button class="ccc-btn ccc-btn-primary" id="again">New game</button></div>
+    </div>
+    <div id="skies" class="row" role="group" aria-label="Sky"></div>
+    <div id="msg" aria-live="polite"></div>
+    <div class="ctl">
+      <div class="p"><label>Angle (°) <input type="number" id="ang" min="0" max="90" step="0.01" inputmode="decimal"></label>
+        <input type="range" id="angR" min="0" max="90" step="0.01" aria-label="Angle slider">
+        <div class="steps" data-for="ang"></div></div>
+      <div class="p"><label>Velocity (m/s) <input type="number" id="vel" min="1" max="45" step="0.01" inputmode="decimal"></label>
+        <input type="range" id="velR" min="1" max="45" step="0.01" aria-label="Velocity slider">
+        <div class="steps" data-for="vel"></div></div>
+    </div>
+    <button class="ccc-btn ccc-btn-primary" id="fire">Fire !</button>
+    <div id="maths" hidden></div>
+    <div id="logwrap"><b>Shot log</b><table><thead><tr><th>Shot</th><th>Angle</th><th>Velocity</th><th>Result</th></tr></thead><tbody id="log"></tbody></table></div>
+    <p class="note">Tree: 1 hit · Wall: 2 hits · Building: loses the floor you hit. The ground cannot be blasted.</p>
+  </section>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const G=9.8, W=120, H=80, CR=2.6, COL=['#ff5a4f','#3fa9ff'];
+const rand=(a,b)=>a+Math.random()*(b-a), rint=(a,b)=>Math.floor(rand(a,b+1)), r2=x=>Math.round(x*100)/100;
+let map, mode, turn, over, anim, log, last, aims, ideal, ai, fx=[], shots;
+
+/* ---------- sound (made by the browser, no audio files) ---------- */
+let ac=null, noiseBuf=null, soundOn=true;
+try{soundOn=localStorage.getItem('cannonSound')!=='off'}catch(e){}
+function audio(){ // browsers only allow sound after a tap
+  const A=window.AudioContext||window.webkitAudioContext; if(!A) return null;
+  if(!ac){ac=new A(); noiseBuf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate); const d=noiseBuf.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1}
+  if(ac.state!=='running') ac.resume();
+  return ac;
+}
+for(const ev of ['pointerdown','keydown']) addEventListener(ev,()=>{if(soundOn) audio()});
+function env(node,at,dur,vol){ const g=ac.createGain(); g.gain.setValueAtTime(0.0001,at); g.gain.exponentialRampToValueAtTime(vol*.6,at+.008); g.gain.exponentialRampToValueAtTime(0.0001,at+dur); node.connect(g); g.connect(ac.destination) }
+function noise(delay,dur,vol,type,f0,f1=f0){ // filtered hiss: blasts, rustles, rubble
+  const at=ac.currentTime+delay, src=ac.createBufferSource(), f=ac.createBiquadFilter();
+  src.buffer=noiseBuf; f.type=type; f.frequency.setValueAtTime(f0,at); f.frequency.exponentialRampToValueAtTime(f1,at+dur);
+  src.connect(f); env(f,at,dur,vol); src.start(at,Math.random()*.2); src.stop(at+dur);
+}
+function tone(delay,dur,vol,wave,f0,f1=f0){
+  const at=ac.currentTime+delay, o=ac.createOscillator(); o.type=wave;
+  o.frequency.setValueAtTime(f0,at); o.frequency.exponentialRampToValueAtTime(f1,at+dur);
+  env(o,at,dur,vol); o.start(at); o.stop(at+dur);
+}
+const SOUNDS={
+  fire(){ tone(0,.35,.8,'sine',150,35); noise(0,.3,.7,'lowpass',2500,200) },
+  tree(){ noise(0,.45,.45,'bandpass',3500,900); for(let i=0;i<4;i++) tone(.03+i*.06,.05,.25,'square',520-i*70,180) }, // splinters and leaves
+  wall(){ noise(0,.12,.8,'highpass',1800); tone(0,.18,.6,'triangle',240,70); for(let i=1;i<5;i++) noise(i*.07,.07,.35,'bandpass',900-i*120) }, // crack
+  building(){ tone(0,.5,.7,'sine',90,30); noise(0,.8,.6,'lowpass',1400,150); for(let i=0;i<7;i++) noise(.1+i*.08,.09,.25,'bandpass',600+Math.random()*900) }, // rubble
+  target(){ tone(0,.9,.9,'sine',110,25); noise(0,1.1,.9,'lowpass',3000,80); [523,659,784,1047].forEach((f,i)=>tone(.75+i*.13,i<3?.14:.45,.25,'square',f)) } // big blast, then fanfare
+};
+let played=[];
+function play(name){ if(!soundOn||!audio()) return; played.push(name); if(played.length>20) played.shift(); SOUNDS[name]() }
+function soundButton(){ $('snd').textContent=soundOn?'🔊':'🔇'; $('snd').setAttribute('aria-pressed',soundOn) }
+
+/* ---------- sky and weather (looks only: no air friction, so shots fly the same) ---------- */
+const SKIES={
+  day:  {name:'☀️ Day',  sky:['#3fa9f5','#d6f1ff'], land:'#57b84a', edge:'#b4ea74', ink:'#06325a', trunk:'#8a5a2b', leaf:['#2f9e44','#51cf66'], lit:0},
+  dawn: {name:'🌅 Dawn', sky:['#1d2b63','#f2a27a'], land:'#4f6b35', edge:'#c9c46a', ink:'#ffffff', trunk:'#6e4320', leaf:['#3b7d3a','#5a9e48'], lit:.3},
+  rain: {name:'🌧️ Rain', sky:['#2f3945','#8794a1'], land:'#2f5240', edge:'#6f9d86', ink:'#ffffff', trunk:'#4f3620', leaf:['#24603a','#2f7a49'], lit:.15},
+  night:{name:'🌙 Night',sky:['#01020a','#131f48'], land:'#122a1d', edge:'#2e5c40', ink:'#cfd8ff', trunk:'#3a2816', leaf:['#14402a','#1c5436'], lit:1}
+};
+let skyPick='random';
+try{skyPick=localStorage.getItem('cannonSky')||'random'}catch(e){}
+const skyName=()=>SKIES[skyPick]?skyPick:(map&&map.sky)||'day';
+function skyButtons(){
+  $('skies').innerHTML='';
+  for(const [id,name] of [['random','🎲 Random'],...Object.entries(SKIES).map(([k,v])=>[k,v.name])]){
+    const b=document.createElement('button'), on=id===(SKIES[skyPick]?skyPick:'random');
+    b.className='ccc-btn ccc-btn-sm'+(on?' ccc-btn-primary':''); b.dataset.sky=id; b.textContent=name; b.setAttribute('aria-pressed',on);
+    b.onclick=()=>{skyPick=id; try{localStorage.setItem('cannonSky',id)}catch(e){}
+      if(id==='random'&&map&&mode!=='online') map.sky=anySky(); skyButtons(); draw()};
+    $('skies').append(b);
+  }
+}
+const anySky=()=>Object.keys(SKIES)[rint(0,3)];
+// fixed pseudo-random spots for stars, clouds and raindrops
+const seed=i=>{const n=Math.sin(i*127.1+311.7)*43758.5453; return n-Math.floor(n)};
+function scenery(name){
+  const sky=g.createLinearGradient(0,0,0,cv.height); sky.addColorStop(0,SKIES[name].sky[0]); sky.addColorStop(1,SKIES[name].sky[1]);
+  g.fillStyle=sky; g.fillRect(0,0,cv.width,cv.height);
+  const cloud=(x,y,r,c)=>{for(const [dx,dy,k] of [[0,0,1],[r*1.1,.3*r,.8],[-r*1.1,.2*r,.7],[r*.4,.7*r,.75]]) circle(x+dx,y+dy,r*k,c)};
+  if(name==='day'){circle(96,66,9,'#fff3a055'); circle(96,66,6,'#ffd83b'); cloud(30,62,5,'#ffffffdd'); cloud(66,70,4,'#ffffffcc')}
+  if(name==='dawn'){circle(60,4,20,'#ffd08a44'); circle(60,4,13,'#ffdf9e'); cloud(28,60,4,'#ffc7a855'); cloud(90,54,3.5,'#ffc7a844')}
+  if(name==='rain') for(const [x,y,r] of [[12,74,7],[36,70,8],[62,75,7],[88,69,8],[112,74,7]]) cloud(x,y,r,'#56616dcc');
+  if(name==='night'){
+    for(let i=0;i<90;i++) circle(seed(i)*W,20+seed(i+200)*60,.12+seed(i+400)*.22,'#ffffffcc');
+    circle(98,66,9,'#dfe6ff22'); circle(98,66,5,'#f4f1d0'); circle(100,67.5,4.2,SKIES.night.sky[0]);
+  }
+}
+function rain(){
+  const t=performance.now()/1000;
+  g.strokeStyle='#cfe4ff88'; g.lineWidth=Math.max(1,.18*S); g.beginPath();
+  for(let i=0;i<170;i++){
+    const y=H-((t*(55+seed(i)*25)+seed(i+50)*H)%H), x=((seed(i+100)*(W+20)-(H-y)*.18)%(W+20)+W+20)%(W+20)-10;
+    g.moveTo(X(x),Y(y)); g.lineTo(X(x-.5),Y(y-2.6));
+  }
+  g.stroke();
+}
+let rainOn=false;
+function keepRaining(){ // redraw while it rains (shots and blasts already redraw)
+  if(rainOn) return; rainOn=true; let prev=0;
+  (function step(now){
+    if(!map||skyName()!=='rain'){rainOn=false; return}
+    if(!anim&&!fx.length&&now-prev>33){prev=now; draw()}
+    requestAnimationFrame(step);
+  })(0);
+}
+
+/* ---------- map ---------- */
+function ground(m,x){ // height of the land at x
+  const p=m.pts; if(x<=p[0][0]) return p[0][1];
+  for(let i=1;i<p.length;i++) if(x<=p[i][0]){const [x0,y0]=p[i-1],[x1,y1]=p[i]; return y0+(y1-y0)*(x-x0)/(x1-x0)}
+  return p[p.length-1][1];
+}
+function makeMap(){
+  const ha=rand(5,32), hb=rand(5,32), ax=rand(4,7), bx=W-rand(4,7);
+  const pts=[[0,ha],[ax+5,ha]];
+  const mids=rint(2,3), x0=ax+14, x1=bx-14;
+  for(let i=0;i<=mids;i++) pts.push([x0+(x1-x0)*i/mids, rand(3,18)]);
+  pts.push([bx-5,hb],[W,hb]);
+  const m={pts,c:[{x:ax,y:ha+2},{x:bx,y:hb+2}],obs:[],sky:anySky()};
+  const n=rint(3,4), span=(bx-ax-26)/n;
+  for(let i=0;i<n;i++){
+    const kind=['tree','wall','building'][i<3?(i+rint(0,2))%3:rint(0,2)];
+    const x=ax+13+span*i+rand(span*.2,span*.8);
+    const w=kind==='tree'?6:kind==='wall'?2.6:rand(7,10);
+    const base=Math.min(ground(m,x-w/2),ground(m,x+w/2),ground(m,x));
+    const o={kind,x,w,base};
+    if(kind==='tree') o.h=rand(10,16);
+    if(kind==='wall'){o.h=rand(12,24); o.hp=2}
+    if(kind==='building'){o.floors=rint(3,6); o.fh=4}
+    m.obs.push(o);
+  }
+  return m;
+}
+const height=o=>o.kind==='building'?o.floors*o.fh:o.h;
+function obstacleAt(m,x,y){
+  for(const o of m.obs){
+    if(o.kind==='tree'){ // trunk plus round crown
+      const r=o.w/2+.4, cy=o.base+o.h-r;
+      if((x-o.x)**2+(y-cy)**2<r*r || (Math.abs(x-o.x)<.8 && y>=o.base && y<cy)) return o;
+    }else if(Math.abs(x-o.x)<=o.w/2 && y>=o.base && y<=o.base+height(o)) return o;
+  }
+  return null;
+}
+
+/* ---------- physics ----------
+   x = x0 + dir·v·cosθ·t      y = y0 + v·sinθ·t − ½·g·t²                        */
+function pos(side,ang,v,t,m=map){
+  const c=m.c[side], a=ang*Math.PI/180;
+  return {x:c.x+(side?-1:1)*v*Math.cos(a)*t, y:c.y+v*Math.sin(a)*t-G*t*t/2};
+}
+function fly(side,ang,v,m=map,ignore=false,keep=true){
+  const path=[], dt=.45/Math.max(v,8), own=m.c[side], foe=m.c[1-side];
+  let t=0, left=false;
+  for(;;){
+    t+=dt; const p=pos(side,ang,v,t,m); if(keep) path.push([p.x,p.y,t]);
+    if(!ignore){
+      const dOwn=(p.x-own.x)**2+(p.y-own.y)**2;
+      if(dOwn>(CR+.6)**2) left=true;
+      else if(left && dOwn<CR*CR) return {path,t,p,hit:'own'};
+      if((p.x-foe.x)**2+(p.y-foe.y)**2<CR*CR) return {path,t,p,hit:'foe'};
+      const o=obstacleAt(m,p.x,p.y); if(o) return {path,t,p,hit:'obs',o};
+    }
+    if(p.y<=ground(m,p.x) && (left||t>.3||p.y<ground(m,p.x)-.5)) return {path,t,p,hit:(p.x<0||p.x>W)?'out':'ground'};
+    if(p.x<-25||p.x>W+25) return {path,t,p,hit:'out'};
+  }
+}
+function solutions(m,side,need){
+  const found=[];
+  for(let a=18;a<=76;a+=2){
+    for(let v=14;v<=45;v+=.35){
+      const r=fly(side,a,v,m,false,false);
+      if(r.hit==='foe'){found.push([a,v]); if(found.length>=need) return found}
+    }
+  }
+  return found;
+}
+function fairMap(){ // both sides must be able to reach the other
+  let m;
+  for(let i=0;i<60;i++){ m=makeMap(); if(solutions(m,0,6).length>=6 && solutions(m,1,6).length>=6) return m }
+  m.obs=[]; return m;
+}
+
+/* ---------- game ---------- */
+const isAI=()=>['easy','medium','hard'].includes(mode);
+const who=s=>mode==='online'?(s===net.seat?'You':'Opponent'):mode==='train'?'You':isAI()?(s?'Computer':'You'):'Player '+'AB'[s];
+const tag=s=>isAI()&&s?'PC':'AB'[s];
+function start(shared){
+  map=shared||fairMap(); queue=[]; turn=0; over=false; anim=null; log=[]; last=[null,null]; ideal=null; fx=[]; shots=[0,0];
+  aims=[{ang:45,v:25},{ang:45,v:25}]; ai=null;
+  $('over').hidden=true; $('log').innerHTML=''; loadAim(); ready(); maths(); draw();
+}
+function ready(){
+  const online=mode==='online', mine=online?turn===net.seat:!(isAI()&&turn===1);
+  $('fire').disabled=!mine||over;
+  for(const id of ['ang','angR','vel','velR']) $(id).disabled=!mine;
+  let t=online?(mine?`Your turn (${turn?'blue':'red'} cannon).`:'Waiting for your opponent to fire…'):mode==='train'?'Training: hit the blue target.':isAI()?(mine?'Your turn (red cannon).':'Computer is aiming…'):`Player ${'AB'[turn]}'s turn (${turn?'blue':'red'} cannon).`;
+  if(mode==='train') t+=` Distance ${r2(map.c[1].x-map.c[0].x).toFixed(2)} m, height difference ${r2(map.c[1].y-map.c[0].y).toFixed(2)} m.`;
+  $('msg').textContent=t; $('msg').style.color=COL[turn];
+  if(!mine&&!over&&!online) setTimeout(computerShot,900,map);
+}
+function computerShot(forMap){
+  if(forMap!==map||over||anim||turn!==1||$('game').hidden) return;
+  if(!ai){const s=solutions(map,1,400); const pick=s.length?s[rint(0,s.length-1)]:[50,30]; ai={ang:pick[0],v:pick[1],n:0}}
+  const [ea,ev,decay]={easy:[11,6,.86],medium:[7,3.5,.72],hard:[3.5,1.8,.55]}[mode];
+  const k=decay**ai.n++, off=e=>(Math.random()<.5?-1:1)*rand(.35,1)*e*k;
+  aims[1]={ang:r2(Math.min(85,Math.max(5,ai.ang+off(ea)))), v:r2(Math.min(45,Math.max(8,ai.v+off(ev))))};
+  loadAim(); shoot();
+}
+function shoot(remote){
+  if(anim||over) return;
+  if(mode==='online'&&!remote&&turn!==net.seat) return;
+  const side=turn, {ang,v}=aims[side], res=fly(side,ang,v);
+  if(mode==='online'){
+    // the shooter's device decides what was hit, so both screens always agree
+    if(remote) Object.assign(res,{hit:remote.hit,t:remote.t,p:remote.p,o:map.obs[remote.oi]});
+    else send({type:'shot',ang,v,hit:res.hit,t:res.t,p:res.p,oi:map.obs.indexOf(res.o)});
+  }
+  ideal={side,ang,v,...fly(side,ang,v,map,true)};
+  $('fire').disabled=true; $('maths').hidden=true;
+  play('fire');
+  anim={side,ang,v,res,t0:performance.now()};
+  requestAnimationFrame(frame);
+}
+function frame(now){
+  if(!anim) return;
+  const t=(now-anim.t0)/1000*1.8;
+  anim.t=Math.min(t,anim.res.t); draw();
+  if(t<anim.res.t) requestAnimationFrame(frame); else land();
+}
+function damage(o){
+  if(o.kind==='tree'){map.obs.splice(map.obs.indexOf(o),1); return 'blew up a tree'}
+  if(o.kind==='wall'){ if(--o.hp>0) return 'cracked a wall'; map.obs.splice(map.obs.indexOf(o),1); return 'brought down a wall'}
+  if(--o.floors===0) map.obs.splice(map.obs.indexOf(o),1);
+  return 'blasted a floor off a building';
+}
+function land(){
+  const {side,ang,v,res}=anim; anim=null;
+  last[side]=res.path; shots[side]++;
+  let text;
+  if(res.hit==='foe') text=mode==='train'?'Target destroyed!':'hit the enemy cannon!';
+  else if(res.hit==='own') text='hit its own cannon!';
+  else if(res.hit==='obs') text=damage(res.o);
+  else if(res.hit==='out') text='flew off the map';
+  else{const d=Math.abs(map.c[1-side].x-res.p.x), past=side?res.p.x<map.c[0].x:res.p.x>map.c[1].x; text=`${past?'long':'short'} by ${d.toFixed(2)} m`}
+  if(res.hit==='foe'||res.hit==='own') play('target');
+  else if(res.hit==='obs') play(res.o.kind);
+  if(res.hit!=='out') boom(res.p, res.hit==='foe'||res.hit==='own');
+  log.unshift({side,n:shots[side],ang,v,text});
+  $('log').innerHTML=log.map(l=>`<tr><td style="color:${COL[l.side]};font-weight:700">${tag(l.side)} #${l.n}</td><td>${l.ang.toFixed(2)}°</td><td>${l.v.toFixed(2)} m/s</td><td>${l.text}</td></tr>`).join('');
+  maths();
+  const dead=res.hit==='foe'?1-side:res.hit==='own'&&mode!=='train'?side:null;
+  if(dead!==null){
+    over=true; map.c[dead].dead=true; $('fire').disabled=true;
+    const win=1-dead;
+    $('msg').textContent=`${who(side)==='You'?'You':who(side)}: ${text}`;
+    setTimeout(forMap=>{ if(forMap!==map) return;
+      $('winner').textContent=mode==='train'?'🎯 Target destroyed!':who(win)==='You'?'🏆 You win!':`🏆 ${who(win)} wins!`;
+      $('how').textContent=mode==='train'?`${shots[0]} shot${shots[0]>1?'s':''} used`:`${who(dead)==='You'?'Your':who(dead)+"'s"} cannon was bombed${res.hit==='own'?' by its own shot':''}.`;
+      $('over').hidden=false; pump() },900,map);
+  }else{
+    if(mode!=='train') turn=1-turn;
+    loadAim(); ready();
+    $('msg').textContent=`${mode==='train'?'Shot':who(side)}: ${text}. `+$('msg').textContent;
+  }
+  draw(); pump();
+}
+
+/* ---------- online play (PeerJS), same approach as the other CCC games ----------
+   Room creator = Player A (left, red). Friend = Player B (right, blue).            */
+const NET_PREFIX='ccc-cannon-';
+const PEER_OPTIONS={debug:1,config:{iceServers:[
+  {urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},
+  {urls:'stun:stun.cloudflare.com:3478'},
+  {urls:['turn:eu-0.turn.peerjs.com:3478','turn:us-0.turn.peerjs.com:3478'],username:'peerjs',credential:'peerjsp'}]}};
+const net={peer:null,conn:null,seat:0,code:'',timer:0};
+let queue=[];
+const netMsg=t=>$('netMsg').textContent=t;
+const send=m=>{if(net.conn&&net.conn.open) net.conn.send(JSON.parse(JSON.stringify(m)))};
+function showMenu(){anim=null; map=null; queue=[]; $('game').hidden=true; $('menu').hidden=false; $('newMap').hidden=false}
+function leaveRoom(){
+  const {peer,conn}=net; clearTimeout(net.timer);
+  Object.assign(net,{peer:null,conn:null,code:''});
+  try{conn&&conn.close()}catch(e){} try{peer&&peer.destroy()}catch(e){}
+  $('lobby').hidden=false; $('room').hidden=true; netMsg('');
+}
+function drop(text){const playing=mode==='online'&&!$('game').hidden; leaveRoom(); if(playing) showMenu(); netMsg(text)}
+function openRoom(join){
+  if(typeof Peer==='undefined') return netMsg('Could not load the online library. Check your internet connection and refresh.');
+  const code=join||Array.from({length:5},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[rint(0,31)]).join('');
+  leaveRoom();
+  const peer=join?new Peer(PEER_OPTIONS):new Peer(NET_PREFIX+code,PEER_OPTIONS);
+  Object.assign(net,{peer,code,seat:join?1:0});
+  $('lobby').hidden=true; $('room').hidden=false; $('roomCode').textContent=code; $('invite').hidden=!!join;
+  $('link').value=`${location.origin}${location.pathname}?room=${code}`;
+  netMsg(join?`Connecting to room ${code}…`:'Creating room…');
+  net.timer=setTimeout(()=>{if(net.peer===peer&&!(net.conn&&net.conn.open)&&(join||!peer.open))
+    drop("Couldn't connect. Check the code and your internet, or try another network (VPN off).")},20000);
+  peer.on('open',()=>{ if(join) attach(peer.connect(NET_PREFIX+code,{reliable:true})); else netMsg('Room ready. Send the code or link to your friend and wait here.') });
+  peer.on('connection',conn=>{
+    if(net.conn&&net.conn.open){conn.on('open',()=>{conn.send({type:'full'}); setTimeout(()=>conn.close(),500)}); return}
+    attach(conn);
+  });
+  peer.on('error',err=>{ if(net.peer!==peer) return;
+    if(err.type==='unavailable-id'&&!join) return openRoom();
+    drop(err.type==='peer-unavailable'?`Room ${code} not found. Check the code.`:`Connection error (${err.type}). Please try again.`);
+  });
+  peer.on('disconnected',()=>{if(net.peer===peer&&!peer.destroyed) peer.reconnect()});
+}
+function attach(conn){
+  net.conn=conn;
+  conn.on('open',()=>{clearTimeout(net.timer); netMsg('Connected!'); if(net.seat===0) hostNewGame()});
+  conn.on('data',m=>{ if(net.conn!==conn||!m) return;
+    if(m.type==='full') return drop('That room already has 2 players.');
+    queue.push(m); pump();
+  });
+  const lost=()=>{if(net.conn===conn) drop('Your opponent disconnected. Create or join a room to play again.')};
+  conn.on('close',lost); conn.on('error',lost);
+}
+function enterOnline(m){
+  mode='online'; $('menu').hidden=true; $('game').hidden=false; $('newMap').hidden=true;
+  size(); start(m); window.scrollTo(0,0);
+}
+function hostNewGame(){ const m=fairMap(); send({type:'new',map:m}); enterOnline(m) }
+function pump(){ // handle messages once any shot on screen has finished
+  while(queue.length&&!anim){
+    const m=queue[0];
+    if(m.type==='new'&&net.seat===1){queue.shift(); enterOnline(m.map)}
+    else if(m.type==='again'&&net.seat===0){queue.shift(); if(over) hostNewGame()}
+    else if(m.type==='shot'&&map){
+      if(over||turn===net.seat) return;
+      queue.shift(); aims[turn]={ang:m.ang,v:m.v}; shoot(m);
+    } else queue.shift();
+  }
+}
+
+/* ---------- maths panel ---------- */
+function maths(){
+  const el=$('maths'), on=$('showMaths').checked&&ideal&&!anim;
+  el.hidden=!on; if(!on) return;
+  const {side,ang,v,t,p}=ideal, a=ang*Math.PI/180, c=map.c[side];
+  const vx=v*Math.cos(a), vy=v*Math.sin(a), up=vy*vy/(2*G);
+  el.innerHTML=`<b style="color:${COL[side]}">${tag(side)}'s last shot, with nothing in the way</b> (dashed line)<br>
+  Horizontal speed: <b>${vx.toFixed(2)} m/s</b> <code>v·cos θ</code><br>
+  Vertical speed: <b>${vy.toFixed(2)} m/s</b> <code>v·sin θ</code><br>
+  Max height above the cannon: <b>${up.toFixed(2)} m</b> <code>(v·sin θ)² ÷ 2g</code>, at ${(vy/G).toFixed(2)} s<br>
+  Time to landing: <b>${t.toFixed(2)} s</b> <code>solve y = v·sin θ·t − ½g·t²</code><br>
+  Horizontal distance: <b>${(vx*t).toFixed(2)} m</b> <code>x = v·cos θ·t</code><br>
+  Landing height compared with the cannon: <b>${(p.y-c.y).toFixed(2)} m</b>${p.x<0||p.x>W?' (beyond the edge of the map)':''}`;
+}
+
+/* ---------- drawing ---------- */
+const cv=$('cv'), g=cv.getContext('2d'); let S=1;
+function size(){const w=cv.clientWidth||360, d=window.devicePixelRatio||1; cv.width=w*d; cv.height=w*2/3*d; S=cv.width/W; if(map) draw()}
+const X=x=>x*S, Y=y=>cv.height-y*S;
+function circle(x,y,r,c){g.fillStyle=c; g.beginPath(); g.arc(X(x),Y(y),r*S,0,7); g.fill()}
+function box(x,y,w,h,c){g.fillStyle=c; g.fillRect(X(x),Y(y+h),w*S,h*S)}
+function line(path,color,dash,width,upto=Infinity){
+  g.save(); g.strokeStyle=color; g.lineWidth=width*S; g.setLineDash(dash.map(d=>d*S)); g.beginPath();
+  path.forEach(([x,y,t],i)=>{if(t<=upto) i?g.lineTo(X(x),Y(y)):g.moveTo(X(x),Y(y))}); g.stroke(); g.restore();
+}
+function label(text,x,y,color){
+  g.font=`bold ${2.7*S}px system-ui,sans-serif`; const w=g.measureText(text).width;
+  const px=Math.min(cv.width-w-4,Math.max(4,X(x)-w/2)), py=Math.min(cv.height-4,Math.max(3.4*S,Y(y)));
+  g.lineWidth=.7*S; g.strokeStyle='#000c'; g.strokeText(text,px,py); g.fillStyle=color; g.fillText(text,px,py);
+}
+function draw(){
+  if(!map) return;
+  const name=skyName(), look=SKIES[name];
+  scenery(name);
+  g.globalAlpha=.16; g.fillStyle=look.ink; for(let x=20;x<W;x+=20){g.fillRect(X(x),0,1,cv.height)} for(let y=20;y<H;y+=20){g.fillRect(0,Y(y),cv.width,1)}
+  g.globalAlpha=.75; g.font=`${2.2*S}px system-ui`; for(let x=20;x<W;x+=20) g.fillText(x+' m',X(x)+3,2.8*S);
+  for(let y=20;y<H;y+=20) g.fillText(y+' m',3,Y(y)-3);
+  g.globalAlpha=1;
+  for(const o of map.obs){
+    const l=o.x-o.w/2;
+    if(o.kind==='tree'){ const r=o.w/2+.4; box(o.x-.8,o.base,1.6,o.h-r,look.trunk); circle(o.x,o.base+o.h-r,r,look.leaf[0]); circle(o.x-1,o.base+o.h-r+1,r*.55,look.leaf[1]) }
+    else if(o.kind==='wall'){ box(l,o.base,o.w,o.h,'#b5651d');
+      for(let y=2;y<o.h;y+=2) box(l,o.base+y,o.w,.25,'#e8c39e');
+      if(o.hp<2){g.strokeStyle='#1b0b00'; g.lineWidth=.45*S; g.beginPath(); [[0,1],[.7,.75],[.25,.55],[.8,.35],[.4,.15]].forEach(([a,b],i)=>g[i?'lineTo':'moveTo'](X(l+a*o.w),Y(o.base+b*o.h))); g.stroke()} }
+    else for(let f=0;f<o.floors;f++){ const y=o.base+f*o.fh, dim=name==='night';
+      box(l,y,o.w,o.fh,dim?(f%2?'#353c57':'#3d4563'):(f%2?'#8d99ae':'#a3adc2')); box(l,y,o.w,.3,dim?'#1c2033':'#4a5468');
+      for(let k=1.2,n=0;k<o.w-1.6;k+=2.6,n++){ const on=seed(o.x*7+f*13+n*29)<look.lit*.9;
+        if(on&&name==='night'){g.save(); g.shadowColor='#ffd84d'; g.shadowBlur=2.2*S; box(l+k,y+1.2,1.4,1.8,'#ffe066'); g.restore()}
+        else box(l+k,y+1.2,1.4,1.8,on?'#ffe066':'#3f5f7a') } }
+  }
+  g.fillStyle=look.land; g.beginPath(); g.moveTo(0,cv.height); for(const [x,y] of map.pts) g.lineTo(X(x),Y(y)); g.lineTo(cv.width,cv.height); g.fill();
+  g.strokeStyle=look.edge; g.lineWidth=.6*S; g.beginPath(); map.pts.forEach(([x,y],i)=>i?g.lineTo(X(x),Y(y)):g.moveTo(X(x),Y(y))); g.stroke();
+  last.forEach((p,s)=>{if(p){line(p,'#0005',[],.8); line(p,COL[s]+'cc',[],.4)}});
+  if($('showMaths').checked&&ideal&&!anim){
+    line(ideal.path,'#000a',[1.4,1.2],.9); line(ideal.path,'#fff',[1.4,1.2],.45);
+    const vy=ideal.v*Math.sin(ideal.ang*Math.PI/180), top=pos(ideal.side,ideal.ang,ideal.v,vy/G), up=vy*vy/(2*G);
+    const ty=Math.min(top.y,H-5); circle(top.x,ty,.8,'#ffd60a'); label(`${top.y>H-5?'↑ ':''}max ${up.toFixed(2)} m`,top.x,ty+1.6,'#ffd60a');
+    const p=ideal.p; circle(p.x,p.y,.9,'#ffd60a'); label(`lands ${Math.abs(p.x-map.c[ideal.side].x).toFixed(2)} m`,p.x,p.y+3.4,'#ffd60a');
+  }
+  map.c.forEach((c,s)=>{
+    if(c.dead){circle(c.x,c.y-1,2.4,'#222'); circle(c.x+1,c.y+.5,1.2,'#444'); return}
+    if(mode==='train'&&s===1){[[CR,'#fff'],[CR*.68,COL[1]],[CR*.36,'#fff'],[CR*.14,COL[1]]].forEach(([r,k])=>circle(c.x,c.y,r,k)); label('Target',c.x,c.y+4.5,'#fff'); return}
+    const a=(anim&&anim.side===s?anim.ang:aims[s].ang)*Math.PI/180, d=s?-1:1;
+    g.strokeStyle=COL[s]; g.lineWidth=1.7*S; g.lineCap='round'; g.beginPath(); g.moveTo(X(c.x),Y(c.y)); g.lineTo(X(c.x+d*Math.cos(a)*4.2),Y(c.y+Math.sin(a)*4.2)); g.stroke();
+    circle(c.x,c.y,1.9,COL[s]); circle(c.x,c.y-1,1.2,'#222'); circle(c.x,c.y-1,.45,'#ddd');
+    label(tag(s),c.x-d*4,c.y+1,'#fff');
+  });
+  if(anim){
+    line(anim.res.path,'#0008',[],.7,anim.t); line(anim.res.path,'#fff',[],.3,anim.t);
+    const p=pos(anim.side,anim.ang,anim.v,anim.t);
+    if(p.y>H){ label(`▲ ${p.y.toFixed(0)} m`,p.x,H-4,'#fff') } else{circle(p.x,p.y,1.2,'#fff'); circle(p.x,p.y,.85,'#111')}
+  }
+  for(const f of fx) circle(f.x,f.y,f.r,f.c);
+  if(name==='rain'){rain(); keepRaining()}
+}
+function boom(p,big){
+  const parts=Array.from({length:big?60:22},()=>({x:p.x,y:p.y,vx:rand(-1,1)*(big?18:10),vy:rand(-.4,1)*(big?20:11),r:rand(.3,big?1.6:1),c:['#ffd60a','#ff7b00','#ff3b30','#fff'][rint(0,3)]}));
+  const t0=performance.now(), m=map; let prev=t0;
+  (function step(now){
+    const dt=Math.max(0,Math.min(.05,(now-prev)/1000)); prev=now;
+    for(const q of parts){q.x+=q.vx*dt; q.y+=q.vy*dt; q.vy-=20*dt; q.r*=.96}
+    const done=map!==m||now-t0>(big?900:500);
+    fx=done?[]:parts; if(!anim) draw();
+    if(!done) requestAnimationFrame(step);
+  })(t0);
+}
+
+/* ---------- controls ---------- */
+function loadAim(){const a=aims[mode==='online'?net.seat:turn]; $('ang').value=a.ang.toFixed(2); $('angR').value=a.ang; $('vel').value=a.v.toFixed(2); $('velR').value=a.v}
+function setAim(key,value,typing){
+  if(!map||anim) return;
+  const [lo,hi]=key==='ang'?[0,90]:[1,45];
+  if(!isFinite(value)) return;
+  const v=r2(Math.min(hi,Math.max(lo,value)));
+  aims[turn][key==='ang'?'ang':'v']=v;
+  if(!typing) $(key).value=v.toFixed(2);
+  $(key+'R').value=v; draw();
+}
+for(const key of ['ang','vel']){
+  $(key+'R').addEventListener('input',e=>setAim(key,+e.target.value));
+  $(key).addEventListener('input',e=>{if(e.target.value!=='') setAim(key,+e.target.value,true)});
+  $(key).addEventListener('change',loadAim);
+  for(const d of [-1,-.01,.01,1]){
+    const b=document.createElement('button'); b.className='ccc-btn ccc-btn-sm'; b.textContent=(d>0?'+':'−')+Math.abs(d);
+    b.onclick=()=>{if(!$(key).disabled) setAim(key,+$(key).value+d)};
+    document.querySelector(`.steps[data-for=${key}]`).append(b);
+  }
+}
+$('fire').onclick=()=>{if(mode!=='online'||turn===net.seat){loadAim(); shoot()}};
+$('snd').onclick=()=>{soundOn=!soundOn; try{localStorage.setItem('cannonSound',soundOn?'on':'off')}catch(e){} soundButton(); if(soundOn) play('fire')};
+soundButton(); skyButtons();
+$('showMaths').onchange=()=>{maths(); draw()};
+for(const b of document.querySelectorAll('[data-mode]')) b.onclick=()=>{
+  leaveRoom(); mode=b.dataset.mode; $('newMap').hidden=false; $('menu').hidden=true; $('game').hidden=false;
+  $('showMaths').checked=mode==='train'; size(); start(); window.scrollTo(0,0);
+};
+$('back').onclick=()=>{leaveRoom(); showMenu()};
+$('newMap').onclick=()=>start();
+$('again').onclick=()=>{
+  if(mode!=='online') return start();
+  if(net.seat===0) hostNewGame(); else {send({type:'again'}); $('how').textContent='Asking for a new game…'}
+};
+$('create').onclick=()=>openRoom();
+$('join').onclick=()=>{const c=$('code').value.trim().toUpperCase(); c?openRoom(c):netMsg('Enter the room code first.')};
+$('cancel').onclick=leaveRoom;
+$('copy').onclick=()=>{$('link').select(); (navigator.clipboard?navigator.clipboard.writeText($('link').value):Promise.reject()).catch(()=>document.execCommand('copy')).finally(()=>{$('copy').textContent='Copied!'; setTimeout(()=>$('copy').textContent='Copy link',1500)})};
+addEventListener('load',()=>{const r=new URLSearchParams(location.search).get('room'); if(r){$('code').value=r.toUpperCase(); openRoom(r.toUpperCase())}});
+addEventListener('resize',()=>{if(!$('game').hidden) size()});
+</script>
+</body>
+</html>
