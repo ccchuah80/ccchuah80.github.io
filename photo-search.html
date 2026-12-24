@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f172a">
+<meta name="color-scheme" content="dark">
+<title>Photo Search</title>
+<link rel="stylesheet" href="assets/ccc.css">
+<meta name="claude:search" content="Photo Search counts items in a photo taken with a phone camera. A person finds a word or number in photos, counts human faces, counts automatically on a plain background, taps one item to find similar ones, or taps each item by hand, then corrects the markers. The photo is processed in the browser. It is an object counter or tally app.">
+<style>
+:root{--bg:var(--ccc-bg-bottom);--card:var(--ccc-panel-solid);--ink:var(--ccc-text);--mute:var(--ccc-muted);--line:var(--ccc-border-strong);--acc:var(--ccc-accent);--onacc:var(--ccc-accent-text);--mark:#ff2d6f}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body.ccc{font-size:16px;line-height:1.4}
+main{max-width:640px;margin:0 auto;padding:14px 14px 40px}
+p{margin:4px 0;color:var(--mute);font-size:14px}
+button,.btn{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:11px 12px;min-height:46px;cursor:pointer;text-align:center}
+.on,.primary{background:var(--acc);border-color:var(--acc);color:var(--onacc);font-weight:600}
+.row{display:flex;gap:8px;margin-top:10px}
+.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.modes button{min-width:0;padding-left:4px;padding-right:4px}.row>*{flex:1;min-width:0;padding-left:6px;padding-right:6px}
+</style>
+</head>
+<body class="ccc">
+<header class="ccc-topbar">
+  <a class="ccc-home" href="index.html" title="Back to Main Menu"><span class="ccc-logo">CCC</span><span class="ccc-home-arrow">←</span><span class="ccc-home-text">Main Menu</span></a>
+  <h1 class="ccc-pagetitle">Photo Search</h1>
+</header>
+<main>
+<p>Take a photo, get a count. Your photo is processed on this phone.</p>
+
+<div class="modes" role="group" aria-label="What to do">
+  <button id="m-auto" class="on">Auto</button>
+  <button id="m-match">Find similar</button>
+  <button id="m-tap">Tap count</button>
+  <button id="m-face">Faces</button>
+  <button id="m-find">Look for</button>
+</div>
+<p id="hint"></p>
+<style>
+#q{width:100%;font:inherit;font-size:18px;padding:12px;margin-top:6px;border:2px solid var(--acc);border-radius:12px;background:var(--card);color:var(--ink)}
+#c-find label{display:flex;gap:8px;align-items:center;margin-top:8px;font-size:14px}
+#list{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+#list button{display:flex;align-items:center;gap:10px;text-align:left}
+#list img{width:44px;height:44px;object-fit:cover;border-radius:6px}
+#list span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#list button.on{color:var(--onacc)}
+</style>
+<div id="c-find" hidden>
+  <input id="q" type="search" enterkeyhint="search" autocomplete="off" aria-label="Word or number to look for" placeholder="Word or number, e.g. 25 or EXIT">
+  <label><input id="exact" type="checkbox" checked> Exact match only (25 will not match 125)</label>
+  <p>Reads clear printed English letters and digits. Handwriting and tiny or slanted text may be missed.</p>
+</div>
+
+<div class="row">
+  <label class="btn primary">📷 Take photo<input id="cam" type="file" accept="image/*" capture="environment" hidden></label>
+  <label class="btn">🖼 Gallery<input id="gal" type="file" accept="image/*" hidden></label>
+  <button id="demo">Try sample</button>
+</div>
+
+<style>
+#stage{margin-top:12px}
+#bar{display:flex;align-items:baseline;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 14px;position:sticky;top:var(--ccc-topbar-h);z-index:2}
+#num{font-size:44px;font-weight:800;font-variant-numeric:tabular-nums;color:#a5b4fc}
+#status{color:var(--mute);font-size:13px}
+canvas{display:block;width:100%;height:auto;margin-top:8px;border-radius:12px;touch-action:manipulation}
+.ctl{display:block;margin-top:12px;font-size:14px}.ctl input{width:100%;height:32px;accent-color:var(--acc)}
+#out img{width:100%;border-radius:12px;margin-top:8px}
+</style>
+<div id="list"></div>
+<section id="stage" hidden>
+  <div id="bar"><span id="num">0</span><span id="status" aria-live="polite"></span></div>
+  <canvas id="cv"></canvas>
+
+  <div id="c-auto">
+    <label class="ctl">Sensitivity (raise if items are missed)<input id="sens" type="range" min="0" max="100" value="50"></label>
+    <label class="ctl">Ignore specks smaller than<input id="minsz" type="range" min="2" max="90" value="30"></label>
+    <div class="row"><button id="s-round" class="on">Round items (split touching)</button><button id="s-any">Other shapes</button></div>
+  </div>
+  <div id="c-match">
+    <label class="ctl">Sample box size (fit it around one item)<input id="box" type="range" min="16" max="220" value="60"></label>
+    <label class="ctl">Strictness (lower finds more)<input id="strict" type="range" min="30" max="90" value="55"></label>
+    <div class="row"><button id="resample">Pick a new sample</button></div>
+  </div>
+
+  <div id="c-face">
+    <label class="ctl">Face confidence (lower finds more)<input id="conf" type="range" min="15" max="90" value="45"></label>
+    <p>Counts faces only. It does not identify anyone. Turned away or hidden faces may be missed.</p>
+  </div>
+
+  <div class="row" id="edit"><button id="undo">Undo</button><button id="clear">Clear marks</button></div>
+  <div class="row"><button id="save">Save result</button></div>
+  <div id="out"></div>
+</section>
+</main>
+
+<script>
+const $=id=>document.getElementById(id), cv=$('cv'), ctx=cv.getContext('2d',{willReadFrequently:true});
+let img=null, W=0, H=0, px=null, marks=[], history=[], mode='auto', round=true, sample=null, timer;
+const HINTS={
+ auto:'For coins, pills, beads, buttons or nuts spread on a plain, contrasting surface. Shoot from straight above.',
+ match:'For stacked pipes, bottle caps in a crate, logs or cartons. Tap the centre of one item and matching ones get marked.',
+ tap:'For anything, including people or cluttered shelves. Tap each item once. Tap a marker to remove it.',
+ face:'For group photos, classes and events. Faces are found automatically; tap to add any that are missed.',
+ find:'Type a word or number, then take a photo or pick several from your gallery.'};
+let items=[], cur=0, findJob=0, reader=null;
+let full=null, faces=null, job=0, model=null;
+const MODES=['auto','match','tap','face','find'];
+
+function setMode(m){
+  mode=m; sample=null;
+  for(const k of MODES) $('m-'+k).classList.toggle('on',k===m);
+  $('hint').textContent=HINTS[m];
+  $('c-auto').hidden=m!=='auto'; $('c-match').hidden=m!=='match';
+  $('c-face').hidden=m!=='face'; $('demo').hidden=m==='face';
+  $('c-find').hidden=m!=='find'; $('list').hidden=m!=='find'; $('edit').hidden=m==='find'; $('gal').multiple=m==='find';
+  if(m==='find'&&img&&!items.length){addPhotos([{canvas:full,name:'Current photo'}]); return}
+  if(m==='find'&&items.length){show(cur); return}
+  marks=[]; history=[]; $('out').innerHTML='';
+  if(img) run();
+}
+function snapshot(){history.push(JSON.stringify([marks,sample])); if(history.length>100)history.shift()}
+
+function load(source,w,h){
+  const f=Math.min(1,2400/Math.max(w,h));
+  full=document.createElement('canvas'); full.width=Math.round(w*f); full.height=Math.round(h*f);
+  full.getContext('2d').drawImage(source,0,0,full.width,full.height);
+  faces=null; job++;
+  const k=Math.min(1,1000/Math.max(w,h));
+  W=cv.width=Math.round(w*k); H=cv.height=Math.round(h*k);
+  ctx.drawImage(source,0,0,W,H);
+  img=document.createElement('canvas'); img.width=W; img.height=H; img.getContext('2d').drawImage(cv,0,0);
+  px=ctx.getImageData(0,0,W,H).data;
+  marks=[]; history=[]; sample=null; $('out').innerHTML=''; $('stage').hidden=false;
+  run(); $('stage').scrollIntoView({behavior:'smooth'});
+}
+for(const id of ['cam','gal']) $(id).addEventListener('change',e=>{
+  const f=e.target.files[0]; if(!f) return;
+  if(mode==='find'){addPhotos([...e.target.files].map(file=>({file,name:file.name}))); e.target.value=''; return}
+  items=[]; $('list').innerHTML='';
+  const url=URL.createObjectURL(f), im=new Image();
+  im.onload=()=>{load(im,im.naturalWidth,im.naturalHeight); URL.revokeObjectURL(url)};
+  im.onerror=()=>{$('hint').textContent='That file could not be opened. Try a JPEG or PNG photo.'};
+  im.src=url; e.target.value='';
+});
+$('demo').onclick=()=>{
+  if(mode==='find'){demoText(); return}
+  items=[]; $('list').innerHTML='';
+  const c=document.createElement('canvas'); c.width=800; c.height=800; const g=c.getContext('2d');
+  g.fillStyle='#e9e4d8'; g.fillRect(0,0,800,800);
+  let s=7; const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
+  for(let y=0;y<5;y++)for(let x=0;x<5;x++){
+    if((x+y*3)%7===3) continue;
+    const cx=100+x*150+rnd()*30-15, cy=100+y*150+rnd()*30-15;
+    g.fillStyle='#9a6a24'; g.beginPath(); g.arc(cx,cy,48,0,7); g.fill();
+    g.strokeStyle='#c99a4a'; g.lineWidth=5; g.beginPath(); g.arc(cx,cy,34,0,7); g.stroke();
+  }
+  load(c,800,800);
+};
+
+/* ---------- Auto: separate items from the background ---------- */
+function median(a){const b=[...a].sort((x,y)=>x-y); return b.length?b[b.length>>1]:0}
+function otsu(v){
+  const hist=new Float64Array(256); for(const d of v) hist[d]++;
+  let sum=0; for(let i=0;i<256;i++) sum+=i*hist[i];
+  let wb=0,sb=0,best=0,t=30;
+  for(let i=0;i<256;i++){
+    wb+=hist[i]; if(!wb) continue; const wf=v.length-wb; if(!wf) break;
+    sb+=i*hist[i]; const d=sb/wb-(sum-sb)/wf, s=wb*wf*d*d;
+    if(s>best){best=s;t=i}
+  }
+  return t;
+}
+function morph(src,dilate){
+  const out=new Uint8Array(W*H);
+  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){
+    const i=y*W+x;
+    out[i]=dilate ? src[i]|src[i-1]|src[i+1]|src[i-W]|src[i+W] : src[i]&src[i-1]&src[i+1]&src[i-W]&src[i+W];
+  }
+  return out;
+}
+function fillHoles(m){
+  const seen=new Uint8Array(W*H), q=new Int32Array(W*H); let n=0;
+  const add=i=>{if(!m[i]&&!seen[i]){seen[i]=1;q[n++]=i}};
+  for(let x=0;x<W;x++){add(x);add((H-1)*W+x)}
+  for(let y=0;y<H;y++){add(y*W);add(y*W+W-1)}
+  for(let h=0;h<n;h++){const i=q[h],x=i%W; if(x)add(i-1); if(x<W-1)add(i+1); if(i>=W)add(i-W); if(i<W*(H-1))add(i+W)}
+  for(let i=0;i<W*H;i++) if(!seen[i]) m[i]=1;
+}
+function distance(m){ // chamfer distance to background
+  const d=new Float32Array(W*H); for(let i=0;i<d.length;i++) d[i]=m[i]?1e6:0;
+  const pass=(x,y,s)=>{const i=y*W+x; if(!d[i])return;
+    if(x===0||y===0||x===W-1||y===H-1){d[i]=Math.min(d[i],1);return}
+    d[i]=Math.min(d[i],d[i-s]+1,d[i-s*W]+1,d[i-s*W-s]+1.414,d[i-s*W+s]+1.414)};
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)pass(x,y,1);
+  for(let y=H-1;y>=0;y--)for(let x=W-1;x>=0;x--)pass(x,y,-1);
+  return d;
+}
+function autoCount(){
+  const edge=[[],[],[]];
+  for(let x=0;x<W;x+=3)for(const y of [2,H-3])for(let c=0;c<3;c++) edge[c].push(px[(y*W+x)*4+c]);
+  for(let y=0;y<H;y+=3)for(const x of [2,W-3])for(let c=0;c<3;c++) edge[c].push(px[(y*W+x)*4+c]);
+  const bg=edge.map(median), diff=new Uint8Array(W*H);
+  for(let i=0;i<W*H;i++){
+    const r=px[i*4]-bg[0], g=px[i*4+1]-bg[1], b=px[i*4+2]-bg[2];
+    diff[i]=Math.min(255,Math.sqrt((r*r+g*g+b*b)/3));
+  }
+  const t=Math.max(10,otsu(diff)*(1.5-$('sens').value/100));
+  let m=new Uint8Array(W*H); for(let i=0;i<W*H;i++) m[i]=diff[i]>t?1:0;
+  m=morph(morph(m,false),true); fillHoles(m);
+
+  const lab=new Int32Array(W*H), q=new Int32Array(W*H), parts=[];
+  for(let s=0;s<W*H;s++){
+    if(!m[s]||lab[s]) continue;
+    const id=parts.length+1; let n=1,sx=0,sy=0; q[0]=s; lab[s]=id;
+    for(let h=0;h<n;h++){
+      const i=q[h],x=i%W,y=(i/W)|0; sx+=x; sy+=y;
+      for(const j of [x?i-1:-1, x<W-1?i+1:-1, i-W, i+W])
+        if(j>=0&&j<W*H&&m[j]&&!lab[j]){lab[j]=id;q[n++]=j}
+    }
+    parts.push({id,area:n,x:sx/n,y:sy/n,pixels:null});
+    if(n>30) parts[id-1].pixels=q.slice(0,n);
+  }
+  const big=parts.filter(p=>p.area>60);
+  if(!big.length) return [];
+  const typical=median(big.map(p=>p.area));
+  const keep=big.filter(p=>p.area>=typical*$('minsz').value/100);
+  if(!round) return keep.map(p=>({x:p.x,y:p.y}));
+
+  const d=distance(m), out=[];
+  const radii=keep.map(p=>{let mx=0; for(const i of p.pixels) if(d[i]>mx) mx=d[i]; return mx});
+  const R=median(radii);
+  keep.forEach((p,k)=>{
+    const cand=Array.from(p.pixels).filter(i=>d[i]>=Math.max(2,Math.min(R,radii[k])*.6)).sort((a,b)=>d[b]-d[a]);
+    const peaks=[];
+    for(const i of cand){
+      const x=i%W,y=(i/W)|0;
+      if(peaks.every(o=>Math.hypot(o.x-x,o.y-y)>1.3*Math.min(R,radii[k]))) peaks.push({x,y});
+    }
+    out.push(...(peaks.length>1?peaks:[{x:p.x,y:p.y}]));
+  });
+  return out;
+}
+
+/* ---------- Find similar: normalised template matching ---------- */
+function matchCount(){
+  const size=+$('box').value, k=Math.min(1,22/size), w=Math.round(W*k), h=Math.round(H*k), t=Math.max(8,Math.round(size*k));
+  const c=document.createElement('canvas'); c.width=w; c.height=h;
+  const g=c.getContext('2d',{willReadFrequently:true}); g.drawImage(img,0,0,w,h);
+  const d=g.getImageData(0,0,w,h).data, gray=new Float32Array(w*h);
+  for(let i=0;i<w*h;i++) gray[i]=.3*d[i*4]+.59*d[i*4+1]+.11*d[i*4+2];
+  const x0=Math.max(0,Math.min(w-t,Math.round(sample.x*k-t/2))), y0=Math.max(0,Math.min(h-t,Math.round(sample.y*k-t/2)));
+  const tpl=new Float32Array(t*t), tc=[0,0,0]; let mean=0;
+  for(let y=0;y<t;y++)for(let x=0;x<t;x++){
+    const i=(y0+y)*w+x0+x; tpl[y*t+x]=gray[i]; mean+=gray[i];
+    for(let q=0;q<3;q++) tc[q]+=d[i*4+q];
+  }
+  const n=t*t; mean/=n; let tn=0;
+  for(let i=0;i<n;i++){tpl[i]-=mean; tn+=tpl[i]*tpl[i]}
+  const min=$('strict').value/100, hits=[];
+  for(let y=0;y<=h-t;y++)for(let x=0;x<=w-t;x++){
+    let s=0,ss=0,dot=0;
+    for(let v=0;v<t;v++){const row=(y+v)*w+x;
+      for(let u=0;u<t;u++){const a=gray[row+u]; s+=a; ss+=a*a; dot+=a*tpl[v*t+u]}}
+    const den=Math.sqrt((ss-s*s/n)*tn); if(den<1e-3) continue;
+    const r=dot/den; if(r<min) continue;
+    let cr=0,cg=0,cb=0;
+    for(let v=0;v<t;v+=2)for(let u=0;u<t;u+=2){const i=((y+v)*w+x+u)*4; cr+=d[i];cg+=d[i+1];cb+=d[i+2]}
+    const m=Math.ceil(t/2)**2;
+    if(Math.hypot(cr/m-tc[0]/n,cg/m-tc[1]/n,cb/m-tc[2]/n)>70) continue;
+    hits.push({x:(x+t/2)/k,y:(y+t/2)/k,r});
+  }
+  hits.sort((a,b)=>b.r-a.r);
+  const out=[];
+  for(const p of hits) if(out.every(o=>Math.hypot(o.x-p.x,o.y-p.y)>size*.7)) out.push({x:p.x,y:p.y});
+  return out;
+}
+
+/* ---------- Faces: SSD MobileNet detector, run on the whole photo and on tiles ---------- */
+function script(src){return new Promise((ok,no)=>{const e=document.createElement('script'); e.src=src; e.onload=ok; e.onerror=()=>{e.remove();no(new Error(src))}; document.head.append(e)})}
+function loadModel(){
+  model=model||(async()=>{
+    if(!window.faceapi) await script('https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/dist/face-api.js');
+    if(!window.FACE_MODEL) await script('photo-search-data/face-model.js');
+    const bytes=Uint8Array.from(atob(FACE_MODEL.data),c=>c.charCodeAt(0));
+    faceapi.nets.ssdMobilenetv1.loadFromWeightMap(faceapi.tf.io.decodeWeights(bytes.buffer,FACE_MODEL.specs));
+  })().catch(e=>{model=null; throw e});
+  return model;
+}
+async function findFaces(photo,progress){
+  const opt=new faceapi.SsdMobilenetv1Options({minConfidence:.15,maxResults:400});
+  const W0=photo.width,H0=photo.height, tiles=[];
+  for(const n of [1,2,3]){
+    if(n>1&&Math.max(W0,H0)/n<300) break;
+    const tw=W0/(1+(n-1)*.75), th=H0/(1+(n-1)*.75);
+    for(let y=0;y<n;y++)for(let x=0;x<n;x++) tiles.push([x*tw*.75,y*th*.75,tw,th]);
+  }
+  const found=[];
+  for(let i=0;i<tiles.length;i++){
+    const [tx,ty,tw,th]=tiles[i], c=document.createElement('canvas'); c.width=Math.round(tw); c.height=Math.round(th);
+    c.getContext('2d').drawImage(photo,tx,ty,tw,th,0,0,c.width,c.height);
+    for(const d of await faceapi.detectAllFaces(c,opt)){
+      const b=d.box, e=3;
+      // skip faces cut off by the inner edge of a tile; a neighbouring tile sees them whole
+      if((tx>1&&b.x<e)||(ty>1&&b.y<e)||(tx+tw<W0-1&&b.x+b.width>c.width-e)||(ty+th<H0-1&&b.y+b.height>c.height-e)) continue;
+      found.push({x:tx+b.x,y:ty+b.y,w:b.width,h:b.height,score:d.score});
+    }
+    progress(Math.round((i+1)/tiles.length*100));
+    await new Promise(r=>setTimeout(r,0));
+  }
+  return found;
+}
+function faceMarks(){
+  const min=$('conf').value/100, keep=[];
+  for(const a of faces.filter(f=>f.score>=min).sort((a,b)=>b.score-a.score)){
+    const dup=keep.some(b=>{
+      const i=Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x))*Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y));
+      return i/(a.w*a.h+b.w*b.h-i)>.35 || i/Math.min(a.w*a.h,b.w*b.h)>.65;
+    });
+    if(!dup) keep.push(a);
+  }
+  const k=W/full.width;
+  return keep.map(f=>({x:(f.x+f.w/2)*k,y:(f.y+f.h/2)*k,w:f.w*k,h:f.h*k})).sort((a,b)=>a.y-b.y||a.x-b.x);
+}
+async function runFaces(){
+  const mine=++job, say=t=>{if(mine===job&&mode==='face')$('status').textContent=t};
+  try{
+    if(!faces){
+      marks=[]; draw(); say('Loading face detector (first time only)…');
+      await loadModel();
+      const r=await findFaces(full,p=>say('Looking for faces… '+p+'%'));
+      if(mine!==job) return;
+      faces=r;
+    }
+    if(mine!==job||mode!=='face') return;
+    marks=faceMarks(); history=[]; draw(); say('Check the boxes: tap to add or remove');
+  }catch(e){console.error(e); say('The face detector could not load. Check your connection, then tap Faces again.')}
+}
+
+/* ---------- Look for: read the text in each photo, then search it ---------- */
+function loadReader(){
+  reader=reader||(async()=>{
+    const cdn='https://cdn.jsdelivr.net/npm/';
+    if(!window.Tesseract) await script(cdn+'tesseract.js@6.0.1/dist/tesseract.min.js');
+    if(!window.OCR_ENG) await script('photo-search-data/ocr-eng.js');
+    const data=Uint8Array.from(atob(OCR_ENG),c=>c.charCodeAt(0));
+    // tesseract.js 6.0.1 passes the data itself, not its name, to "initialize" when data is supplied: put the name back
+    const shim=URL.createObjectURL(new Blob([`addEventListener('message',e=>{if(e.data.action==='initialize')e.data.payload.langs='eng'});importScripts('${cdn}tesseract.js@6.0.1/dist/worker.min.js');`],{type:'text/javascript'}));
+    const w=await Tesseract.createWorker([{code:'eng',data}],1,{workerPath:shim,workerBlobURL:false,
+      corePath:cdn+'tesseract.js-core@6.1.2',cacheMethod:'none'});
+    await w.setParameters({tessedit_pageseg_mode:'11'});
+    return w;
+  })().catch(e=>{reader=null; throw e});
+  return reader;
+}
+function openPhoto(it){
+  if(it.canvas) return Promise.resolve(it.canvas);
+  return new Promise((ok,no)=>{
+    const url=URL.createObjectURL(it.file), im=new Image();
+    im.onload=()=>{const k=Math.min(1,2000/Math.max(im.naturalWidth,im.naturalHeight)), c=document.createElement('canvas');
+      c.width=Math.round(im.naturalWidth*k); c.height=Math.round(im.naturalHeight*k); c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+      URL.revokeObjectURL(url); ok(c)};
+    im.onerror=()=>{URL.revokeObjectURL(url); no(new Error('unreadable'))};
+    im.src=url;
+  });
+}
+async function readWords(photo){
+  const w=await loadReader(), k=Math.max(photo.width,photo.height)<1200?2:1, c=document.createElement('canvas');
+  c.width=photo.width*k; c.height=photo.height*k; c.getContext('2d').drawImage(photo,0,0,c.width,c.height);
+  const {data}=await w.recognize(c,{},{blocks:true}), lines=[];
+  for(const b of data.blocks||[])for(const p of b.paragraphs)for(const l of p.lines)
+    lines.push(l.words.filter(x=>x.confidence>30).map(x=>({t:x.text,x0:x.bbox.x0/c.width,y0:x.bbox.y0/c.height,x1:x.bbox.x1/c.width,y1:x.bbox.y1/c.height})));
+  return lines;
+}
+const norm=s=>s.toLowerCase().replace(/(\d),(?=\d{3})/g,'$1').replace(/[^\p{L}\p{N}.]/gu,'').replace(/^\.+|\.+$/g,'');
+function search(lines){
+  const q=norm($('q').value), exact=$('exact').checked, out=[];
+  if(!q) return out;
+  for(const line of lines){
+    let text=''; const from=[], to=[], ws=[];
+    for(const w of line){const t=norm(w.t); if(!t) continue; from.push(text.length); text+=t; to.push(text.length); ws.push(w)}
+    for(let i=text.indexOf(q);i>=0;i=text.indexOf(q,i+q.length)){
+      const end=i+q.length;
+      if(exact&&!(from.includes(i)&&to.includes(end))) continue;
+      const hit=ws.filter((w,n)=>to[n]>i&&from[n]<end);
+      out.push({x0:Math.min(...hit.map(w=>w.x0)),y0:Math.min(...hit.map(w=>w.y0)),x1:Math.max(...hit.map(w=>w.x1)),y1:Math.max(...hit.map(w=>w.y1))});
+    }
+  }
+  return out;
+}
+function findMarks(){
+  const it=items[cur];
+  return it&&it.words ? search(it.words).map(b=>({x:(b.x0+b.x1)/2*W,y:(b.y0+b.y1)/2*H,w:(b.x1-b.x0)*W+8,h:(b.y1-b.y0)*H+8,hl:true})) : [];
+}
+function renderList(){
+  const box=$('list'); box.innerHTML='';
+  if(items.length<2) return;
+  items.forEach((it,i)=>{
+    const b=document.createElement('button'); if(i===cur) b.className='on';
+    if(it.thumb){const t=document.createElement('img'); t.src=it.thumb; t.alt=''; b.append(t)}
+    const name=document.createElement('span'); name.textContent=it.name;
+    const n=document.createElement('strong');
+    n.textContent=it.error?'not readable':!it.words?'…':!norm($('q').value)?'read':search(it.words).length+' found';
+    b.append(name,n); b.onclick=()=>show(i); box.append(b);
+  });
+}
+function findStatus(){
+  if(mode!=='find') return;
+  const read=items.filter(i=>i.words), total=read.reduce((n,i)=>n+search(i.words).length,0);
+  const left=items.filter(i=>!i.words&&!i.error).length, it=items[cur];
+  $('status').textContent= it&&it.error ? 'This photo could not be read'
+    : left ? `Reading photos… ${items.length-left} of ${items.length} done`
+    : !norm($('q').value) ? 'Type a word or number above'
+    : items.length>1 ? `in this photo · ${total} in all ${items.length} photos` : total?'found':'Not found. Try a closer, straighter photo.';
+}
+function refresh(){ if(mode!=='find'||!img) return; marks=findMarks(); $('out').innerHTML=''; draw(); renderList(); findStatus() }
+async function show(i){
+  cur=i;
+  try{const photo=await openPhoto(items[i]); if(cur!==i||mode!=='find') return; load(photo,photo.width,photo.height)}
+  catch(e){$('status').textContent='This photo could not be opened'}
+  renderList();
+}
+async function addPhotos(list){
+  const mine=++findJob; items=list; cur=0;
+  await show(0); $('stage').hidden=false;
+  for(let i=0;i<list.length;i++){
+    const it=list[i];
+    try{
+      const photo=await openPhoto(it), t=document.createElement('canvas'); t.width=t.height=88;
+      const m=Math.min(photo.width,photo.height); t.getContext('2d').drawImage(photo,(photo.width-m)/2,(photo.height-m)/2,m,m,0,0,88,88);
+      it.thumb=t.toDataURL('image/jpeg',.7);
+      try{await loadReader()}catch(e){console.error(e); if(mine===findJob&&mode==='find')$('status').textContent='The text reader could not load. Check your connection and pick the photo again.'; return}
+      it.words=await readWords(photo);
+    }catch(e){console.error(e); it.error=true}
+    if(mine!==findJob) return;
+    if(i===cur) refresh(); else {renderList(); findStatus()}
+  }
+}
+function demoText(){
+  const c=document.createElement('canvas'); c.width=1200; c.height=800; const g=c.getContext('2d');
+  g.fillStyle='#eee9dd'; g.fillRect(0,0,1200,800); g.fillStyle='#17222b'; g.textAlign='center'; g.font='bold 90px Arial';
+  for(const [t,x,y] of [['GATE 25',330,180],['ROOM 125',860,180],['EXIT',330,420],['OPEN DAILY',860,420],['LEVEL 3',330,660],['BAY 25',860,660]]) g.fillText(t,x,y);
+  if(!$('q').value) $('q').value='25';
+  addPhotos([{canvas:c,name:'Sample signs'}]);
+}
+for(const id of ['q','exact']) $(id).addEventListener('input',refresh);
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur()});
+
+/* ---------- Drawing and input ---------- */
+function draw(){
+  ctx.drawImage(img,0,0);
+  const r=Math.max(9,Math.min(W,H)/55);
+  ctx.font=`bold ${r*1.15}px system-ui`; ctx.textAlign='center'; ctx.textBaseline='middle';
+  marks.forEach((m,i)=>{
+    if(m.hl){ctx.fillStyle='rgba(255,214,0,.35)'; ctx.fillRect(m.x-m.w/2,m.y-m.h/2,m.w,m.h);
+      ctx.lineWidth=3; ctx.strokeStyle='#ff2d6f'; ctx.strokeRect(m.x-m.w/2,m.y-m.h/2,m.w,m.h); return}
+    let cy=m.y, rr=r;
+    if(m.w){ctx.lineWidth=2.5; ctx.strokeStyle='#ff2d6f'; ctx.strokeRect(m.x-m.w/2,m.y-m.h/2,m.w,m.h);
+      cy=m.y-m.h/2; rr=Math.max(7,Math.min(r,m.w/3))}
+    ctx.font=`bold ${rr*1.15}px system-ui`;
+    ctx.beginPath(); ctx.arc(m.x,cy,rr,0,7); ctx.fillStyle='#ff2d6f'; ctx.fill();
+    ctx.lineWidth=2; ctx.strokeStyle='#fff'; ctx.stroke();
+    ctx.fillStyle='#fff'; ctx.fillText(i+1,m.x,cy);
+  });
+  if(mode==='match'&&sample){const s=+$('box').value; ctx.lineWidth=3; ctx.strokeStyle='#00d5ff'; ctx.strokeRect(sample.x-s/2,sample.y-s/2,s,s)}
+  $('num').textContent=marks.length;
+}
+function run(){
+  $('out').innerHTML=''; $('status').textContent='Counting…'; draw();
+  clearTimeout(timer);
+  if(mode==='face'){runFaces(); return}
+  if(mode==='find'){marks=findMarks(); draw(); findStatus(); return}
+  timer=setTimeout(()=>{
+    if(mode==='auto') marks=autoCount();
+    else if(mode==='match') marks=sample?matchCount():[];
+    draw();
+    $('status').textContent= mode==='match'&&!sample ? 'Tap the centre of one item'
+      : mode==='tap' ? 'Tap each item' : 'Check the marks: tap to add or remove';
+  },40);
+}
+cv.addEventListener('click',e=>{
+  const b=cv.getBoundingClientRect(), k=W/b.width, x=(e.clientX-b.left)*k, y=(e.clientY-b.top)*k;
+  if(mode==='find') return;
+  snapshot(); $('out').innerHTML='';
+  if(mode==='match'&&!sample){sample={x,y}; run(); return}
+  const near=marks.findIndex(m=>m.w?Math.abs(m.x-x)<m.w/2&&Math.abs(m.y-y)<m.h/2:Math.hypot(m.x-x,m.y-y)<Math.max(14*k,W/55));
+  if(near>=0) marks.splice(near,1); else marks.push({x,y});
+  draw();
+});
+for(const id of ['sens','minsz','box','strict']) $(id).addEventListener('change',()=>{if(img){snapshot();run()}});
+$('conf').addEventListener('change',()=>{if(img&&faces){marks=faceMarks(); history=[]; $('out').innerHTML=''; draw()}});
+$('box').addEventListener('input',()=>{if(img)draw()});
+for(const [id,v] of [['s-round',true],['s-any',false]]) $(id).onclick=()=>{
+  round=v; $('s-round').classList.toggle('on',v); $('s-any').classList.toggle('on',!v); if(img){snapshot();run()}};
+for(const k of MODES) $('m-'+k).onclick=()=>setMode(k);
+$('undo').onclick=()=>{const s=history.pop(); if(s){[marks,sample]=JSON.parse(s); draw()}};
+$('clear').onclick=()=>{if(img){snapshot(); marks=[]; sample=null; draw(); if(mode==='match')$('status').textContent='Tap the centre of one item'}};
+$('resample').onclick=()=>{if(img){snapshot(); sample=null; marks=[]; draw(); $('status').textContent='Tap the centre of one item'}};
+$('save').onclick=()=>{
+  draw();
+  const c=document.createElement('canvas'); c.width=W; c.height=H+50; const g=c.getContext('2d');
+  g.drawImage(cv,0,0); g.fillStyle='#000'; g.fillRect(0,H,W,50);
+  g.fillStyle='#fff'; g.font='24px system-ui'; g.fillText(`${mode==='find'?'Found "'+$('q').value+'": ':'Count: '}${marks.length}  ·  ${new Date().toLocaleString()}`,12,H+33);
+  const im=new Image(); im.src=c.toDataURL('image/jpeg',.9); im.alt='Counted photo';
+  $('out').innerHTML='<p>Press and hold the picture below to save or share it.</p>'; $('out').append(im);
+  im.onload=()=>im.scrollIntoView({behavior:'smooth'});
+};
+setMode('auto');
+</script>
+</body>
+</html>

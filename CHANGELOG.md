@@ -5,6 +5,13 @@ Newest changes are at the top. Dates are in Malaysia time (UTC+8).
 
 ---
 
+## 2026-12-24
+
+### Added
+- **Photo Search** (`photo-search.html`): count things with the phone camera — Auto (items on a plain background), Find similar (tap one), Tap count, Faces (counts only, no identification) and Look for (find a word or number in one photo or several). Photos are processed on the device; Faces and Look for download their detector on first use (data in `photo-search-data/`). Added to the Main Menu (Utilities Tools).
+
+---
+
 ## 2026-12-22
 
 ### Added
