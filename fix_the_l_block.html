@@ -1084,6 +1084,7 @@
       placedPieces.clear();
       nextPieceId = 1;
       moveCount = 0;
+      hofStart = 0;
       selectedPlacedId = null;
       justDroppedPieceId = null;
       victoryModalEl.classList.remove('open');
@@ -1729,6 +1730,7 @@
     });
 
     function updateStats() {
+      if (!moveCount) hofStart = 0; else if (!hofStart) hofStart = Date.now(); // the clock starts with the first move
       document.getElementById('moveCountVal').textContent = moveCount;
       document.getElementById('placedCountVal').textContent = `${placedPieces.size} / ${targetPlacedCount}`;
 
@@ -1750,7 +1752,13 @@
       return true;
     }
 
+    let hofStart = 0, hofBoard = null;
     function openVictoryModal() {
+      if (hofBoard !== board) { // ask once for each board solved
+        hofBoard = board;
+        const game = `Fix the L-Block (${MODE_SPECS[currentMode].label})`, moves = moveCount, seconds = (Date.now() - (hofStart || Date.now())) / 1000;
+        setTimeout(() => window.HOF?.puzzle({ game, value: moves, seconds, result: `${moves} moves` }), 700);
+      }
       document.getElementById('modalModeVal').textContent = MODE_SPECS[currentMode].label;
       document.getElementById('modalMovesVal').textContent = moveCount;
       document.getElementById('modalCellsVal').textContent = '64 / 64';
@@ -1788,5 +1796,7 @@
 
     window.addEventListener('DOMContentLoaded', () => initGame('easy'));
   </script>
+  <script src="assets/hall-of-fame.js"></script>
+  <script>HOF.setup({ games: ['Easy', 'Medium', 'Difficult'].map(m => ({ game: `Fix the L-Block (${m})`, label: m })), before: '#newBoardBtn' });</script>
 </body>
 </html>

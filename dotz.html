@@ -1115,6 +1115,7 @@
 
     function attachConnection(conn) {
       net.conn = conn;
+      window.HOF?.link(conn);
 
       const timer = setTimeout(() => { if (!conn.open) connectionFailed(conn); }, CONNECT_TIMEOUT_MS);
       const poll = setInterval(() => {
@@ -2108,6 +2109,8 @@
 
     // --- Modal Controls ---
     function showGameOverModal(winner, stats) {
+      if (winner !== 'DRAW') window.HOF?.matchEnd({ game: 'Dots (Tochki)', winner, botSeat: bot.on && !isOnlineMatch() ? botSide() : null,
+        online: isOnlineMatch(), mySeat: net.localSeat, detail: isOnlineMatch() ? 'online' : bot.on ? `vs ${(BOT_LEVELS[bot.level] || BOT_LEVELS[1]).name} bot` : 'same device' });
       const modal = document.getElementById('gameOverModal');
       const title = document.getElementById('gameOverTitle');
       const subtitle = document.getElementById('gameOverSubtitle');
@@ -2299,5 +2302,7 @@
       }
     };
   </script>
+  <script src="assets/hall-of-fame.js"></script>
+  <script>HOF.setup({ games: [{ game: 'Dots (Tochki)', type: 'rounds', label: 'Winners' }], before: '#onlineBtn' });</script>
 </body>
 </html>

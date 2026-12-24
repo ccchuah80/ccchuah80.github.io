@@ -13,7 +13,8 @@
  *  paste the new code, save, then Deploy > Manage deployments > pencil icon >
  *  Version: New version > Deploy.
  */
-const GAMES = ['Cannon Duel'];          // add more game names here later
+const GAMES = ['Cannon Duel', 'Double Layer Tic-Tac-Toe', 'Dots (Tochki)', 'Win the Square', "Capture 'em All",
+  'Fix the L-Block (Easy)', 'Fix the L-Block (Medium)', 'Fix the L-Block (Difficult)'];
 const HIGHER_IS_BETTER = [];            // games where a bigger score wins
 
 function sheet_() {

@@ -80,6 +80,7 @@ dialog h3{margin:0 0 6px;font:600 20px var(--ccc-font-title)}
   <div class="row"><button class="ccc-btn" id="no">No, thanks</button><button class="ccc-btn ccc-btn-primary" id="yes">Yes, show me</button></div>
 </dialog>
 
+<script src="assets/hall-of-fame.js"></script>
 <script>
 const $=id=>document.getElementById(id), svg=$('board'), NS='http://www.w3.org/2000/svg';
 const holes=[], at={};
@@ -205,6 +206,7 @@ function draw(){
 function tap(i){
   if(demo!==null) return;
   if(picked!==null&&targets(picked).includes(i)){
+    if(!hofStart) hofStart=Date.now();
     history.push(full.slice());
     full[i]=full[picked]; full[over(picked,i)]=0; full[picked]=0; picked=null; draw();
     if(!anyMove()) setTimeout(finish,500);
@@ -220,7 +222,10 @@ function finish(){
   $('endTitle').textContent=won?'Brilliant! You solved it 🏆':'Game over';
   $('endText').textContent=won?'One marble left, right in the centre.':`${left} marble${left>1?'s':''} left. ${left===1?'So close: it just needs to end in the centre.':left<=3?'Very good!':left<=6?'Good try.':'Keep practising.'}`;
   $('end').showModal();
+  // results are not recorded once the Expert solution has been watched
+  if(!watched) window.HOF?.puzzle({game:"Capture 'em All",value:won?0:left,seconds:(Date.now()-hofStart)/1000,result:won?'Solved':`${left} marble${left>1?'s':''} left`,onlyBest:true});
 }
+let hofStart=0, watched=false;
 function showBest(){let b; try{b=localStorage.getItem('captureEmAllBest')}catch(e){} $('best').textContent=b?'Best: '+b+' left':''}
 function stop(){clearInterval(timer); timer=null}
 function seek(n){ // board as it stands after n expert moves
@@ -230,9 +235,9 @@ function seek(n){ // board as it stands after n expert moves
   draw();
 }
 let saved=null;
-function watch(){ saved=[full,history]; picked=null; $('play').hidden=true; $('show').hidden=false; seek(0); $('board').scrollIntoView({behavior:'smooth',block:'nearest'}) }
+function watch(){ watched=true; saved=[full,history]; picked=null; $('play').hidden=true; $('show').hidden=false; seek(0); $('board').scrollIntoView({behavior:'smooth',block:'nearest'}) }
 function leave(){ stop(); demo=null; [full,history]=saved; $('play').hidden=false; $('show').hidden=true; draw() }
-function restart(){ full=start(); history=[]; picked=null; draw() }
+function restart(){ full=start(); history=[]; picked=null; hofStart=0; draw() }
 
 for(const id in THEMES){
   const b=document.createElement('button'); b.className='ccc-btn ccc-btn-sm'; b.dataset.t=id; b.textContent=THEMES[id].name;
@@ -251,6 +256,7 @@ $('auto').onclick=()=>{
   timer=setInterval(()=>seek(demo+1),1300); draw();
 };
 $('exit').onclick=leave;
+window.HOF?.setup({games:[{game:"Capture 'em All",label:'Best results'}],into:'#sideL'});
 </script>
 </body>
 </html>

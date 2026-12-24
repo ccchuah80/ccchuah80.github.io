@@ -695,6 +695,8 @@
     }
 
     function showGameOverModal(winner) {
+      if (winner !== 'DRAW') window.HOF?.matchEnd({ game: 'Double Layer Tic-Tac-Toe', winner, botSeat: bot.on && !isOnline() ? (bot.human === 'P1' ? 'P2' : 'P1') : null,
+        online: isOnline(), mySeat: net.myPlayer, detail: isOnline() ? 'online' : bot.on ? `vs ${BOT_LEVELS[bot.level].name} bot` : 'same device' });
       const t1 = getTheme('P1');
       const t2 = getTheme('P2');
       $('modalStartP1Btn').textContent = `${t1.name} Starts`;
@@ -1454,6 +1456,7 @@
 
     function attachConnection(conn) {
       net.conn = conn;
+      window.HOF?.link(conn);
 
       const timer = setTimeout(() => { if (!conn.open) connectionFailed(conn); }, CONNECT_TIMEOUT_MS);
       const poll = setInterval(() => {
@@ -1548,5 +1551,7 @@
       }
     });
   </script>
+  <script src="assets/hall-of-fame.js"></script>
+  <script>HOF.setup({ games: [{ game: 'Double Layer Tic-Tac-Toe', type: 'rounds', label: 'Winners' }], before: '#onlineBtn' });</script>
 </body>
 </html>
