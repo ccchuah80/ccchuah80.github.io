@@ -8,12 +8,13 @@
 <title>Capture 'em All</title>
 <meta name="claude:search" content="Capture 'em All is Solo Noble, the one-player peg solitaire puzzle on a wooden 33-hole cross board with black marbles. A player jumps marbles to remove them, aiming to leave one in the centre, and can watch a step by step solution at the end.">
 <link rel="stylesheet" href="assets/ccc.css">
+<link rel="stylesheet" href="assets/game-layout.css">
 <style>
 body.ccc{font-size:15px;line-height:1.45}
 main{max-width:560px;margin:0 auto;padding:12px 12px 40px;display:flex;flex-direction:column}
 /* phones held upright: one column, in this order */
 .side{display:contents}
-.stats{order:1}#msg{order:2}#board{order:3}#themes{order:4}#play,#show{order:5}h2{order:6}#tray{order:7}p.how{order:8}
+#board{order:1;position:sticky;top:var(--gl-top,56px);z-index:20;max-height:56vh;background:#0b0f19}#msg{order:2}#play,#show{order:3}.stats{order:4}#themes{order:5}h2{order:6}#tray{order:7}p.how{order:8}
 .stats{display:flex;justify-content:space-between;gap:8px;font-weight:700}
 #msg{min-height:44px;margin:8px 0;color:var(--ccc-muted);text-align:center}
 #msg b{color:var(--ccc-text)}
@@ -34,7 +35,11 @@ dialog h3{margin:0 0 6px;font:600 20px var(--ccc-font-title)}
   main{max-width:1200px;display:grid;grid-template-columns:clamp(130px,20vw,230px) minmax(0,1fr) clamp(130px,20vw,230px);gap:14px;align-items:start;padding-bottom:12px}
   .side{display:flex;flex-direction:column;min-width:0}
   #sideL{grid-column:1;grid-row:1}
-  #board{grid-column:2;grid-row:1;justify-self:center;max-width:max(260px,calc(100vh - 90px))}
+  #board{grid-column:2;grid-row:1;justify-self:center;position:static;background:none;max-height:none;max-width:max(220px,calc(100dvh - 90px))}
+  body.ccc{height:100dvh;min-height:0;overflow:hidden}
+  main{height:calc(100dvh - var(--gl-top,56px));box-sizing:border-box;grid-template-rows:minmax(0,1fr)}
+  .side{max-height:100%;overflow-y:auto;overscroll-behavior:contain}
+  .side>*{flex:none}
   #sideR{grid-column:3;grid-row:1}
   .stats{flex-direction:column;gap:2px}
   #themes{flex-direction:column;flex-wrap:nowrap;margin-top:14px}
@@ -47,6 +52,7 @@ dialog h3{margin:0 0 6px;font:600 20px var(--ccc-font-title)}
 <header class="ccc-topbar">
   <a class="ccc-home" href="index.html" title="Back to Main Menu"><span class="ccc-logo">CCC</span><span class="ccc-home-arrow">←</span><span class="ccc-home-text">Main Menu</span></a>
   <h1 class="ccc-pagetitle">Capture 'em All<small>Solo Noble · peg solitaire</small></h1>
+  <div class="ccc-actions"></div>
 </header>
 <main>
   <aside class="side" id="sideL">
@@ -256,7 +262,8 @@ $('auto').onclick=()=>{
   timer=setInterval(()=>seek(demo+1),1300); draw();
 };
 $('exit').onclick=leave;
-window.HOF?.setup({games:[{game:"Capture 'em All",label:'Best results'}],into:'#sideL'});
+window.HOF?.setup({games:[{game:"Capture 'em All",label:'Best results'}],into:'.ccc-actions'});
+{const bar=document.querySelector('.ccc-topbar'),set=()=>document.documentElement.style.setProperty('--gl-top',bar.offsetHeight+'px'); set(); addEventListener('resize',set); addEventListener('load',set)}
 </script>
 </body>
 </html>

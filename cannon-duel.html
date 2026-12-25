@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Cannon Duel</title>
 <link rel="stylesheet" href="assets/ccc.css">
+<link rel="stylesheet" href="assets/game-layout.css">
 <script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js" defer></script>
 <style>
   [hidden]{display:none!important}
@@ -93,9 +94,6 @@
   #secret p{font-size:clamp(18px,5vw,23px);font-weight:700;margin:10px 0}
   #secret small{font-size:16px}
   @keyframes pop{from{transform:scale(.5);opacity:0}to{transform:none;opacity:1}}
-  #hofBtn{display:block;width:100%;min-height:58px;margin:4px 0 6px;border:3px solid #fff6;border-radius:16px;cursor:pointer;color:#fff;font:900 19px system-ui,sans-serif;text-shadow:0 2px 4px #0009;
-    background:linear-gradient(100deg,#ff8a00,#ff2d75,#8b2cff,#00c2ff,#ff8a00);background-size:300% 100%;box-shadow:0 0 18px #ff2d7599;animation:hofShine 6s linear infinite}
-  @keyframes hofShine{to{background-position:-300% 0}}
   dialog.hof{width:min(400px,94vw);max-height:88vh;box-sizing:border-box;border:4px solid #ffd60a;border-radius:20px;color:#fff;padding:18px;text-align:center;
     background:linear-gradient(160deg,#ff2d75 0%,#8b2cff 48%,#0a6cff 100%);box-shadow:0 0 0 4px #ff8a00,0 0 40px #ffd60aaa}
   dialog.hof::backdrop{background:#000c}
@@ -117,12 +115,12 @@
 </head>
 <body class="ccc">
 <div class="ccc-topbar">
-  <a class="ccc-home" href="index.html">← Main Menu</a>
+  <a class="ccc-home" href="index.html" title="Back to Main Menu"><span class="ccc-logo">CCC</span><span class="ccc-home-arrow">←</span><span class="ccc-home-text">Main Menu</span></a>
   <h1 class="ccc-pagetitle">Cannon Duel<small>Projectile motion game</small></h1>
+  <div class="ccc-actions"><button type="button" class="hofx-open" id="hofBtn" title="Hall of Fame" aria-label="Hall of Fame">🏆<span> Hall of Fame</span></button></div>
 </div>
 <main>
   <section id="menu">
-    <button type="button" id="hofBtn">🏆 Hall of Fame 🏆</button>
     <h2>Player names (optional)</h2>
     <div class="row">
       <input class="name" id="n1" maxlength="12" placeholder="Your name" aria-label="Your name" autocomplete="off">

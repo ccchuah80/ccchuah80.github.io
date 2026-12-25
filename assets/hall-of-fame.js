@@ -29,9 +29,6 @@ const css = `
 .hofx-box h4{margin:8px 0 2px;font-size:14px;color:#8b2cff}
 .hofx-box p{margin:3px 0;font-size:13px}
 .hofx-note{font-size:12px}
-.hofx-open{border:2px solid #fff8;border-radius:12px;cursor:pointer;color:#fff;font:900 14px system-ui,sans-serif;padding:8px 12px;min-height:40px;text-shadow:0 1px 3px #000a;white-space:nowrap;
-  background:linear-gradient(100deg,#ff8a00,#ff2d75,#8b2cff);box-shadow:0 0 12px #ff2d7588}
-@media (max-width:640px){.hofx-open span{display:none}}
 #hofxToast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:100;width:max-content;max-width:92vw;padding:10px 14px;border-radius:12px;background:#111a36;border:2px solid #ffd60a;color:#fff;font:700 13px system-ui,sans-serif;text-align:center;pointer-events:none}
 `;
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };

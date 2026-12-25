@@ -112,41 +112,75 @@
     }
   </style>
   <link rel="stylesheet" href="assets/ccc.css">
+  <link rel="stylesheet" href="assets/game-layout.css">
+  <style>
+    body.gl .gl-top{display:flex;gap:6px;width:100%;max-width:560px;align-items:stretch}
+    body.gl .gl-stage{--gl-extra:110px}
+    body.gl #boardOuterFrame{width:var(--gl-size)!important;height:var(--gl-size)!important;max-width:640px;max-height:640px}
+    @media (max-height:520px){body.gl #helperHint{display:none}body.gl .gl-stage{--gl-extra:80px}}
+  </style>
 </head>
-<body class="ccc flex flex-col items-center justify-between p-3 sm:p-6">
+<body class="ccc gl">
 
   <!-- Header & Top Controls -->
-  <header class="w-full max-w-5xl flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-800/80">
-    <div class="flex items-center gap-3">
-      <a class="ccc-home" href="index.html" title="Back to Main Menu"><span class="ccc-logo">CCC</span><span class="ccc-home-arrow">←</span><span class="ccc-home-text">Main Menu</span></a>
-      <div class="hidden sm:block w-10 h-10 rounded-xl bg-gradient-to-br from-rose-500 via-amber-400 to-blue-600 p-0.5 shadow-lg shrink-0">
-        <div class="w-full h-full bg-slate-900 rounded-[10px] flex items-center justify-center">
-          <span class="font-game text-base bg-gradient-to-r from-rose-400 to-blue-400 bg-clip-text text-transparent font-bold">X·O</span>
-        </div>
-      </div>
-      <div>
-        <div class="flex flex-wrap items-center gap-2">
-          <h1 class="ccc-title text-lg sm:text-2xl font-bold text-white leading-tight">
-            Dots (Tochki)
-          </h1>
-          <span id="headerGridBadge" class="text-[10px] sm:text-xs font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+  <header class="ccc-topbar">
+    <a class="ccc-home" href="index.html" title="Back to Main Menu"><span class="ccc-logo">CCC</span><span class="ccc-home-arrow">←</span><span class="ccc-home-text">Main Menu</span></a>
+    <h1 class="ccc-pagetitle">Dots (Tochki)<small>Encircle and capture</small></h1>
+    <span id="headerGridBadge" class="text-[10px] sm:text-xs font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
             14×14
-          </span>
-          <span id="headerNetBadge" class="text-[10px] sm:text-xs font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-800/90 text-slate-400 border border-slate-700/80">
+          </span><span id="headerNetBadge" class="text-[10px] sm:text-xs font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-800/90 text-slate-400 border border-slate-700/80">
             Local 2P
           </span>
-        </div>
-        <p class="text-xs text-slate-400 hidden sm:block">
+    <div class="ccc-actions"></div>
+  </header>
+  <main class="gl-main">
+    <aside class="gl-info">
+      <div class="gl-box"><h2>How to play</h2><p class="text-xs text-slate-400">
           Connect marks on intersections to encircle &amp; capture territory • &gt;50% control wins
+        </p><div class="space-y-1 text-xs text-slate-400 mb-3">
+    <span>Play on <strong class="text-slate-300">Line Intersections</strong> • Connect 8-way (orthogonal + diagonal) to form closed loops</span>
+    <span id="footerModeInfo">Classroom Majority Rule: First to 99 points (&gt;50%) wins</span>
+  </div><div id="glRules" class="space-y-3"></div></div>
+    </aside>
+    <section class="gl-stage">
+      <div class="gl-top"><div class="flex items-center gap-2 bg-slate-900/90 border border-slate-800 px-3.5 py-2 rounded-2xl shadow-inner shrink-0">
+      <div class="flex items-center gap-2 pr-3 border-r border-slate-800">
+        <span id="p1ScoreDot" class="w-3 h-3 rounded-full"></span>
+        <span id="p1ScoreLabel" class="text-xs font-bold uppercase tracking-wider">Red (X)</span>
+        <span id="p1WinsCount" class="font-game text-base font-bold text-white ml-1">0</span>
+      </div>
+      <div class="flex items-center gap-2 pl-1">
+        <span id="p2ScoreDot" class="w-3 h-3 rounded-full"></span>
+        <span id="p2ScoreLabel" class="text-xs font-bold uppercase tracking-wider">Blue (O)</span>
+        <span id="p2WinsCount" class="font-game text-base font-bold text-white ml-1">0</span>
+      </div>
+    </div><div id="turnBanner" class="flex-1 w-full sm:w-auto flex items-center justify-center gap-3 px-5 py-2.5 rounded-2xl border transition-all duration-300 bg-slate-900/90 border-slate-700/80 shadow-lg">
+      <span id="turnIndicatorDot" class="w-3.5 h-3.5 rounded-full animate-pulse shrink-0"></span>
+      <span id="turnStatusText" class="text-sm sm:text-base font-bold tracking-wide text-white text-center">
+        Red (X)'s Turn — Tap an intersection
+      </span>
+    </div></div>
+      <div class="flex flex-col items-center justify-center shrink-0 order-1 lg:order-2">
+      <div id="boardOuterFrame" class="dots-board-wrapper p-2.5 sm:p-3.5 rounded-[2rem] bg-gradient-to-b from-slate-800 to-slate-900 border border-slate-700/80 shadow-[0_24px_60px_rgba(0,0,0,0.65)] shrink-0 flex items-center justify-center">
+        <svg id="dotsSvgBoard" viewBox="0 0 500 500" class="w-full h-full rounded-2xl bg-slate-950/95 border border-slate-800/90 overflow-visible">
+          <!-- Populated dynamically by renderBoard() -->
+        </svg>
+      </div>
+
+      <!-- Fixed-height Helper Hint Below Board -->
+      <div class="h-10 mt-3 flex items-center justify-center max-w-[440px]">
+        <p id="helperHint" class="text-xs sm:text-sm text-slate-400 text-center font-medium leading-snug">
+          Center 2×2 cross opening ready. Surround opponent marks in a closed loop!
         </p>
       </div>
     </div>
-
-    <div class="flex flex-wrap items-center gap-2">
+    </section>
+    <aside class="gl-ctl">
+      <div class="gl-row">
       <!-- Online Room Button -->
       <button id="onlineBtn" onclick="showModal('onlineModal')" title="Play online with a friend"
         class="px-3 py-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700/80 text-xs sm:text-sm font-semibold text-slate-200 transition active:scale-95">
-        🌐<span class="hidden sm:inline"> Online</span>
+        🌐<span class="inline"> Online</span>
       </button>
 
       <!-- Marker Style Switcher (X/O vs Dots) -->
@@ -179,7 +213,7 @@
           <span class="w-3 h-3 rounded-full ring-1 ring-slate-900" style="background:#ef4444"></span>
           <span class="w-3 h-3 rounded-full ring-1 ring-slate-900" style="background:#3b82f6"></span>
         </span>
-        <span class="hidden sm:inline">Colors</span>
+        <span class="inline">Colors</span>
       </button>
 
       <!-- Rules Button -->
@@ -188,7 +222,7 @@
         <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
         </svg>
-        <span class="hidden sm:inline">Rules</span>
+        <span class="inline">Rules</span>
       </button>
 
       <!-- New Game Button -->
@@ -200,44 +234,11 @@
         <span>New Game</span>
       </button>
     </div>
-  </header>
-
-  <!-- Status Banner & Match Scoreboard -->
-  <section class="w-full max-w-5xl my-3 sm:my-4 flex flex-col sm:flex-row items-center justify-between gap-3">
-    <!-- Match Wins Pill -->
-    <div class="flex items-center gap-2 bg-slate-900/90 border border-slate-800 px-3.5 py-2 rounded-2xl shadow-inner shrink-0">
-      <div class="flex items-center gap-2 pr-3 border-r border-slate-800">
-        <span id="p1ScoreDot" class="w-3 h-3 rounded-full"></span>
-        <span id="p1ScoreLabel" class="text-xs font-bold uppercase tracking-wider">Red (X)</span>
-        <span id="p1WinsCount" class="font-game text-base font-bold text-white ml-1">0</span>
-      </div>
-      <div class="flex items-center gap-2 pl-1">
-        <span id="p2ScoreDot" class="w-3 h-3 rounded-full"></span>
-        <span id="p2ScoreLabel" class="text-xs font-bold uppercase tracking-wider">Blue (O)</span>
-        <span id="p2WinsCount" class="font-game text-base font-bold text-white ml-1">0</span>
-      </div>
-    </div>
-
-    <!-- Active Turn Banner -->
-    <div id="turnBanner" class="flex-1 w-full sm:w-auto flex items-center justify-center gap-3 px-5 py-2.5 rounded-2xl border transition-all duration-300 bg-slate-900/90 border-slate-700/80 shadow-lg">
-      <span id="turnIndicatorDot" class="w-3.5 h-3.5 rounded-full animate-pulse shrink-0"></span>
-      <span id="turnStatusText" class="text-sm sm:text-base font-bold tracking-wide text-white text-center">
-        Red (X)'s Turn — Tap an intersection
-      </span>
-    </div>
-
-    <!-- Territory Majority Target Pill -->
-    <div class="hidden lg:flex items-center gap-2 bg-slate-900/90 border border-slate-800 px-3.5 py-2 rounded-2xl text-xs shrink-0">
+      <div class="flex justify-center items-center gap-2 bg-slate-900/90 border border-slate-800 px-3.5 py-2 rounded-2xl text-xs shrink-0">
       <span class="text-slate-400 font-medium">Win Goal:</span>
       <span id="winTargetBadge" class="font-game font-bold text-amber-400 text-sm">99 / 196 (&gt;50%)</span>
     </div>
-  </section>
-
-  <!-- Main Play Arena: P1 Panel | Center Grid | P2 Panel -->
-  <main class="w-full max-w-5xl flex-1 grid grid-cols-1 lg:grid-cols-[245px_auto_245px] items-center justify-items-center justify-center gap-4 sm:gap-6 lg:gap-7 my-auto">
-
-    <!-- PLAYER 1 PANEL (X) -->
-    <div id="p1Panel" class="w-full max-w-md lg:w-60 rounded-3xl p-4 sm:p-5 border transition-all duration-300 bg-slate-900/75 border-slate-800/90 shadow-xl order-2 lg:order-1">
+      <div id="p1Panel" class="w-full max-w-md lg:w-60 rounded-3xl p-4 sm:p-5 border transition-all duration-300 bg-slate-900/75 border-slate-800/90 shadow-xl order-2 lg:order-1">
       <div class="flex items-center justify-between mb-3">
         <div class="flex items-center gap-2">
           <div id="p1PanelDot" class="w-3.5 h-3.5 rounded-full"></div>
@@ -279,25 +280,7 @@
         </div>
       </div>
     </div>
-
-    <!-- CENTER INTERSECTION BOARD -->
-    <div class="flex flex-col items-center justify-center shrink-0 order-1 lg:order-2">
-      <div id="boardOuterFrame" class="dots-board-wrapper p-2.5 sm:p-3.5 rounded-[2rem] bg-gradient-to-b from-slate-800 to-slate-900 border border-slate-700/80 shadow-[0_24px_60px_rgba(0,0,0,0.65)] shrink-0 flex items-center justify-center">
-        <svg id="dotsSvgBoard" viewBox="0 0 500 500" class="w-full h-full rounded-2xl bg-slate-950/95 border border-slate-800/90 overflow-visible">
-          <!-- Populated dynamically by renderBoard() -->
-        </svg>
-      </div>
-
-      <!-- Fixed-height Helper Hint Below Board -->
-      <div class="h-10 mt-3 flex items-center justify-center max-w-[440px]">
-        <p id="helperHint" class="text-xs sm:text-sm text-slate-400 text-center font-medium leading-snug">
-          Center 2×2 cross opening ready. Surround opponent marks in a closed loop!
-        </p>
-      </div>
-    </div>
-
-    <!-- PLAYER 2 PANEL (O) -->
-    <div id="p2Panel" class="w-full max-w-md lg:w-60 rounded-3xl p-4 sm:p-5 border transition-all duration-300 bg-slate-900/75 border-slate-800/90 shadow-xl order-3">
+      <div id="p2Panel" class="w-full max-w-md lg:w-60 rounded-3xl p-4 sm:p-5 border transition-all duration-300 bg-slate-900/75 border-slate-800/90 shadow-xl order-3">
       <div class="flex items-center justify-between mb-3">
         <div class="flex items-center gap-2">
           <div id="p2PanelDot" class="w-3.5 h-3.5 rounded-full"></div>
@@ -339,14 +322,8 @@
         </div>
       </div>
     </div>
-
+    </aside>
   </main>
-
-  <!-- Footer -->
-  <footer class="w-full max-w-5xl pt-4 mt-4 border-t border-slate-800/60 flex flex-wrap items-center justify-between text-xs text-slate-500 gap-2">
-    <span>Play on <strong class="text-slate-300">Line Intersections</strong> • Connect 8-way (orthogonal + diagonal) to form closed loops</span>
-    <span id="footerModeInfo">Classroom Majority Rule: First to 99 points (&gt;50%) wins</span>
-  </footer>
 
   <!-- ONLINE ROOM MODAL -->
   <div id="onlineModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
@@ -611,7 +588,7 @@
         </button>
       </div>
 
-      <div class="space-y-3 text-xs sm:text-sm text-slate-300 leading-relaxed">
+      <div class="space-y-3 text-xs sm:text-sm text-slate-300 leading-relaxed" data-gl-rules>
         <div class="p-3.5 rounded-2xl bg-slate-800/70 border border-slate-700/60 flex gap-3 items-start">
           <span class="font-game text-lg font-bold text-amber-400">1.</span>
           <div>
@@ -2302,7 +2279,16 @@
       }
     };
   </script>
+  <script>
+    // keep the board just under the title bar, and show the rules beside the game
+    (() => {
+      const bar = document.querySelector('.ccc-topbar'), set = () => document.documentElement.style.setProperty('--gl-top', bar.offsetHeight + 'px');
+      set(); addEventListener('resize', set); addEventListener('load', set);
+      const from = document.querySelector('[data-gl-rules]'), to = document.getElementById('glRules');
+      if (from && to) { const copy = from.cloneNode(true); copy.querySelectorAll('[id]').forEach(e => e.removeAttribute('id')); to.append(copy); }
+    })();
+  </script>
   <script src="assets/hall-of-fame.js"></script>
-  <script>HOF.setup({ games: [{ game: 'Dots (Tochki)', type: 'rounds', label: 'Winners' }], before: '#onlineBtn' });</script>
+  <script>HOF.setup({ games: [{ game: 'Dots (Tochki)', type: 'rounds', label: 'Winners' }], into: '.ccc-actions' });</script>
 </body>
 </html>

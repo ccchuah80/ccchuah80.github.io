@@ -8,6 +8,7 @@ Newest changes are at the top. Dates are in Malaysia time (UTC+8).
 ## 2026-12-25
 
 ### Changed
+- **One layout for the games** (`assets/game-layout.css`): the same title bar with the Hall of Fame button at the top right on all six games. On computers the board stays fixed, with the description on the left and controls on the right (Cannon Duel keeps its battlefield on the left). On phones the board stays on top, then controls, then the description.
 - **Hall of Fame** opens faster: scores are fetched in the background after the Main Menu or a game page has loaded, and the last copy shows at once while newer scores are checked.
 
 ---

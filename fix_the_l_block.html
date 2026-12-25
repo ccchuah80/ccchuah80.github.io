@@ -795,51 +795,34 @@
     }
   </style>
   <link rel="stylesheet" href="assets/ccc.css">
+  <link rel="stylesheet" href="assets/game-layout.css">
+  <style>
+    body.gl{padding:0}
+    body.gl .gl-stage{--gl-extra:30px}
+    body.gl .board-column{padding:0;border:0;background:none;box-shadow:none;backdrop-filter:none;order:0}
+    body.gl .board-column .card-head{display:none}
+    body.gl #boardGrid{width:calc(var(--gl-size) - 30px)!important;height:calc(var(--gl-size) - 30px)!important;max-width:620px;max-height:620px}
+    body.gl .left-column,body.gl .right-column{order:0}
+    body.gl .mode-switcher{justify-content:center}
+    body.gl .gl-ctl .card-panel,body.gl .gl-info .card-panel{padding:12px}
+    body.gl .orientations-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+    body.gl .legend-stack{display:grid;grid-template-columns:1fr;gap:8px}
+    @media (max-width:899px) and (orientation:portrait){body.gl .right-column .card-head,body.gl .active-banner{display:none}}
+  </style>
 </head>
-<body class="ccc">
+<body class="ccc gl">
 
   <!-- Top Header Bar -->
-  <header class="header-panel">
-    <div class="head-left">
+  <header class="ccc-topbar">
     <a class="ccc-home" href="index.html" title="Back to Main Menu"><span class="ccc-logo">CCC</span><span class="ccc-home-arrow">←</span><span class="ccc-home-text">Main Menu</span></a>
-    <div class="title-group">
-      <h1>Fix the L-Block <span class="mode-pill" id="modeBadge">Easy</span></h1>
-      <p class="subtitle" id="modeHint">Easy: 1 fixed 1×1 unit block + 21 L-blocks to fill all 64 squares.</p>
-    </div>
-
-    </div>
-
-    <div class="header-right">
-      <div class="mode-switcher" role="group" aria-label="Difficulty Mode">
-        <button class="mode-btn active" data-mode="easy" type="button">Easy</button>
-        <button class="mode-btn" data-mode="medium" type="button">Medium</button>
-        <button class="mode-btn" data-mode="difficult" type="button">Difficult</button>
-      </div>
-
-      <div class="stat-chip">
-        <span class="stat-label">Moves</span>
-        <span class="stat-val" id="moveCountVal">0</span>
-      </div>
-
-      <div class="stat-chip">
-        <span class="stat-label">Placed L</span>
-        <span class="stat-val" id="placedCountVal">0 / 21</span>
-      </div>
-
-      <div class="stat-chip">
-        <span class="stat-label">Filled</span>
-        <span class="stat-val" id="filledCountVal">1 / 64</span>
-      </div>
-
-      <button class="btn-3d" id="newBoardBtn" type="button">New Board</button>
-    </div>
+    <h1 class="ccc-pagetitle">Fix the L-Block<small>Tiling puzzle</small></h1>
+    <span class="mode-pill" id="modeBadge">Easy</span>
+    <div class="ccc-actions"></div>
   </header>
-
-  <!-- 3-Column Desktop Workspace -->
-  <main class="workspace-grid">
-
-    <!-- LEFT COLUMN: Rules & Color Legend -->
-    <aside class="card-panel left-column">
+  <main class="gl-main">
+    <aside class="gl-info">
+      <div class="gl-box"><p class="subtitle" id="modeHint">Easy: 1 fixed 1×1 unit block + 21 L-blocks to fill all 64 squares.</p></div>
+      <aside class="card-panel left-column">
       <div class="card-head">
         <h2 class="card-title">Game Rules</h2>
         <span class="card-sub">8×8 Grid</span>
@@ -875,9 +858,9 @@
         </div>
       </div>
     </aside>
-
-    <!-- CENTER COLUMN: 8x8 Quadrant Board -->
-    <section class="card-panel board-column">
+    </aside>
+    <section class="gl-stage">
+      <section class="card-panel board-column">
       <div class="card-head" style="width: 100%;">
         <h2 class="card-title">Quadrant Board</h2>
         <span class="card-sub">4 × (4×4) Sub-Grids</span>
@@ -891,9 +874,25 @@
         Desktop: Click a shape to pick it up, click the board to place, Arrow keys to rotate, Esc to put down.
       </div>
     </section>
-
-    <!-- RIGHT COLUMN: 4 Orientations & Fast-Play Controls -->
-    <aside class="card-panel right-column">
+    </section>
+    <aside class="gl-ctl">
+      <div class="mode-switcher" role="group" aria-label="Difficulty Mode">
+        <button class="mode-btn active" data-mode="easy" type="button">Easy</button>
+        <button class="mode-btn" data-mode="medium" type="button">Medium</button>
+        <button class="mode-btn" data-mode="difficult" type="button">Difficult</button>
+      </div>
+      <div class="gl-row"><div class="stat-chip">
+        <span class="stat-label">Moves</span>
+        <span class="stat-val" id="moveCountVal">0</span>
+      </div><div class="stat-chip">
+        <span class="stat-label">Placed L</span>
+        <span class="stat-val" id="placedCountVal">0 / 21</span>
+      </div><div class="stat-chip">
+        <span class="stat-label">Filled</span>
+        <span class="stat-val" id="filledCountVal">1 / 64</span>
+      </div></div>
+      <div class="gl-row"><button class="btn-3d" id="newBoardBtn" type="button">New Board</button></div>
+      <aside class="card-panel right-column">
       <div class="card-head">
         <h2 class="card-title">L-Block Selector</h2>
         <span class="card-sub">Instant Next</span>
@@ -916,7 +915,7 @@
         <button class="btn-3d btn-muted" id="clearPlacedBtn" type="button">Clear Placed</button>
       </div>
     </aside>
-
+    </aside>
   </main>
 
   <!-- Floating Drag Proxy -->
@@ -1796,7 +1795,16 @@
 
     window.addEventListener('DOMContentLoaded', () => initGame('easy'));
   </script>
+  <script>
+    // keep the board just under the title bar, and show the rules beside the game
+    (() => {
+      const bar = document.querySelector('.ccc-topbar'), set = () => document.documentElement.style.setProperty('--gl-top', bar.offsetHeight + 'px');
+      set(); addEventListener('resize', set); addEventListener('load', set);
+      const from = document.querySelector('[data-gl-rules]'), to = document.getElementById('glRules');
+      if (from && to) { const copy = from.cloneNode(true); copy.querySelectorAll('[id]').forEach(e => e.removeAttribute('id')); to.append(copy); }
+    })();
+  </script>
   <script src="assets/hall-of-fame.js"></script>
-  <script>HOF.setup({ games: ['Easy', 'Medium', 'Difficult'].map(m => ({ game: `Fix the L-Block (${m})`, label: m })), before: '#newBoardBtn' });</script>
+  <script>HOF.setup({ games: ['Easy', 'Medium', 'Difficult'].map(m => ({ game: `Fix the L-Block (${m})`, label: m })), into: '.ccc-actions' });</script>
 </body>
 </html>

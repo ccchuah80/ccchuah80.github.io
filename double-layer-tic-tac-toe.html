@@ -135,28 +135,89 @@
     .winning-cell .top-cup { animation: winPulse 1.2s infinite ease-in-out; }
   </style>
   <link rel="stylesheet" href="assets/ccc.css">
+  <link rel="stylesheet" href="assets/game-layout.css">
+  <style>
+    body.gl .gl-top{display:flex;gap:6px;width:100%;max-width:560px;align-items:stretch}
+    body.gl .gl-stage{--gl-extra:110px}
+    body.gl #boardGrid{width:calc(var(--gl-size) - 36px)!important;height:calc(var(--gl-size) - 36px)!important;max-width:520px;max-height:520px}
+    body.gl #P1CupsContainer,body.gl #P2CupsContainer{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+    body.gl #P1TrayPanel,body.gl #P2TrayPanel{padding:10px}
+    body.gl .gl-ctl [id$=CupsContainer] button{flex-direction:column!important;justify-content:center!important;gap:4px!important;padding:6px 2px!important;min-width:0}
+    body.gl .gl-ctl [id$=CupsContainer] button>div:last-child{align-items:center!important;text-align:center!important}
+    body.gl .gl-ctl [id$=CupsContainer] button>div:last-child>span:first-child{display:none!important}
+    @media (max-height:520px){body.gl #helperHint{display:none}body.gl .gl-stage{--gl-extra:80px}}
+  </style>
 </head>
-<body class="ccc flex flex-col items-center justify-between min-h-[100dvh] p-2 sm:p-4 lg:p-6">
+<body class="ccc gl">
 
   <!-- ============ HEADER ============ -->
-  <header class="w-full max-w-5xl flex flex-wrap items-center justify-between gap-2 lg:gap-3 pb-2 lg:pb-4 border-b border-slate-800/80">
-    <div class="flex items-center gap-2 lg:gap-3 min-w-0">
-      <a class="ccc-home" href="index.html" title="Back to Main Menu"><span class="ccc-logo">CCC</span><span class="ccc-home-arrow">←</span><span class="ccc-home-text">Main Menu</span></a>
-      <div class="hidden sm:block w-8 h-8 lg:w-10 lg:h-10 rounded-xl bg-gradient-to-br from-rose-500 via-amber-400 to-blue-600 p-0.5 shadow-lg shrink-0">
-        <div class="w-full h-full bg-slate-900 rounded-[10px] flex items-center justify-center">
-          <span class="font-game text-xs lg:text-lg bg-gradient-to-r from-rose-400 to-blue-400 bg-clip-text text-transparent font-bold">1·2·3</span>
-        </div>
+  <header class="ccc-topbar">
+    <a class="ccc-home" href="index.html" title="Back to Main Menu"><span class="ccc-logo">CCC</span><span class="ccc-home-arrow">←</span><span class="ccc-home-text">Main Menu</span></a>
+    <h1 class="ccc-pagetitle">Double Layer Tic-Tac-Toe<small>Stacking cups, three in a row</small></h1>
+    <span id="headerModeBadge"></span>
+    <div class="ccc-actions"></div>
+  </header>
+  <main class="gl-main">
+    <aside class="gl-info">
+      <div class="gl-box"><h2>How to play</h2><p id="headerModeSubtitle" class="text-xs text-slate-400"></p><div class="space-y-1 text-xs text-slate-400 mb-3">
+    <span>Corner Badges: <strong class="text-slate-300">Top-Left</strong> = Bottom Layer • <strong class="text-slate-300">Top-Right</strong> = 2nd Layer</span>
+    <span id="footerRuleSummary"></span>
+  </div><div id="glRules" class="space-y-3"></div></div>
+    </aside>
+    <section class="gl-stage">
+      <div class="gl-top"><div class="flex items-center gap-2 bg-slate-900/90 border border-slate-800 px-2.5 lg:px-3.5 py-1.5 lg:py-2 rounded-2xl shadow-inner shrink-0">
+      <div class="flex items-center gap-1.5 lg:gap-2 pr-2 lg:pr-3 border-r border-slate-800">
+        <span id="p1ScoreDot" class="w-3 h-3 rounded-full"></span>
+        <span id="p1ScoreLabel" class="hidden sm:inline text-xs font-bold uppercase tracking-wider"></span>
+        <span id="p1WinsCount" class="font-game text-base font-bold text-white ml-1">0</span>
       </div>
-      <div>
-        <div class="flex items-center gap-2">
-          <h1 class="ccc-title text-base sm:text-xl lg:text-2xl font-bold text-white leading-tight">Double Layer Tic-Tac-Toe</h1>
-          <span id="headerModeBadge"></span>
-        </div>
-        <p id="headerModeSubtitle" class="text-xs text-slate-400 hidden lg:block"></p>
+      <div class="flex items-center gap-1.5 lg:gap-2 pl-0.5 lg:pl-1">
+        <span id="p2ScoreDot" class="w-3 h-3 rounded-full"></span>
+        <span id="p2ScoreLabel" class="hidden sm:inline text-xs font-bold uppercase tracking-wider"></span>
+        <span id="p2WinsCount" class="font-game text-base font-bold text-white ml-1">0</span>
+      </div>
+    </div><div id="turnBanner" class="flex-1 min-w-0 flex items-center justify-center gap-2 lg:gap-3 px-3 lg:px-5 py-1.5 lg:py-2.5 rounded-2xl border transition-all duration-300 bg-slate-900/90 border-slate-700/80 shadow-lg">
+      <span id="turnIndicatorDot" class="w-3.5 h-3.5 rounded-full animate-pulse shrink-0"></span>
+      <span id="turnStatusText" class="text-xs sm:text-sm lg:text-base font-bold leading-tight tracking-wide text-white text-center"></span>
+    </div></div>
+      <div class="flex flex-col items-center justify-center shrink-0 order-2">
+      <div class="p-2 lg:p-4 rounded-3xl lg:rounded-[2rem] bg-gradient-to-b from-slate-800 to-slate-900 border border-slate-700/80 shadow-[0_24px_60px_rgba(0,0,0,0.65)] shrink-0">
+        <div id="boardGrid" class="strict-board-grid gap-1.5 sm:gap-2.5 lg:gap-3.5"></div>
+      </div>
+      <!-- Fixed height so long hints never shift the board -->
+      <div class="h-8 lg:h-11 mt-1 lg:mt-3 px-2 flex items-center justify-center max-w-[380px]">
+        <p id="helperHint" class="text-[11px] sm:text-xs lg:text-sm text-slate-400 text-center font-medium leading-snug"></p>
       </div>
     </div>
-
-    <div class="flex flex-nowrap lg:flex-wrap items-center gap-1 sm:gap-1.5 lg:gap-2">
+    </section>
+    <aside class="gl-ctl">
+      <div id="P1TrayPanel" class="w-full max-w-md lg:w-64 rounded-2xl lg:rounded-3xl p-2 lg:p-5 border transition-all duration-300 bg-slate-900/75 border-slate-800/90 shadow-xl order-1">
+      <div class="flex items-center justify-between mb-1.5 lg:mb-3 px-1 lg:px-0">
+        <div class="flex items-center gap-2">
+          <div id="P1TrayDot" class="w-2.5 h-2.5 lg:w-3.5 lg:h-3.5 rounded-full"></div>
+          <h2 id="P1TrayTitle" class="font-extrabold text-xs lg:text-base tracking-wide uppercase"></h2>
+        </div>
+        <span id="P1ActiveTag" class="text-[10px] lg:text-[11px] font-bold uppercase px-2 lg:px-2.5 py-0.5 rounded-full border">Your Turn</span>
+      </div>
+      <div id="P1CupsContainer" class="grid grid-cols-3 lg:grid-cols-1 gap-1.5 lg:gap-3"></div>
+    </div>
+      <div id="P2TrayPanel" class="w-full max-w-md lg:w-64 rounded-2xl lg:rounded-3xl p-2 lg:p-5 border transition-all duration-300 bg-slate-900/75 border-slate-800/90 shadow-xl order-3">
+      <div class="flex items-center justify-between mb-1.5 lg:mb-3 px-1 lg:px-0">
+        <div class="flex items-center gap-2">
+          <div id="P2TrayDot" class="w-2.5 h-2.5 lg:w-3.5 lg:h-3.5 rounded-full"></div>
+          <h2 id="P2TrayTitle" class="font-extrabold text-xs lg:text-base tracking-wide uppercase"></h2>
+        </div>
+        <span id="P2ActiveTag" class="text-[10px] lg:text-[11px] font-bold uppercase px-2 lg:px-2.5 py-0.5 rounded-full border hidden">Your Turn</span>
+      </div>
+      <div id="P2CupsContainer" class="grid grid-cols-3 lg:grid-cols-1 gap-1.5 lg:gap-3"></div>
+    </div>
+      <div class="flex flex-wrap justify-center items-center gap-1.5 bg-slate-900/90 border border-slate-800 p-1.5 rounded-2xl text-xs shrink-0">
+      <span class="text-slate-400 px-2 font-medium">Start:</span>
+      <button id="quickStartP1" onclick="startNewGame('P1')" class="px-2.5 py-1 rounded-xl font-semibold transition"></button>
+      <button id="quickStartP2" onclick="startNewGame('P2')" class="px-2.5 py-1 rounded-xl font-semibold transition"></button>
+      <button onclick="startNewGame('RANDOM')" class="px-2.5 py-1 rounded-xl hover:bg-amber-500/20 text-amber-300 font-semibold transition">Random</button>
+    </div>
+      <div class="gl-row">
       <div class="flex items-center bg-slate-900/90 border border-slate-700/80 p-1 rounded-xl text-xs">
         <button id="headerClassicBtn" onclick="switchGameMode('CLASSIC')">Classic</button>
         <button id="headerAliveBtn" onclick="switchGameMode('ALIVE')">⚡ Alive</button>
@@ -164,7 +225,7 @@
 
       <button id="onlineBtn" onclick="showModal('onlineModal')" title="Play online with a friend"
         class="px-2.5 py-2 lg:px-3 lg:py-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700/80 text-xs sm:text-sm font-semibold text-slate-200 transition active:scale-95">
-        🌐<span class="hidden sm:inline"> Online</span>
+        🌐<span class="inline"> Online</span>
       </button>
 
       <button onclick="toggleSound()" title="Toggle Sound Effects"
@@ -180,7 +241,7 @@
       <button onclick="openColorModal()"
         class="px-2.5 py-2 lg:px-3 lg:py-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700/80 text-xs sm:text-sm font-semibold text-slate-200 transition active:scale-95 flex items-center gap-1.5">
         <span id="headerColorDots" class="flex items-center -space-x-1"></span>
-        <span class="hidden sm:inline">Colors</span>
+        <span class="inline">Colors</span>
       </button>
 
       <button onclick="showModal('rulesModal')"
@@ -188,7 +249,7 @@
         <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
         </svg>
-        <span class="hidden sm:inline">Rules</span>
+        <span class="inline">Rules</span>
       </button>
 
       <button onclick="openSetupModal()"
@@ -196,78 +257,11 @@
         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
         </svg>
-        <span class="hidden sm:inline">New Game</span>
+        <span class="inline">New Game</span>
       </button>
     </div>
-  </header>
-
-  <!-- ============ SCORE + TURN BANNER ============ -->
-  <section class="w-full max-w-5xl my-2 lg:my-4 flex flex-row items-stretch justify-between gap-2 lg:gap-3">
-    <div class="flex items-center gap-2 bg-slate-900/90 border border-slate-800 px-2.5 lg:px-3.5 py-1.5 lg:py-2 rounded-2xl shadow-inner shrink-0">
-      <div class="flex items-center gap-1.5 lg:gap-2 pr-2 lg:pr-3 border-r border-slate-800">
-        <span id="p1ScoreDot" class="w-3 h-3 rounded-full"></span>
-        <span id="p1ScoreLabel" class="hidden sm:inline text-xs font-bold uppercase tracking-wider"></span>
-        <span id="p1WinsCount" class="font-game text-base font-bold text-white ml-1">0</span>
-      </div>
-      <div class="flex items-center gap-1.5 lg:gap-2 pl-0.5 lg:pl-1">
-        <span id="p2ScoreDot" class="w-3 h-3 rounded-full"></span>
-        <span id="p2ScoreLabel" class="hidden sm:inline text-xs font-bold uppercase tracking-wider"></span>
-        <span id="p2WinsCount" class="font-game text-base font-bold text-white ml-1">0</span>
-      </div>
-    </div>
-
-    <div id="turnBanner" class="flex-1 min-w-0 flex items-center justify-center gap-2 lg:gap-3 px-3 lg:px-5 py-1.5 lg:py-2.5 rounded-2xl border transition-all duration-300 bg-slate-900/90 border-slate-700/80 shadow-lg">
-      <span id="turnIndicatorDot" class="w-3.5 h-3.5 rounded-full animate-pulse shrink-0"></span>
-      <span id="turnStatusText" class="text-xs sm:text-sm lg:text-base font-bold leading-tight tracking-wide text-white text-center"></span>
-    </div>
-
-    <div class="hidden lg:flex items-center gap-1.5 bg-slate-900/90 border border-slate-800 p-1.5 rounded-2xl text-xs shrink-0">
-      <span class="text-slate-400 px-2 font-medium">Start:</span>
-      <button id="quickStartP1" onclick="startNewGame('P1')" class="px-2.5 py-1 rounded-xl font-semibold transition"></button>
-      <button id="quickStartP2" onclick="startNewGame('P2')" class="px-2.5 py-1 rounded-xl font-semibold transition"></button>
-      <button onclick="startNewGame('RANDOM')" class="px-2.5 py-1 rounded-xl hover:bg-amber-500/20 text-amber-300 font-semibold transition">Random</button>
-    </div>
-  </section>
-
-  <!-- ============ PLAY AREA: P1 tray | board | P2 tray ============ -->
-  <main class="w-full max-w-5xl flex-1 grid grid-cols-1 lg:grid-cols-[260px_auto_260px] content-center items-center justify-items-center justify-center gap-2 sm:gap-3 lg:gap-8">
-    <div id="P1TrayPanel" class="w-full max-w-md lg:w-64 rounded-2xl lg:rounded-3xl p-2 lg:p-5 border transition-all duration-300 bg-slate-900/75 border-slate-800/90 shadow-xl order-1">
-      <div class="flex items-center justify-between mb-1.5 lg:mb-3 px-1 lg:px-0">
-        <div class="flex items-center gap-2">
-          <div id="P1TrayDot" class="w-2.5 h-2.5 lg:w-3.5 lg:h-3.5 rounded-full"></div>
-          <h2 id="P1TrayTitle" class="font-extrabold text-xs lg:text-base tracking-wide uppercase"></h2>
-        </div>
-        <span id="P1ActiveTag" class="text-[10px] lg:text-[11px] font-bold uppercase px-2 lg:px-2.5 py-0.5 rounded-full border">Your Turn</span>
-      </div>
-      <div id="P1CupsContainer" class="grid grid-cols-3 lg:grid-cols-1 gap-1.5 lg:gap-3"></div>
-    </div>
-
-    <div class="flex flex-col items-center justify-center shrink-0 order-2">
-      <div class="p-2 lg:p-4 rounded-3xl lg:rounded-[2rem] bg-gradient-to-b from-slate-800 to-slate-900 border border-slate-700/80 shadow-[0_24px_60px_rgba(0,0,0,0.65)] shrink-0">
-        <div id="boardGrid" class="strict-board-grid gap-1.5 sm:gap-2.5 lg:gap-3.5"></div>
-      </div>
-      <!-- Fixed height so long hints never shift the board -->
-      <div class="h-8 lg:h-11 mt-1 lg:mt-3 px-2 flex items-center justify-center max-w-[380px]">
-        <p id="helperHint" class="text-[11px] sm:text-xs lg:text-sm text-slate-400 text-center font-medium leading-snug"></p>
-      </div>
-    </div>
-
-    <div id="P2TrayPanel" class="w-full max-w-md lg:w-64 rounded-2xl lg:rounded-3xl p-2 lg:p-5 border transition-all duration-300 bg-slate-900/75 border-slate-800/90 shadow-xl order-3">
-      <div class="flex items-center justify-between mb-1.5 lg:mb-3 px-1 lg:px-0">
-        <div class="flex items-center gap-2">
-          <div id="P2TrayDot" class="w-2.5 h-2.5 lg:w-3.5 lg:h-3.5 rounded-full"></div>
-          <h2 id="P2TrayTitle" class="font-extrabold text-xs lg:text-base tracking-wide uppercase"></h2>
-        </div>
-        <span id="P2ActiveTag" class="text-[10px] lg:text-[11px] font-bold uppercase px-2 lg:px-2.5 py-0.5 rounded-full border hidden">Your Turn</span>
-      </div>
-      <div id="P2CupsContainer" class="grid grid-cols-3 lg:grid-cols-1 gap-1.5 lg:gap-3"></div>
-    </div>
+    </aside>
   </main>
-
-  <footer class="hidden lg:flex w-full max-w-5xl pt-4 mt-4 border-t border-slate-800/60 flex-wrap items-center justify-between text-xs text-slate-500 gap-2">
-    <span>Corner Badges: <strong class="text-slate-300">Top-Left</strong> = Bottom Layer • <strong class="text-slate-300">Top-Right</strong> = 2nd Layer</span>
-    <span id="footerRuleSummary"></span>
-  </footer>
 
   <!-- ============ MODAL: GAME OVER ============ -->
   <div id="gameOverModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
@@ -456,7 +450,7 @@
         </button>
       </div>
 
-      <div class="space-y-3 text-xs sm:text-sm text-slate-300 leading-relaxed">
+      <div class="space-y-3 text-xs sm:text-sm text-slate-300 leading-relaxed" data-gl-rules>
         <div class="p-3.5 rounded-2xl bg-slate-800/70 border border-slate-700/60 flex gap-3 items-start">
           <span class="font-game text-lg font-bold text-amber-400">1.</span>
           <div><strong class="text-white">Three Cup Sizes:</strong> Each player starts with <strong class="text-white">6 cups</strong> — two each of Size <strong class="text-white">1</strong> (Small), <strong class="text-white">2</strong> (Medium) and <strong class="text-white">3</strong> (Large).</div>
@@ -1551,7 +1545,16 @@
       }
     });
   </script>
+  <script>
+    // keep the board just under the title bar, and show the rules beside the game
+    (() => {
+      const bar = document.querySelector('.ccc-topbar'), set = () => document.documentElement.style.setProperty('--gl-top', bar.offsetHeight + 'px');
+      set(); addEventListener('resize', set); addEventListener('load', set);
+      const from = document.querySelector('[data-gl-rules]'), to = document.getElementById('glRules');
+      if (from && to) { const copy = from.cloneNode(true); copy.querySelectorAll('[id]').forEach(e => e.removeAttribute('id')); to.append(copy); }
+    })();
+  </script>
   <script src="assets/hall-of-fame.js"></script>
-  <script>HOF.setup({ games: [{ game: 'Double Layer Tic-Tac-Toe', type: 'rounds', label: 'Winners' }], before: '#onlineBtn' });</script>
+  <script>HOF.setup({ games: [{ game: 'Double Layer Tic-Tac-Toe', type: 'rounds', label: 'Winners' }], into: '.ccc-actions' });</script>
 </body>
 </html>
