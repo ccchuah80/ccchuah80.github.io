@@ -1153,5 +1153,11 @@
     document.getElementById('fbAgain').addEventListener('click', () => { done.hidden = true; form.hidden = false; msg.focus(); });
   })();
 </script>
+<!-- fetch the games' Hall of Fame scores ahead of time, so they open at once -->
+<script src="assets/hall-of-fame.js"></script>
+<script>
+  window.HOF?.preload([['Cannon Duel', true], ['Cannon Duel', false], ['Double Layer Tic-Tac-Toe', true], ['Dots (Tochki)', true], ['Win the Square', true],
+    ["Capture 'em All", false], ['Fix the L-Block (Easy)', false], ['Fix the L-Block (Medium)', false], ['Fix the L-Block (Difficult)', false]]);
+</script>
 </body>
 </html>

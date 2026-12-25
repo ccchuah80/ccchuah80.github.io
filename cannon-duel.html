@@ -215,6 +215,7 @@
 </dialog>
 <div id="windAlert" role="alert" hidden><div><small id="windTitle"></small><b id="windValue"></b><small id="windSide"></small></div></div>
 <div id="secret" role="alert" hidden><div><span id="secretIcon"></span><b>Secret found!</b><p id="secretText"></p><small id="secretSub"></small></div></div>
+<script src="assets/hall-of-fame.js"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -461,7 +462,7 @@ const stored=key=>{try{const a=JSON.parse(localStorage.getItem(key)); return Arr
 const keep=(key,list)=>{try{localStorage.setItem(key,JSON.stringify(list))}catch(e){}};
 const localHall=()=>stored('cannonHall').filter(e=>realName(e.name));
 // text/plain avoids a preflight request, which Apps Script cannot answer
-const share=data=>HALL_URL?fetch(HALL_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({game:'Cannon Duel',...data})}).catch(()=>{}):Promise.resolve();
+const share=data=>HALL_URL?fetch(HALL_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({game:'Cannon Duel',...data})}).then(()=>window.HOF?.forget('Cannon Duel')).catch(()=>{}):Promise.resolve();
 function recordRound(winner,loser){
   const w=realName(names[winner]), l=realName(names[loser]);
   if(!w&&!l) return;
@@ -511,19 +512,20 @@ function showHall(tab){
   const none=shots?'No Shot in One yet. Be the first!':'No round winners yet. Enter your name and win one!';
   const show=data=>shots?hallShots(data):hallRounds(data);
   for(const b of $('hofList').querySelectorAll('[data-tab]')) b.setAttribute('aria-selected',b.dataset.tab===hofTab);
-  const count=show(shots?localHall():tallyRounds(stored('cannonRounds')));
-  note(count?'Saved on this device only.':none);
+  const saved=window.HOF?.peek('Cannon Duel',!shots);
+  if(saved) note(show(saved)?'Everyone’s top 10. Checking for newer scores…':none);
+  else{ show(shots?localHall():tallyRounds(stored('cannonRounds'))); note('Loading everyone’s scores…'); }
   if(!$('hofList').open) $('hofList').showModal();
-  if(!HALL_URL) return;
-  note('Loading everyone’s scores…');
-  fetch(`${HALL_URL}?game=Cannon%20Duel${shots?'':'&view=rounds'}`).then(r=>r.json()).then(data=>{
+  if(!HALL_URL||!window.HOF) return note('Saved on this device only.');
+  window.HOF.load('Cannon Duel',!shots).then(data=>{
     if(asked!==hofAsked) return; // the other tab was chosen meanwhile
     if(!shots&&!data.tally) return note('The Google script needs its new version. Showing this device only.');
     note(show(data)?'Everyone’s top 10.':none);
-  }).catch(()=>{if(asked===hofAsked) note('Could not load the shared list. Showing this device only.')});
+  }).catch(()=>{if(asked===hofAsked) note(saved?'Could not check for newer scores. Showing the last copy.':'Could not load the shared list. Showing this device only.')});
 }
 for(const b of $('hofList').querySelectorAll('[data-tab]')) b.onclick=()=>showHall(b.dataset.tab);
 $('hofBtn').onclick=()=>showHall('rounds');
+window.HOF?.preload([['Cannon Duel',true],['Cannon Duel',false]]);
 function ready(){
   // the wind only changes with a new map, or after every 5 shots on this map without a hit
   const step=Math.floor(mapShots/WIND_SHOTS), windy=step>0||(mode==='train'?trainMaps>1:map.no>1);

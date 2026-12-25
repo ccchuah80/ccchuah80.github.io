@@ -5,6 +5,13 @@ Newest changes are at the top. Dates are in Malaysia time (UTC+8).
 
 ---
 
+## 2026-12-25
+
+### Changed
+- **Hall of Fame** opens faster: scores are fetched in the background after the Main Menu or a game page has loaded, and the last copy shows at once while newer scores are checked.
+
+---
+
 ## 2026-12-24
 
 ### Added

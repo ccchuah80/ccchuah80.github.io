@@ -35,8 +35,33 @@ const css = `
 #hofxToast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:100;width:max-content;max-width:92vw;padding:10px 14px;border-radius:12px;background:#111a36;border:2px solid #ffd60a;color:#fff;font:700 13px system-ui,sans-serif;text-align:center;pointer-events:none}
 `;
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+/* shared scores are fetched ahead of time and the last copy is kept on this device, so the box opens at once */
+const pending_ = new Map(); // key -> { at, promise }
+const keyOf = (game, rounds) => game + (rounds ? '|rounds' : '');
+const peek = (game, rounds) => { try { return JSON.parse(read('hofCache:' + keyOf(game, rounds), 'null')); } catch (e) { return null; } };
+function load(game, rounds) {
+  const key = keyOf(game, rounds), seen = pending_.get(key);
+  if (seen && Date.now() - seen.at < 30000) return seen.promise;
+  const entry = { at: Date.now() };
+  entry.promise = fetch(`${URL_}?game=${encodeURIComponent(game)}${rounds ? '&view=rounds' : ''}`).then(r => r.json()).then(data => {
+    const good = rounds ? !!(data && data.tally) : Array.isArray(data);
+    if (good && pending_.get(key) === entry) write('hofCache:' + key, JSON.stringify(data));
+    return data;
+  });
+  entry.promise.catch(() => { if (pending_.get(key) === entry) pending_.delete(key); });
+  pending_.set(key, entry);
+  return entry.promise;
+}
+const forget = game => { pending_.delete(keyOf(game, false)); pending_.delete(keyOf(game, true)); };
+/* list is [[game, isRounds], ...]; starts once the page has finished loading, three at a time */
+function preload(list) {
+  const queue = [...list];
+  const next = () => { const item = queue.shift(); if (item) load(...item).catch(() => {}).then(next); };
+  const start = () => setTimeout(() => { next(); next(); next(); }, 300);
+  if (document.readyState === 'complete') start(); else addEventListener('load', start, { once: true });
+}
 const send = data => fetch(URL_, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(data) })
-  .then(r => r.json()).then(r => { if (!r.ok) toast('Not shared: the Google script needs its new version.'); }).catch(() => toast('Could not reach the Hall of Fame. Saved on this device.'));
+  .then(r => r.json()).then(r => { forget(data.game); if (!r.ok) toast('Not shared: the Google script needs its new version.'); }).catch(() => toast('Could not reach the Hall of Fame. Saved on this device.'));
 function toast(text) {
   document.getElementById('hofxToast')?.remove();
   const t = el('div', { id: 'hofxToast', textContent: text }); t.setAttribute('role', 'status');
@@ -93,14 +118,15 @@ function show(index = current) {
   for (const i of $('hofxNames').children) i.value = read(i.dataset.key, '');
   $('hofxTabs').replaceChildren(...(tabs.length > 1 ? tabs.map((t, i) => el('button', { type: 'button', textContent: t.label, className: i === current ? 'on' : '', onclick: () => show(i) })) : []));
   const here = list('hof:' + tab.game);
-  note(draw(tab, rounds ? tally(here) : here) ? 'Saved on this device only.' : none);
+  const saved = peek(tab.game, rounds);
+  if (saved) note(draw(tab, saved) ? 'Everyone’s top 10. Checking for newer scores…' : none);
+  else { draw(tab, rounds ? tally(here) : here); note('Loading everyone’s scores…'); }
   if (!box.open) box.showModal();
-  note('Loading everyone’s scores…');
-  fetch(`${URL_}?game=${encodeURIComponent(tab.game)}${rounds ? '&view=rounds' : ''}`).then(r => r.json()).then(data => {
+  load(tab.game, rounds).then(data => {
     if (mine !== asked) return;
     if (rounds && !data.tally) return note('The Google script needs its new version. Showing this device only.');
     note(draw(tab, data) ? 'Everyone’s top 10.' : none);
-  }).catch(() => { if (mine === asked) note('Could not load the shared list. Showing this device only.'); });
+  }).catch(() => { if (mine === asked) note(saved ? 'Could not check for newer scores. Showing the last copy.' : 'Could not load the shared list. Showing this device only.'); });
 }
 function save() {
   const name = real($('hofxName').value);
@@ -115,9 +141,11 @@ function save() {
 const time = s => s < 60 ? `${s.toFixed(1)} s` : `${Math.floor(s / 60)} min ${Math.round(s % 60)} s`;
 
 window.HOF = {
+  peek, load, forget, preload,
   /* adds the trophy button; "before" or "into" is a CSS selector */
   setup({ games, before, into, className }) {
     build(); tabs = games;
+    preload(games.map(t => [t.game, t.type === 'rounds']));
     const b = el('button', { type: 'button', className: 'hofx-open ' + (className || ''), id: 'hofxOpen', innerHTML: '🏆<span> Hall of Fame</span>', title: 'Hall of Fame' });
     b.setAttribute('aria-label', 'Hall of Fame'); b.onclick = () => show();
     const ref = before && document.querySelector(before);
