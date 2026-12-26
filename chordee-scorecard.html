@@ -125,6 +125,30 @@
 		.acc input { display: block; width: 100%; box-sizing: border-box; border: 1px solid #94a3b8; border-radius: 6px; padding: 8px; font-size: 16px; color: #111827; }
 		body.ccc .acc input { background: #0f172a; color: #f1f5f9; border-color: #475569; }
 		body.ccc footer { color: #64748b !important; }
+
+		/* brighter table (dark theme only): lighter rows, white number boxes with dark digits */
+		body.ccc .table-container { border-color: rgba(203,213,225,.55); }
+		body.ccc .table-container th, body.ccc .table-container td { border-color: rgba(203,213,225,.4); }
+		body.ccc .table-container thead tr.bg-indigo-50, body.ccc .table-container thead th.bg-gray-100 { background-color: #3f5177; }
+		body.ccc .table-container thead th.text-green-700 { color: #86efac; }
+		body.ccc .table-container thead th.text-indigo-700 { color: #e0e7ff; }
+		body.ccc .table-container tbody tr.bg-white { background-color: #35466a; }
+		body.ccc .table-container tbody tr.bg-white:hover { background-color: #40547e; }
+		body.ccc .table-container tbody td.bg-gray-50 { background-color: #2c3a59; }
+		body.ccc .table-container tbody tr.bg-yellow-200 { background-color: #5c4e14; }
+		body.ccc .table-container tbody td.text-red-600, body.ccc .table-container tbody div.text-red-600 { color: #ffa8a8; }
+		body.ccc .table-container tbody td.text-green-700 { color: #86efac; }
+		body.ccc .table-container tbody td.text-blue-600 { color: #93dcff; }
+		body.ccc .table-container tbody td.text-gray-300 { color: #a3b3cf; }
+		body.ccc .table-container tbody td.bg-yellow-50 { background-color: #6b5d1c; color: #bbf7d0; }
+		body.ccc .table-container tbody .text-blue-700 { color: #dbeafe; }
+		body.ccc .table-container tbody button.bg-gray-200, body.ccc .table-container tbody button.bg-gray-100 { background-color: #56698f; color: #fff; }
+		body.ccc .table-container input[type=number] { background-color: #f8fafc; color: #0f172a; border-color: #cbd5e1; color-scheme: light; }
+		body.ccc .table-container input.input-card { font-weight: 700; }
+		body.ccc .table-container input.input-card.bg-red-100 { background-color: #fecaca; color: #991b1b; border-color: #f87171; }
+		body.ccc .table-container input.input-card.bg-red-600 { background-color: #dc2626; color: #fff; border-color: #fde047; }
+		body.ccc .table-container input.input-card.bg-gray-800 { background-color: #111827; color: #f87171; border-color: #ef4444; }
+		body.ccc .table-container input.input-card.bg-yellow-50 { background-color: #fde047; color: #14532d; border-color: #eab308; }
 	</style>
 	<link rel="stylesheet" href="assets/ccc.css">
 	<style>
