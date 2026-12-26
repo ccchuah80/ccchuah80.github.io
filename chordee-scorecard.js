@@ -380,19 +380,6 @@ function gameHandler() {
 			return { amount: sort(amt), wins: sort(wins) };
 		},
 
-		exportData() {
-			let csv = "Time,Round," + this.settings.players.join(",") + ",Final_" + this.settings.players.join(",Final_") + ",D3Win\n";
-			this.rows.forEach((r, i) => {
-				csv += `${r.time},${i+1},${r.cards.join(",")},${r.results.join(",")},${r.isDouble ? 'YES' : 'NO'}\n`;
-			});
-			const blob = new Blob([csv], { type: 'text/csv' });
-			const url = window.URL.createObjectURL(blob);
-			const a = document.createElement('a');
-			a.href = url;
-			a.download = `AlgoResults_${new Date().toISOString().slice(0,10)}.csv`;
-			a.click();
-		},
-
 		async captureTable() {
 			const container = document.querySelector('.table-container');
 			const table = container.querySelector('table');

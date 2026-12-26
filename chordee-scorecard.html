@@ -393,7 +393,6 @@
 		</div>
 		<div class="mt-2 border-t pt-2 flex flex-wrap justify-center gap-3">
 			<button @click="showSummary = true" class="bg-green-600 text-white px-6 py-1 rounded-lg font-bold hover:bg-green-700 shadow-md">Summary</button>
-			<button @click="exportData()" class="bg-slate-700 text-white px-4 py-1 rounded-lg font-bold hover:bg-slate-800 shadow-md">Export CSV</button>
 			<button @click="saveToHistory()" :disabled="historyBusy || !hasResult" :title="hasResult ? '' : 'Score a round with a winner first'" class="disabled:opacity-40 disabled:cursor-not-allowed bg-blue-500 text-white px-4 py-1 rounded-lg font-bold hover:bg-blue-600 shadow-md">☁️ Save History</button>
 			<a href="chordee-history.html" class="bg-indigo-600 text-white px-4 py-1 rounded-lg font-bold hover:bg-indigo-700 shadow-md">📜 View History</a>
 			<button @click="resetGame()" class="bg-red-600 text-white px-8 py-1 rounded-lg font-bold hover:bg-red-700 transition border border-red-200">RESET</button>

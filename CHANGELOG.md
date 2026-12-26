@@ -19,6 +19,7 @@ Newest changes are at the top. Dates are in Malaysia time (UTC+8).
 - Scorecard maths checked and fixed: a round is scored only when all 4 card counts are filled in and exactly one player has 0 (half-typed rows or two 0s no longer score); a blank BASE / threshold box no longer breaks the totals (blank threshold = off); round-up ignores tiny floating-point errors (e.g. weight 0.2 side bets); "Other Amount" ignores blank or 0.
 
 ### Changed
+- **Chor Dai Dee Scorecard**: removed the **Export CSV** button.
 - **Main Menu**: the two Chor Dai Dee cards are now one (3 / 4 players), and the Feedback list has one Scorecard entry.
 - **Win the Square Hall of Fame**: each recorded win now shows the board size, e.g. “Alex beat Ben (5×5 board · vs Hard bot)”.
 - **Dots Hall of Fame**: each recorded win now shows how much of the board both sides held, e.g. “Alex beat Ben (52.3% vs 30.1% of the board · vs Hard bot)”.
