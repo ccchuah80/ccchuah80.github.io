@@ -5,6 +5,25 @@ Newest changes are at the top. Dates are in Malaysia time (UTC+8).
 
 ---
 
+## 2026-12-26
+
+### Added
+- **Scorecard history viewer** (`chordee-history.html`, opened with **📜 View History** on the scorecard; not linked from the Main Menu): asks for name + passcode and shows only that name’s games (players listed from biggest winner to loser, boxed winner and Total row, collapsible leaderboard).
+- **3 players in the Chor Dai Dee Scorecard**: a 3 / 4 players switch next to the theme button replaces the separate ChorDeeCalcfor3 page. Each mode keeps its own game, names and settings (games from the old 3-player page carry over). 3-player defaults: 17 cards, x2 ≥10, x3 ≥15, x4 ≥17. The footer no longer shows x4 as “N/A” at 17.
+- **Private Scorecard history** (`chordee-history.gs`): **☁️ Save History** asks each scorekeeper to create a unique name and a passcode (or sign in). Games are encrypted in the browser before they reach the Google Sheet, so only the name and passcode can open them. A forgotten passcode cannot be recovered.
+- Scorecard warns when a round has two or more 0s, or all cards are filled with no 0 (the card boxes turn red, the round is not scored, and Save History waits until it is fixed).
+- **☁️ Save History** stays greyed out until at least one round has a winner, so games with no result are not saved.
+- Scorecard rules box: ♦3 (拉尾) now says it doubles only the payments to the winner, not side bets (the scoring itself is unchanged).
+- Scorecard fixes: bonus points now count as soon as they are typed; player names are saved as soon as they are typed.
+- **Chor Dai Dee Scorecard** moved into this site (`chordee-scorecard.html` + `chordee-scorecard.js`, was the separate ChorDeeCalc page). New CCC dark theme with the Main Menu button; the original red–yellow look is kept as **🧧 Classic** (button at the top right, remembered on this device). Table sizes and font sizes are unchanged. Saved games carry over (same storage). Main Menu card now opens the new page.
+- Scorecard maths checked and fixed: a round is scored only when all 4 card counts are filled in and exactly one player has 0 (half-typed rows or two 0s no longer score); a blank BASE / threshold box no longer breaks the totals (blank threshold = off); round-up ignores tiny floating-point errors (e.g. weight 0.2 side bets); "Other Amount" ignores blank or 0.
+
+### Changed
+- **Main Menu**: the two Chor Dai Dee cards are now one (3 / 4 players), and the Feedback list has one Scorecard entry.
+- **Win the Square Hall of Fame**: each recorded win now shows the board size, e.g. “Alex beat Ben (5×5 board · vs Hard bot)”.
+- **Dots Hall of Fame**: each recorded win now shows how much of the board both sides held, e.g. “Alex beat Ben (52.3% vs 30.1% of the board · vs Hard bot)”.
+- **Main Menu header**: the CCC logo and "CCC Apps" now sit on one line, centred. When you scroll down they shrink into a small bar pinned at the top (centred on computers, top-left on phones so it stays clear of the clock) while the rest of the page scrolls; scrolling back to the top restores the full-size title. Tap the bar to jump back to the top. The shrink follows the scroll position (transform only), so it is smooth in Safari too.
+
 ## 2026-12-25
 
 ### Changed

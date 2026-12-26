@@ -29,6 +29,19 @@
   }
   h1{font-family:'Fredoka','Plus Jakarta Sans',sans-serif;font-weight:600;font-size:clamp(28px,5vw,40px);letter-spacing:0}
   header p{color:var(--muted);margin-top:6px}
+  /* ===== Logo + title on one line; shrinks into a bar pinned at the top when you scroll =====
+     The size follows the scroll position (only `transform` changes), so it stays smooth in Safari. */
+  .brand-slot{display:flex;justify-content:center}          /* keeps the space so the page doesn't jump */
+  .brand{display:inline-flex;align-items:center;gap:16px;z-index:48;isolation:isolate;
+    transform-origin:0 0;will-change:transform}
+  .brand.pinned{position:fixed}                               /* placed by the script below */
+  .brand .logo{margin:0;flex:none}
+  .brand h1{white-space:nowrap;line-height:1.15}
+  .brand::before{content:"";position:absolute;inset:-10px -30px -10px -10px;border-radius:999px;z-index:-1;
+    background:rgba(15,18,32,.86);border:2px solid var(--line);box-shadow:0 10px 30px #0008;
+    opacity:var(--p,0);pointer-events:none}
+  .brand.small{cursor:pointer}
+  @media (max-width:600px){ .brand{gap:12px} }
   .tools{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:24px 0 8px}
   .search{
     flex:1 1 260px;max-width:380px;padding:11px 14px;border-radius:12px;border:1px solid var(--line);
@@ -304,8 +317,12 @@
 
 <div class="wrap">
   <header>
-    <div class="logo">CCC</div>
-    <h1>CCC Apps</h1>
+    <div class="brand-slot" id="brandSlot">
+      <div class="brand" id="brand" title="CCC Apps">
+        <div class="logo">CCC</div>
+        <h1>CCC Apps</h1>
+      </div>
+    </div>
     <p>Scorecards, game trackers, prediction pools &amp; handy calculators</p>
     <div class="tools">
       <input class="search" id="q" type="search" placeholder="Search apps…" aria-label="Search apps">
@@ -386,17 +403,11 @@
   <section class="games" data-cat="games">
     <h2>Card Games &amp; Scorekeeping</h2>
     <div class="grid">
-      <a class="card games" href="https://ccchuah80.github.io/ChorDeeCalc/">
+      <a class="card games" href="chordee-scorecard.html">
         <div class="icon">🂡</div>
         <div><h3>Chor Dai Dee Scorecard <span class="arrow">→</span></h3>
-          <p>Score 锄大D games with multipliers, side bets, bonuses and a running leaderboard.</p>
-          <span class="tag">4 players</span></div>
-      </a>
-      <a class="card games" href="https://ccchuah80.github.io/ChorDeeCalcfor3/">
-        <div class="icon">🃏</div>
-        <div><h3>Chor Dai Dee for 3 <span class="arrow">→</span></h3>
-          <p>The 3-player version of the 锄大D scorecard: cards left, multipliers, side bets and winnings.</p>
-          <span class="tag">3 players</span></div>
+          <p>Score 3 or 4 player 锄大D games with multipliers, side bets, bonuses and a running leaderboard.</p>
+          <span class="tag">3 / 4 players</span></div>
       </a>
       <a class="card games" href="https://ccchuah80.github.io/Cow-culator/">
         <div class="icon">🐮</div>
@@ -513,7 +524,6 @@
               <option>Cannon Duel</option>
               <option>Capture 'em All</option>
               <option>Chor Dai Dee Scorecard</option>
-              <option>Chor Dai Dee for 3</option>
               <option>CNY Ngao Master</option>
               <option>Poker Tracker</option>
               <option>World Cup 2026 Pool</option>
@@ -1031,6 +1041,10 @@
   //   [app name, 'Added' | 'Rebuild' | 'Updated', page link (optional), 'beta' (optional)]
   // (The full details stay in CHANGELOG.md.)
   const CHANGES = [
+    { date: '2026-12-26', items: [
+      ['Chor Dai Dee Scorecard', 'Rebuild', 'chordee-scorecard.html'],
+      ['Chor Dai Dee for 3', 'Rebuild', 'chordee-scorecard.html?players=3'],
+      ['Main Menu', 'Updated'] ] },
     { date: '2026-12-24', items: [
       ['Cannon Duel', 'Added', 'cannon-duel.html'],
       ['Capture \'em All', 'Added', 'capture-em-all.html'],
@@ -1067,8 +1081,8 @@
       ['Pickleball Betting Pool', 'Added', 'https://ccchuah80.github.io/BettingPool/'],
       ['IAL UMS Converter (by FriendlyFexr)', 'Added', 'https://friendlyfexr.github.io/IAL-Scorer/'] ] },
     { date: '2026-Spring', items: [
-      ['Chor Dai Dee Scorecard', 'Added', 'https://ccchuah80.github.io/ChorDeeCalc/'],
-      ['Chor Dai Dee for 3', 'Added', 'https://ccchuah80.github.io/ChorDeeCalcfor3/'],
+      ['Chor Dai Dee Scorecard', 'Added', 'chordee-scorecard.html'],
+      ['Chor Dai Dee for 3', 'Added', 'chordee-scorecard.html?players=3'],
       ['CNY Ngao Master', 'Added', 'https://ccchuah80.github.io/Cow-culator/'],
       ['TNB Electricity Bill', 'Added', 'https://ccchuah80.github.io/MyTNBCalc/'] ] }
   ];
@@ -1158,6 +1172,49 @@
 <script>
   window.HOF?.preload([['Cannon Duel', true], ['Cannon Duel', false], ['Double Layer Tic-Tac-Toe', true], ['Dots (Tochki)', true], ['Win the Square', true],
     ["Capture 'em All", false], ['Fix the L-Block (Easy)', false], ['Fix the L-Block (Medium)', false], ['Fix the L-Block (Difficult)', false]]);
+</script>
+<script>
+  // Logo + title: shrink smoothly into a small bar pinned at the top as you scroll down,
+  // and grow back as you scroll to the top. Tap the bar to jump to the top.
+  (() => {
+    const slot = document.getElementById('brandSlot'), brand = document.getElementById('brand');
+    const RANGE = 90;                 // px of scrolling over which it shrinks
+    let home = null, ticking = false;
+    const phone = () => window.matchMedia('(max-width:600px)').matches;
+    // measure the full-size position (where it sits at the top of the page)
+    const measure = () => {
+      brand.classList.remove('pinned'); brand.style.cssText = '';
+      slot.style.height = '';
+      const r = brand.getBoundingClientRect();
+      home = { x: r.left, y: r.top + window.scrollY, w: r.width, h: r.height };
+      slot.style.height = r.height + 'px';
+      brand.classList.add('pinned');
+      brand.style.left = home.x + 'px'; brand.style.top = home.y + 'px';
+      draw();
+    };
+    const draw = () => {
+      ticking = false;
+      if (!home) return;
+      const p = Math.min(1, Math.max(0, window.scrollY / RANGE));
+      const k = 1 - p * (phone() ? 0.42 : 0.47);                     // final size ≈ 55% (≈ 58% on phones)
+      const topGap = phone() ? 16 : 12;
+      const targetY = topGap - home.y;                                // pinned near the top
+      const dy = Math.max(targetY, -window.scrollY) ;                 // follows the page until it reaches the top gap
+      const targetX = phone() ? 14 + 10 - home.x                      // phone: move to the left, clear of the clock
+                              : home.w * (1 - k) / 2;                 // computer: stay centred
+      const dx = targetX * p;
+      brand.style.transform = `translate3d(${dx}px,${dy}px,0) scale(${k})`;
+      brand.style.setProperty('--p', p.toFixed(3));
+      brand.classList.toggle('small', p > 0.6);
+    };
+    const onScroll = () => { if (!ticking) { ticking = true; requestAnimationFrame(draw); } };
+    addEventListener('scroll', onScroll, { passive: true });
+    addEventListener('resize', () => requestAnimationFrame(measure));
+    measure();
+    document.fonts && document.fonts.ready.then(() => requestAnimationFrame(measure));
+    addEventListener('load', () => requestAnimationFrame(measure));
+    brand.addEventListener('click', () => { if (brand.classList.contains('small')) window.scrollTo({ top: 0, behavior: 'smooth' }); });
+  })();
 </script>
 </body>
 </html>

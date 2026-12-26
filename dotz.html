@@ -2086,8 +2086,14 @@
 
     // --- Modal Controls ---
     function showGameOverModal(winner, stats) {
-      if (winner !== 'DRAW') window.HOF?.matchEnd({ game: 'Dots (Tochki)', winner, botSeat: bot.on && !isOnlineMatch() ? botSide() : null,
-        online: isOnlineMatch(), mySeat: net.localSeat, detail: isOnlineMatch() ? 'online' : bot.on ? `vs ${(BOT_LEVELS[bot.level] || BOT_LEVELS[1]).name} bot` : 'same device' });
+      if (winner !== 'DRAW') {
+        // Hall of Fame: how much of the board each side held, then where it was played
+        const share = s => stats && stats.totalPoints ? ((stats[s].total / stats.totalPoints) * 100).toFixed(1) + '%' : '';
+        const board = share('P1') ? `${share(winner)} vs ${share(winner === 'P1' ? 'P2' : 'P1')} of the board · ` : '';
+        window.HOF?.matchEnd({ game: 'Dots (Tochki)', winner, botSeat: bot.on && !isOnlineMatch() ? botSide() : null,
+          online: isOnlineMatch(), mySeat: net.localSeat,
+          detail: board + (isOnlineMatch() ? 'online' : bot.on ? `vs ${(BOT_LEVELS[bot.level] || BOT_LEVELS[1]).name} bot` : 'same device') });
+      }
       const modal = document.getElementById('gameOverModal');
       const title = document.getElementById('gameOverTitle');
       const subtitle = document.getElementById('gameOverSubtitle');

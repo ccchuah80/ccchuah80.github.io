@@ -486,7 +486,7 @@
 
     function finishGame() {
       if (state.winner !== 'DRAW') window.HOF?.matchEnd({ game: 'Win the Square', winner: state.winner, botSeat: state.vsBot && !isOnlineMatch() ? (state.human === 'P1' ? 'P2' : 'P1') : null,
-        online: isOnlineMatch(), mySeat: net.localSeat, detail: isOnlineMatch() ? 'online' : state.vsBot ? `vs ${BOT_LEVELS[state.level].name} bot` : 'same device' });
+        online: isOnlineMatch(), mySeat: net.localSeat, detail: `${state.R}×${state.C} board · ` + (isOnlineMatch() ? 'online' : state.vsBot ? `vs ${BOT_LEVELS[state.level].name} bot` : 'same device') });
       setTimeout(() => {
         playSound(state.winner === 'DRAW' ? 'select' : 'win');
         const w = state.winner, t = w === 'DRAW' ? null : theme(w);

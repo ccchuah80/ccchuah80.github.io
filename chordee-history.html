@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="robots" content="noindex, nofollow">
+	<meta name="theme-color" content="#0f172a">
+	<title>Chor Dai Dee History - by CCC</title>
+	<link rel="stylesheet" href="assets/ccc.css">
+	<style>
+		main { max-width: 860px; margin: 0 auto; padding: 12px; }
+		[hidden] { display: none !important; }
+		.panel { border: 1px solid var(--ccc-border); border-radius: 12px; background: rgba(30,41,59,.72); padding: 12px; margin-bottom: 12px; }
+		h2 { font-size: 15px; margin: 0 0 8px; }
+		form { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+		#name, #key { background: #0f172a; color: #f1f5f9; border: 1px solid var(--ccc-border); border-radius: 8px; padding: 8px 10px; font-size: 16px; flex: 1; min-width: 180px; }
+		.muted { color: var(--ccc-muted); font-size: 12px; }
+		.scroll { overflow-x: auto; }
+		table { width: 100%; border-collapse: collapse; font-size: 13px; }
+		th, td { padding: 6px 8px; border-bottom: 1px solid rgba(148,163,184,.2); text-align: right; white-space: nowrap; }
+		th:first-child, td:first-child { text-align: left; }
+		.up { color: #34d399; } .down { color: #f87171; }
+		.name { color: #60a5fa; font-weight: 600; }
+		details.board { margin-top: 12px; }
+		/* every score sits in the same size box; only the winner's is drawn */
+		.cell { display: inline-block; min-width: 46px; padding: 2px 8px; border: 2px solid transparent; border-radius: 10px; }
+		.cell.win { border-color: #facc15; background: rgba(250,204,21,.12); }
+		tr.total td { font-weight: 700; border-top: 2px solid rgba(148,163,184,.5); border-bottom: 0; }
+		tr.total td span { padding: 0 10px; }
+		details { border: 1px solid var(--ccc-border); border-radius: 10px; margin-bottom: 8px; background: rgba(15,23,42,.6); }
+		summary { cursor: pointer; padding: 10px 12px; }
+		details .scroll { padding: 0 8px 8px; }
+		.scores { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 4px; font-size: 13px; }
+		.filters { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+	</style>
+</head>
+<body class="ccc">
+	<header class="ccc-topbar">
+		<a class="ccc-home" href="index.html" title="Back to Main Menu"><span class="ccc-logo">CCC</span><span class="ccc-home-arrow">←</span><span class="ccc-home-text">Main Menu</span></a>
+		<div class="ccc-pagetitle">Chor Dai Dee History<small>锄大D · saved games</small></div>
+		<div class="ccc-actions">
+			<a class="ccc-btn ccc-btn-sm" href="chordee-scorecard.html">🂡 Scorecard</a>
+		</div>
+	</header>
+	<main>
+		<section class="panel" id="gate">
+			<h2>Your history name and passcode</h2>
+			<form id="form">
+				<input id="name" maxlength="20" placeholder="Name" aria-label="Name" autocomplete="username" autocapitalize="off" required>
+				<input type="password" id="key" placeholder="Passcode" autocomplete="current-password" aria-label="History passcode" required>
+				<button class="ccc-btn ccc-btn-primary" id="load" type="submit">View history</button>
+			</form>
+		</section>
+		<p class="muted" id="status" role="status"></p>
+		<div id="results" hidden>
+			<div class="filters" id="filters">
+				<button class="ccc-btn ccc-btn-sm ccc-btn-primary" type="button" data-seats="0">All games</button>
+				<button class="ccc-btn ccc-btn-sm" type="button" data-seats="3">3 players</button>
+				<button class="ccc-btn ccc-btn-sm" type="button" data-seats="4">4 players</button>
+				<button class="ccc-btn ccc-btn-sm" type="button" id="refresh">↻ Refresh</button>
+				<button class="ccc-btn ccc-btn-sm" type="button" id="out">Sign out</button>
+			</div>
+			<section>
+				<h2>Games</h2>
+				<div id="games"></div>
+			</section>
+			<details class="board">
+				<summary><strong>Leaderboard</strong></summary>
+				<div class="scroll"><table id="board"></table></div>
+			</details>
+		</div>
+	</main>
+
+	<!-- gives CD_HISTORY_URL, so the web app link lives in one place -->
+	<script src="chordee-scorecard.js"></script>
+	<script>
+	(function () {
+		var $ = function (id) { return document.getElementById(id); };
+		var games = [], seats = 0, name = '', keys = null;
+
+		// every value comes from the sheet, so it is only ever set as text (never as HTML)
+		function el(tag, text, cls) {
+			var n = document.createElement(tag);
+			if (text !== undefined) n.textContent = text;
+			if (cls) n.className = cls;
+			return n;
+		}
+		var num = function (v) { var x = parseFloat(String(v).replace(/,/g, '')); return isFinite(x) ? x : 0; };
+		var round2 = function (v) { return Math.round(v * 100) / 100; };
+		var signed = function (v) { return (v > 0 ? '+' : '') + round2(v); };
+		var tone = function (v) { return v > 0 ? 'up' : v < 0 ? 'down' : ''; };
+		function row(cells, tag) {
+			var tr = el('tr');
+			cells.forEach(function (c) { tr.appendChild(c instanceof Node ? c : el(tag || 'td', c)); });
+			return tr;
+		}
+
+		// each saved game is unlocked here with the passcode's key
+		async function parse(list) {
+			var out = [];
+			for (var i = 0; i < list.length; i++) {
+				try {
+					var g = await cdDecrypt(keys.enc, list[i].data), rounds = {};
+					g.rounds.forEach(function (r) {
+						rounds[r.n] = { n: r.n, time: r.time, d3: r.d3, seats: g.players.map(function (p, k) {
+							return { name: p, cards: String(r.cards[k]), score: num(r.scores[k]), bonus: num(r.bonus[k]) };
+						}) };
+					});
+					out.push({ saved: new Date(list[i].saved).toLocaleString('en-GB'), at: list[i].saved, date: g.date, seats: g.players.length,
+						players: g.players.map(function (p, k) { return { name: p, total: num(g.totals[k]) }; }), settings: g.settings, rounds: rounds });
+				} catch (e) { console.error('A saved game could not be read:', e); }
+			}
+			return out.sort(function (a, b) { return a.at < b.at ? 1 : -1; }); // newest save first
+		}
+
+		function render() {
+			var shown = games.filter(function (g) { return !seats || g.seats === seats; });
+
+			var people = {};
+			shown.forEach(function (g) {
+				var person = function (name) {
+					var k = String(name).trim().toLowerCase();
+					return people[k] = people[k] || { name: name, games: 0, wins: 0, total: 0 };
+				};
+				g.players.forEach(function (p) { var x = person(p.name); x.games++; x.total += p.total; });
+				Object.values(g.rounds).forEach(function (r) {
+					r.seats.forEach(function (s) { if (String(s.cards) === '0') person(s.name).wins++; });
+				});
+			});
+			var board = $('board');
+			board.textContent = '';
+			board.appendChild(row(['Player', 'Total', 'Games', 'Rounds won'], 'th'));
+			Object.values(people).sort(function (a, b) { return b.total - a.total; }).forEach(function (p, i) {
+				board.appendChild(row([(i + 1) + '. ' + p.name, el('td', signed(p.total), tone(p.total)), p.games, p.wins]));
+			});
+
+			var wrap = $('games');
+			wrap.textContent = '';
+			shown.forEach(function (g) {
+				var d = el('details'), s = el('summary');
+				var rounds = Object.values(g.rounds).sort(function (a, b) { return a.n - b.n; });
+				s.appendChild(el('strong', (g.date || g.saved) + ' · ' + g.seats + ' players · ' + rounds.length + ' round(s)'));
+				var scores = el('div', undefined, 'scores');
+				// biggest winner first, biggest loser last
+				g.players.slice().sort(function (a, b) { return b.total - a.total; }).forEach(function (p) {
+					var item = el('span');
+					item.appendChild(el('span', p.name, 'name'));
+					item.appendChild(document.createTextNode(' '));
+					item.appendChild(el('strong', signed(p.total), tone(p.total)));
+					scores.appendChild(item);
+				});
+				s.appendChild(scores);
+				d.appendChild(s);
+
+				var box = el('div', undefined, 'scroll'), t = el('table');
+				t.appendChild(row(['Round'].concat(g.players.map(function (p) { return p.name; })), 'th'));
+				rounds.forEach(function (r) {
+					var cells = [r.n + (r.time ? ' · ' + r.time : '') + (r.d3 ? ' ♦3' : '')];
+					r.seats.forEach(function (x) {
+						var td = el('td'), won = String(x.cards) === '0';
+						var cell = el('div', undefined, won ? 'cell win' : 'cell');
+						if (won) cell.title = 'Winner';
+						cell.appendChild(el('div', signed(x.score), tone(x.score)));
+						cell.appendChild(el('div', (x.cards === '' ? '–' : x.cards) + (x.bonus ? ', bonus ' + signed(x.bonus) : ''), 'muted'));
+						td.appendChild(cell);
+						cells.push(td);
+					});
+					t.appendChild(row(cells));
+				});
+				// added up from the rounds above; flags it if the sheet's saved total says otherwise
+				var foot = row(['Total'].concat(g.players.map(function (p, i) {
+					var sum = round2(rounds.reduce(function (a, r) { return a + (r.seats[i] ? r.seats[i].score : 0); }, 0));
+					var td = el('td');
+					td.appendChild(el('span', signed(sum), tone(sum)));
+					if (Math.abs(sum - p.total) > 0.05) td.appendChild(el('div', '⚠️ summary says ' + signed(p.total), 'muted'));
+					return td;
+				})));
+				foot.className = 'total';
+				t.appendChild(foot);
+				box.appendChild(t);
+				box.appendChild(el('p', 'Settings: ' + g.settings + ' · saved ' + g.saved, 'muted'));
+				d.appendChild(box);
+				wrap.appendChild(d);
+			});
+			$('status').textContent = shown.length ? shown.length + ' game(s)' : 'No saved games yet.';
+		}
+
+		async function load() {
+			$('status').textContent = 'Loading…';
+			$('load').disabled = true;
+			try {
+				if (!keys) keys = await cdKeys(name, $('key').value);
+				var out = await cdCall({ action: 'list', name: name, auth: keys.auth });
+				if (!out.ok) { keys = null; $('status').textContent = '⚠️ ' + (CD_WHY[out.error] || out.error); return; }
+				games = await parse(out.games);
+				$('key').value = '';
+				$('gate').hidden = true;
+				$('results').hidden = false;
+				render();
+			} catch (e) {
+				keys = null;
+				$('status').textContent = '⚠️ Could not reach the history. Check the internet connection.';
+			} finally {
+				$('load').disabled = false;
+			}
+		}
+
+		var known = cdAccount();
+		if (known) $('name').value = known.name;
+		$('form').onsubmit = function (e) { e.preventDefault(); name = CD_CLEAN_NAME($('name').value); keys = null; load(); };
+		$('refresh').onclick = load;
+		$('out').onclick = function () { location.reload(); };
+		document.querySelectorAll('[data-seats]').forEach(function (b) {
+			b.onclick = function () {
+				seats = +b.dataset.seats;
+				document.querySelectorAll('[data-seats]').forEach(function (o) { o.classList.toggle('ccc-btn-primary', o === b); });
+				render();
+			};
+		});
+	})();
+	</script>
+</body>
+</html>
