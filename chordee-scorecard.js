@@ -171,6 +171,11 @@ function gameHandler() {
 			return '';
 		},
 
+		// a round has something to show only once it has a winner or bonus points
+		hasRecord(row) {
+			return this.winnerOf(row) !== -1 || this.hasSpecialValues(row);
+		},
+
 		calculateRow(index) {
 			let row = this.rows[index];                
 			let r = CD_ZEROS();

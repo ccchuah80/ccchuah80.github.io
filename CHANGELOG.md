@@ -5,6 +5,16 @@ Newest changes are at the top. Dates are in Malaysia time (UTC+8).
 
 ---
 
+## 2026-12-27
+
+### Changed
+- **Chor Dai Dee Scorecard**: the yellow winner highlight in Game Results is off while a row has an invalid winner entry.
+- **Chor Dai Dee Scorecard**: a row warning now takes the place of the Special box contents, so the row height no longer jumps.
+- **Chor Dai Dee Scorecard (dark theme)**: brighter yellow winner block, more vibrant score colours, and a clearer delete button (red with a white bin).
+- **Chor Dai Dee Scorecard**: Game Results stay blank, instead of showing 0, until a round has a winner or bonus points.
+
+---
+
 ## 2026-12-26
 
 ### Added

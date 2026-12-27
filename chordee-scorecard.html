@@ -130,25 +130,27 @@
 		body.ccc .table-container { border-color: rgba(203,213,225,.55); }
 		body.ccc .table-container th, body.ccc .table-container td { border-color: rgba(203,213,225,.4); }
 		body.ccc .table-container thead tr.bg-indigo-50, body.ccc .table-container thead th.bg-gray-100 { background-color: #3f5177; }
-		body.ccc .table-container thead th.text-green-700 { color: #86efac; }
-		body.ccc .table-container thead th.text-indigo-700 { color: #e0e7ff; }
+		body.ccc .table-container thead th.text-green-700 { color: #3dff8f; }
+		body.ccc .table-container thead th.text-indigo-700 { color: #4fe3ff; }
 		body.ccc .table-container tbody tr.bg-white { background-color: #35466a; }
 		body.ccc .table-container tbody tr.bg-white:hover { background-color: #40547e; }
 		body.ccc .table-container tbody td.bg-gray-50 { background-color: #2c3a59; }
 		body.ccc .table-container tbody tr.bg-yellow-200 { background-color: #5c4e14; }
-		body.ccc .table-container tbody td.text-red-600, body.ccc .table-container tbody div.text-red-600 { color: #ffa8a8; }
-		body.ccc .table-container tbody td.text-green-700 { color: #86efac; }
-		body.ccc .table-container tbody td.text-blue-600 { color: #93dcff; }
+		body.ccc .table-container tbody td.text-red-600, body.ccc .table-container tbody div.text-red-600 { color: #ff6b6b; }
+		body.ccc .table-container tbody td.text-green-700 { color: #2bff88; }
+		body.ccc .table-container tbody td.text-blue-600 { color: #33e1ff; }
 		body.ccc .table-container tbody td.text-gray-300 { color: #a3b3cf; }
-		body.ccc .table-container tbody td.bg-yellow-50 { background-color: #6b5d1c; color: #bbf7d0; }
+		body.ccc .table-container tbody td.bg-yellow-50 { background-color: #ffe600; color: #064e24; border-color: #fff27a; font-weight: 800; }
 		body.ccc .table-container tbody .text-blue-700 { color: #dbeafe; }
-		body.ccc .table-container tbody button.bg-gray-200, body.ccc .table-container tbody button.bg-gray-100 { background-color: #56698f; color: #fff; }
+		body.ccc .table-container tbody button.bg-gray-200 { background-color: #56698f; color: #fff; }
+		body.ccc .table-container tbody button.bg-gray-100 { background-color: #ef4444; color: #fff; }
+		body.ccc .table-container tbody button.bg-gray-100:hover { background-color: #dc2626; }
 		body.ccc .table-container input[type=number] { background-color: #f8fafc; color: #0f172a; border-color: #cbd5e1; color-scheme: light; }
 		body.ccc .table-container input.input-card { font-weight: 700; }
 		body.ccc .table-container input.input-card.bg-red-100 { background-color: #fecaca; color: #991b1b; border-color: #f87171; }
 		body.ccc .table-container input.input-card.bg-red-600 { background-color: #dc2626; color: #fff; border-color: #fde047; }
 		body.ccc .table-container input.input-card.bg-gray-800 { background-color: #111827; color: #f87171; border-color: #ef4444; }
-		body.ccc .table-container input.input-card.bg-yellow-50 { background-color: #fde047; color: #14532d; border-color: #eab308; }
+		body.ccc .table-container input.input-card.bg-yellow-50 { background-color: #ffe600; color: #064e24; border-color: #ffb300; }
 	</style>
 	<link rel="stylesheet" href="assets/ccc.css">
 	<style>
@@ -341,29 +343,36 @@
 									:class="{
 									'text-red-600': row.results[pIdx] < 0,
 									'text-gray-300': row.results[pIdx] === 0,
-									'bg-yellow-50 text-green-700 border-2 border-yellow-400 shadow-md rounded-lg': row.cards[pIdx] === 0,
+									'bg-yellow-50 text-green-700 border-2 border-yellow-400 shadow-md rounded-lg': row.cards[pIdx] === 0 && !rowError(row),
 									'text-blue-600': row.cards[pIdx] !== 0 && row.results[pIdx] > 0
 									}"
-									x-text="row.results[pIdx] % 1 === 0 ? row.results[pIdx] : row.results[pIdx].toFixed(2)">
+									x-text="!hasRecord(row) ? '' : row.results[pIdx] % 1 === 0 ? row.results[pIdx] : row.results[pIdx].toFixed(2)">
 								</td>
 							</template>
-							<td class="p-1 border text-center space-y-1">
-								<div x-show="rowError(row)" x-cloak x-text="'⚠️ ' + rowError(row)" role="alert" class="text-[10px] font-bold text-red-600"></div>
-								<div class="flex items-center justify-center gap-1">
-									<label class="flex items-center text-[9px] bg-red-50 text-blue-700 rounded-sm px-1 py-0.5 cursor-pointer hover:bg-red-100">
-										<input type="checkbox" x-model="row.isDouble" @change="calculateRow(rIndex)" class="mr-1 scale-75">Win with♦️3拉尾
-									</label>
-									<button @click="deleteRow(rIndex)" class="text-[10px] bg-gray-100 hover:bg-red-600 hover:text-white px-1 py-0.5 rounded transition">🗑️</button>
-								</div>
-								<button @click="row.showSpecial = !row.showSpecial; calculateRow(rIndex)" 
-										:class="hasSpecialValues(row) ? 'bg-red-600 text-white font-bold' : 'bg-gray-200 text-gray-600'"
-										class="text-[10px] px-2 py-0.5 rounded w-full transition-colors uppercase tracking-tighter">Bonus!! 同花顺/四条
-								</button>
-								<div x-show="row.showSpecial" class="mt-1 flex gap-1 justify-center animate-in fade-in" x-cloak>
-									<template x-for="pIdx in seats">
-										<input type="number" x-model.number="row.special[pIdx]" @input="calculateRow(rIndex)" 
-											   class="w-8 text-[10px] border border-orange-300 rounded text-center no-spinner bg-white">
-									</template>
+							<td class="p-1 border text-center">
+								<div class="relative">
+									<!-- hidden (not removed) while there is a warning, so the row keeps its height -->
+									<div class="space-y-1" :class="rowError(row) ? 'invisible' : ''">
+										<div class="flex items-center justify-center gap-1">
+											<label class="flex items-center text-[9px] bg-red-50 text-blue-700 rounded-sm px-1 py-0.5 cursor-pointer hover:bg-red-100">
+												<input type="checkbox" x-model="row.isDouble" @change="calculateRow(rIndex)" class="mr-1 scale-75">Win with♦️3拉尾
+											</label>
+											<button @click="deleteRow(rIndex)" class="text-[10px] bg-gray-100 hover:bg-red-600 hover:text-white px-1 py-0.5 rounded transition" title="Delete round" aria-label="Delete round"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v5M14 11v5"/></svg></button>
+										</div>
+										<button @click="row.showSpecial = !row.showSpecial; calculateRow(rIndex)" 
+												:class="hasSpecialValues(row) ? 'bg-red-600 text-white font-bold' : 'bg-gray-200 text-gray-600'"
+												class="text-[10px] px-2 py-0.5 rounded w-full transition-colors uppercase tracking-tighter">Bonus!! 同花顺/四条
+										</button>
+										<div x-show="row.showSpecial" class="mt-1 flex gap-1 justify-center animate-in fade-in" x-cloak>
+											<template x-for="pIdx in seats">
+												<input type="number" x-model.number="row.special[pIdx]" @input="calculateRow(rIndex)" 
+													   class="w-8 text-[10px] border border-orange-300 rounded text-center no-spinner bg-white">
+											</template>
+										</div>
+									</div>
+									<div x-show="rowError(row)" x-cloak role="alert" class="absolute inset-0 flex items-center justify-center px-1 text-[10px] leading-tight font-bold text-red-600">
+										<span x-text="'⚠️ ' + rowError(row)"></span>
+									</div>
 								</div>
 							</td>
 						</tr>
