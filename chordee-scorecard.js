@@ -124,9 +124,115 @@ function gameHandler() {
 				cards: Array(CD_SEATS).fill(null),
 				results: CD_ZEROS(),
 				special: CD_ZEROS(),
-				showSpecial: false,
 				isDouble: false
 			});
+		},
+
+		// Bonus window: round being edited (null when closed) and which bonus of that round.
+		// row.bonuses lists them; row.special stays their sum, which scoring and history use.
+		bonusRow: null,
+		bonusIdx: 0,
+		// quick fill for the bonus on screen: winner seat, amount per person, payer seat (null = everyone)
+		quick: { win: null, amt: 0, payer: null, applied: false },
+		quickOther: false,   // "Other…" amount box is showing
+		openBonus(rIndex, addNew = false) {
+			const row = this.rows[rIndex];
+			if (!row.bonuses) row.bonuses = this.bonusesFromTotals(row);
+			if (addNew || !row.bonuses.length) row.bonuses.push({ win: null, amt: 0, payer: null });
+			this.bonusRow = rIndex;
+			this.showBonus(addNew ? row.bonuses.length - 1 : 0);
+		},
+		// a round saved before bonuses were listed one by one only has the totals
+		bonusesFromTotals(row) {
+			const v = row.special.map(x => parseFloat(x) || 0);
+			if (v.every(x => x === 0)) return [];
+			const up = v.map((x, i) => x > 0 ? i : -1).filter(i => i >= 0);
+			const down = v.map((x, i) => x < 0 ? i : -1).filter(i => i >= 0);
+			if (up.length === 1) {
+				const win = up[0], amt = v[win] / (CD_SEATS - 1);
+				if (down.length === CD_SEATS - 1 && down.every(i => v[i] === -amt)) return [{ win, amt, payer: null }];
+				if (down.length === 1 && v[down[0]] === -v[win]) return [{ win, amt, payer: down[0] }];
+			}
+			return [{ win: null, amt: 0, payer: null, fixed: v }];   // old hand-typed values: kept as they are
+		},
+		bonusValues(b) {
+			if (b.fixed) return b.fixed;
+			const out = CD_ZEROS(), amt = parseFloat(b.amt) || 0, total = amt * (CD_SEATS - 1);
+			if (b.win === null || amt <= 0) return out;
+			for (let i = 0; i < CD_SEATS; i++) {
+				if (i === b.win) out[i] = total;
+				else if (b.payer === null) out[i] = -amt;
+				else if (i === b.payer) out[i] = -total;
+			}
+			return out;
+		},
+		showBonus(idx) {
+			this.bonusIdx = idx;
+			const b = this.rows[this.bonusRow].bonuses[idx];
+			this.quick = { win: b.win, amt: b.amt, payer: b.payer, applied: b.win !== null && b.amt > 0 };
+			this.quickOther = this.quick.applied && ![2, 5, 10].includes(b.amt);
+		},
+		sumBonuses() {
+			const row = this.rows[this.bonusRow], total = CD_ZEROS();
+			row.bonuses.forEach(b => this.bonusValues(b).forEach((v, i) => { total[i] += v; }));
+			row.special = total;
+			this.calculateRow(this.bonusRow);
+		},
+		quickApply() {
+			const q = this.quick, amt = parseFloat(q.amt) || 0;
+			if (q.win === null || (amt <= 0 && !q.applied)) return;
+			if (q.payer === q.win) q.payer = null;
+			q.applied = true;
+			this.rows[this.bonusRow].bonuses[this.bonusIdx] = { win: q.win, amt, payer: q.payer };
+			this.sumBonuses();
+		},
+		// remove the bonus on screen; a single one is just reset to blank
+		clearBonus() {
+			const list = this.rows[this.bonusRow].bonuses;
+			if (list.length > 1) list.splice(this.bonusIdx, 1);
+			else list[0] = { win: null, amt: 0, payer: null };
+			this.showBonus(Math.min(this.bonusIdx, list.length - 1));
+			this.sumBonuses();
+		},
+		closeBonus() {
+			const row = this.rows[this.bonusRow];
+			// drop entries that were never filled in
+			row.bonuses = row.bonuses.filter(b => this.bonusValues(b).some(v => v !== 0));
+			this.bonusRow = null;
+			this.save();
+		},
+		bonusTitle() {
+			const n = this.bonusIdx + 1, count = this.rows[this.bonusRow].bonuses.length;
+			const nth = n + (['st', 'nd', 'rd'][n - 1] || 'th');
+			const round = `Round ${this.bonusRow + 1}`;
+			return count > 1 ? `${round} · ${nth} bonus` : `Bonus 同花顺/四条 · ${round}`;
+		},
+		// two bonuses can cancel each other out, so look at the list as well as the totals
+		hasBonus(row) {
+			return this.hasSpecialValues(row) || (row.bonuses || []).some(b => this.bonusValues(b).some(v => v !== 0));
+		},
+		playerName(i) {
+			return String(this.settings.players[i] || '').trim() || 'Player ' + (i + 1);
+		},
+		// label for the small payer boxes: full name if short, else first 3 letters, else A/B/C/D on a clash
+		shortName(i) {
+			const cut = k => { const c = Array.from(this.playerName(k)); return c.length <= 5 ? c.join('') : c.slice(0, 3).join(''); };
+			const mine = cut(i);
+			for (let k = 0; k < CD_SEATS; k++) {
+				if (k !== i && cut(k).toLowerCase() === mine.toLowerCase()) return 'ABCD'[i];
+			}
+			return mine;
+		},
+		quickLine() {
+			const q = this.quick, amt = parseFloat(q.amt) || 0;
+			if (q.win === null || amt <= 0) return 'Pick the winner and the amount.';
+			const winner = this.playerName(q.win);
+			if (q.payer === null) return `Everyone pays ${amt} to ${winner}`;
+			return `${this.playerName(q.payer)} covers everyone's share and pays ${amt * (CD_SEATS - 1)} to ${winner}`;
+		},
+		bonusLabel(v) {
+			const n = parseFloat(v) || 0;
+			return (n > 0 ? '+' : '') + n;
 		},
 
 		hasSpecialValues(row) {

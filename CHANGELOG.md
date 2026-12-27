@@ -8,6 +8,11 @@ Newest changes are at the top. Dates are in Malaysia time (UTC+8).
 ## 2026-12-27
 
 ### Changed
+- **Chor Dai Dee Scorecard**: bonus amount buttons are now 2, 5, 10 and Other.
+- **Chor Dai Dee Scorecard**: more than one bonus per round. [+] in the row adds another; [1] [2] … in the bonus window switch between them to edit or delete each one.
+- **Chor Dai Dee Scorecard bonus quick fill**: pick the winner, the amount and who pays (everyone, or one player covering all), and the values are filled in. The manual + / − boxes were removed.
+- **Chor Dai Dee Scorecard bonus**: entered values show as boxes in place of the Bonus button; the "total must be zero" warning appears only after Done.
+- **Chor Dai Dee Scorecard**: Bonus now opens a window, so table rows keep their height.
 - **Chor Dai Dee Scorecard**: the yellow winner highlight in Game Results is off while a row has an invalid winner entry.
 - **Chor Dai Dee Scorecard**: a row warning now takes the place of the Special box contents, so the row height no longer jumps.
 - **Chor Dai Dee Scorecard (dark theme)**: brighter yellow winner block, more vibrant score colours, and a clearer delete button (red with a white bin).
