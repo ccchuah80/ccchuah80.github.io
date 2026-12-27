@@ -70,6 +70,22 @@ const CD_NUM = v => { const x = parseFloat(v); return Number.isFinite(x) ? x : 0
 const CD_LIMIT = v => { const x = parseFloat(v); return Number.isFinite(x) ? x : Infinity; };     // blank threshold → off
 const CD_UP = x => Math.ceil(Math.round(x * 1e6) / 1e6);   // 1.0000000000000002 → 1, not 2
 
+// slides a name inside its box only while it is wider than the box
+function cdSlide(box) {
+	const inner = box.firstElementChild;
+	const measure = () => {
+		const over = inner.offsetWidth - box.clientWidth;
+		box.classList.toggle('go', over > 1);
+		if (over > 1) {
+			box.style.setProperty('--shift', -over + 'px');
+			box.style.setProperty('--dur', Math.max(3, over / 20) + 's');
+		}
+	};
+	const watch = new ResizeObserver(measure);
+	watch.observe(box);
+	watch.observe(inner);
+}
+
 function gameHandler() {
 	return {
 		settings: {
@@ -496,6 +512,9 @@ function gameHandler() {
 			const table = container.querySelector('table');
 			const stickyElements = table.querySelectorAll('.sticky');
 
+			// long names stop sliding and widen their columns, so the picture shows them whole
+			document.body.classList.add('shot');
+
 			// 1. Calculate TRUE dimensions (including hidden scrollable areas)
 			const fullWidth = table.scrollWidth; 
 			const fullHeight = table.scrollHeight;
@@ -565,6 +584,7 @@ function gameHandler() {
 				container.style.overflow = originalOverflow;
 				container.style.width = originalWidth;
 				stickyElements.forEach(el => el.style.position = '');
+				document.body.classList.remove('shot');
 			}
 		}
 	}

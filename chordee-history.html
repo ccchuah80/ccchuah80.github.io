@@ -32,6 +32,34 @@
 		details .scroll { padding: 0 8px 8px; }
 		.scores { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 4px; font-size: 13px; }
 		.filters { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+		.tag { display: inline-block; border: 1px solid; border-radius: 5px; padding: 0 6px; font-size: 11px; font-weight: 700; line-height: 17px; margin-left: 6px; }
+		.tag.bonus { color: #facc15; }
+		.tag.d3 { color: #f87171; border-color: #ef4444; }
+		.pill { display: inline-block; border-radius: 999px; padding: 0 8px; margin-right: 6px; font-weight: 700; color: #fff; }
+		.pill.up { background: #047857; color: #fff; }
+		.pill.down { background: #b91c1c; color: #fff; }
+		/* a name too long for its box slides back and forth inside it */
+		.mq { display: block; overflow: hidden; white-space: nowrap; }
+		.mq-in { display: inline-block; }
+		.mq.go .mq-in { animation: mq var(--dur) linear infinite alternate; }
+		@keyframes mq { 0%, 15% { transform: translateX(0); } 85%, 100% { transform: translateX(var(--shift)); } }
+		@media (prefers-reduced-motion: reduce) { .mq { overflow-x: auto; } .mq.go .mq-in { animation: none; } }
+		.scores .mq { display: inline-block; max-width: 40vw; vertical-align: bottom; }
+		/* phones: fixed columns, so the tables always fit and never swipe sideways */
+		@media (max-width: 520px) {
+			main { padding: 8px; }
+			.scroll { overflow-x: hidden; }
+			details .scroll { padding: 0 4px 8px; }
+			table { table-layout: fixed; font-size: 12px; }
+			th, td { padding: 5px 2px; white-space: normal; overflow-wrap: anywhere; }
+			th:first-child, td:first-child { width: 76px; }
+			#board th:first-child, #board td:first-child { width: 42%; }
+			.tags { display: flex; gap: 3px; margin-top: 3px; }
+			.tag { margin: 0; padding: 0 3px; font-size: 9px; line-height: 14px; }
+			.cell { display: block; width: fit-content; max-width: 100%; box-sizing: border-box; min-width: 0; margin-left: auto; padding: 2px 3px; }
+			.pill { padding: 0 4px; margin-right: 3px; font-size: 11px; }
+			tr.total td span { padding: 0 5px; }
+		}
 	</style>
 </head>
 <body class="ccc">
@@ -95,6 +123,28 @@
 			return tr;
 		}
 
+		// a player name that can slide inside its box when it does not fit
+		function nameBox(text, cls, before) {
+			var box = el('span', undefined, 'mq' + (cls ? ' ' + cls : ''));
+			box.appendChild(el('span', (before || '') + text, 'mq-in'));
+			box.title = text;
+			return box;
+		}
+		// widths are only known once a box is on screen (not inside a closed game)
+		function slideLongNames() {
+			document.querySelectorAll('.mq').forEach(function (box) {
+				if (!box.clientWidth) return;
+				var over = box.firstChild.offsetWidth - box.clientWidth;
+				box.classList.toggle('go', over > 1);
+				if (over > 1) {
+					box.style.setProperty('--shift', -over + 'px');
+					box.style.setProperty('--dur', Math.max(3, over / 20) + 's');
+				}
+			});
+		}
+		window.addEventListener('resize', slideLongNames);
+		document.addEventListener('toggle', slideLongNames, true);
+
 		// each saved game is unlocked here with the passcode's key
 		async function parse(list) {
 			var out = [];
@@ -131,7 +181,9 @@
 			board.textContent = '';
 			board.appendChild(row(['Player', 'Total', 'Games', 'Rounds won'], 'th'));
 			Object.values(people).sort(function (a, b) { return b.total - a.total; }).forEach(function (p, i) {
-				board.appendChild(row([(i + 1) + '. ' + p.name, el('td', signed(p.total), tone(p.total)), p.games, p.wins]));
+				var who = el('td');
+				who.appendChild(nameBox(p.name, '', (i + 1) + '. '));
+				board.appendChild(row([who, el('td', signed(p.total), tone(p.total)), p.games, p.wins]));
 			});
 
 			var wrap = $('games');
@@ -144,7 +196,7 @@
 				// biggest winner first, biggest loser last
 				g.players.slice().sort(function (a, b) { return b.total - a.total; }).forEach(function (p) {
 					var item = el('span');
-					item.appendChild(el('span', p.name, 'name'));
+					item.appendChild(nameBox(p.name, 'name'));
 					item.appendChild(document.createTextNode(' '));
 					item.appendChild(el('strong', signed(p.total), tone(p.total)));
 					scores.appendChild(item);
@@ -153,15 +205,26 @@
 				d.appendChild(s);
 
 				var box = el('div', undefined, 'scroll'), t = el('table');
-				t.appendChild(row(['Round'].concat(g.players.map(function (p) { return p.name; })), 'th'));
+				t.appendChild(row(['Round'].concat(g.players.map(function (p) {
+					var th = el('th');
+					th.appendChild(nameBox(p.name));
+					return th;
+				})), 'th'));
 				rounds.forEach(function (r) {
-					var cells = [r.n + (r.time ? ' · ' + r.time : '') + (r.d3 ? ' ♦3' : '')];
+					var label = el('td', r.n + (r.time ? ' · ' + r.time : '')), tags = el('span', undefined, 'tags');
+					if (r.seats.some(function (x) { return x.bonus; })) tags.appendChild(el('span', 'BONUS', 'tag bonus'));
+					if (r.d3) tags.appendChild(el('span', '♦3', 'tag d3'));
+					label.appendChild(tags);
+					var cells = [label];
 					r.seats.forEach(function (x) {
 						var td = el('td'), won = String(x.cards) === '0';
 						var cell = el('div', undefined, won ? 'cell win' : 'cell');
 						if (won) cell.title = 'Winner';
 						cell.appendChild(el('div', signed(x.score), tone(x.score)));
-						cell.appendChild(el('div', (x.cards === '' ? '–' : x.cards) + (x.bonus ? ', bonus ' + signed(x.bonus) : ''), 'muted'));
+						var left = el('div', undefined, 'muted');
+						if (x.bonus) left.appendChild(el('span', signed(x.bonus), 'pill ' + tone(x.bonus)));
+						left.appendChild(document.createTextNode(x.cards === '' ? '–' : x.cards));
+						cell.appendChild(left);
 						td.appendChild(cell);
 						cells.push(td);
 					});
@@ -183,6 +246,7 @@
 				wrap.appendChild(d);
 			});
 			$('status').textContent = shown.length ? shown.length + ' game(s)' : 'No saved games yet.';
+			slideLongNames();
 		}
 
 		async function load() {

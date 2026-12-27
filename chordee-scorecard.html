@@ -125,6 +125,22 @@
 		body.ccc .bonus-chip { background: #0f172a; }
 		body.ccc .table-container .bonus-chip.bonus-plus { color: #2bff88; border-color: #16a34a; }
 		body.ccc .table-container .bonus-chip.bonus-minus { color: #ff6b6b; border-color: #dc2626; }
+		/* a player name too long for its column slides back and forth inside it */
+		.name-box { min-width: 84px; }
+		.mq { width: 0; min-width: 100%; overflow: hidden; white-space: nowrap; text-align: center; }
+		.mq-in { display: inline-block; }
+		.mq.go { text-align: left; }
+		.mq.go .mq-in { animation: mq var(--dur) linear infinite alternate; }
+		@keyframes mq { 0%, 15% { transform: translateX(0); } 85%, 100% { transform: translateX(var(--shift)); } }
+		@media (max-width: 640px) { .name-box { min-width: 76px; } }
+		@media (prefers-reduced-motion: reduce) { .mq { overflow-x: auto; } .mq.go .mq-in { animation: none; } }
+		/* without this, the screenshot tool draws all text too low (Tailwind makes images block) */
+		.shot img { display: inline-block !important; }
+		/* the saved screenshot cannot slide, so its columns widen to show whole names */
+		.shot .mq { width: auto; min-width: 0; overflow: visible; text-align: center; }
+		.shot .mq .mq-in { animation: none; transform: none; }
+		/* Special column: wide enough that "Win with" and the Bonus button stay one line each (2 rows) */
+		.special-box { min-width: 150px; white-space: nowrap; }
 		.q-title { font-size: 13px; font-weight: 700; color: #374151; margin: 12px 0 6px; }
 		.q-btn { border: 2px solid #cbd5e1; border-radius: 8px; padding: 8px 4px; font-size: 13px; font-weight: 700; color: #1f2937; white-space: nowrap; touch-action: manipulation; }
 		.q-btn.q-tab { padding: 2px 0; }
@@ -314,10 +330,14 @@
 					<tr class="bg-indigo-50 text-[10px]font-bold text-gray-500 border-b">
 						<th class="sticky top-0 z-20 bg-gray-100 shadow-md p-1 border border-indigo-100 text-center"></th>
 						<template x-for="name in settings.players">
-							<th class="shadow-md p-1 min-w-[75px] border border-indigo-100 text-green-700 text-center" x-text="name || '?' "></th>
+							<th class="shadow-md p-1 min-w-[75px] border border-indigo-100 text-green-700 text-center">
+								<div class="name-box"><div class="mq" x-init="cdSlide($el)" :title="name"><span class="mq-in" x-text="name || '?'"></span></div></div>
+							</th>
 						</template>
 						<template x-for="name in settings.players">
-							<th class="shadow-md p-1 min-w-[75px] border border-indigo-100 text-center text-indigo-700" x-text="name || '?' "></th>
+							<th class="shadow-md p-1 min-w-[75px] border border-indigo-100 text-center text-indigo-700">
+								<div class="name-box"><div class="mq" x-init="cdSlide($el)" :title="name"><span class="mq-in" x-text="name || '?'"></span></div></div>
+							</th>
 						</template>
 						<th class="shadow-md p-1 border border-indigo-100 bg-rose-200 text-red-700 text-center">Double/Bonus</th>
 					</tr>
@@ -376,7 +396,7 @@
 							<td class="p-1 border text-center">
 								<div class="relative">
 									<!-- hidden (not removed) while there is a warning, so the row keeps its height -->
-									<div class="space-y-1" :class="rowError(row) ? 'invisible' : ''">
+									<div class="special-box space-y-1" :class="rowError(row) ? 'invisible' : ''">
 										<div class="flex items-center justify-center gap-1">
 											<label class="flex items-center text-[9px] bg-red-50 text-blue-700 rounded-sm px-1 py-0.5 cursor-pointer hover:bg-red-100">
 												<input type="checkbox" x-model="row.isDouble" @change="calculateRow(rIndex)" class="mr-1 scale-75">Win with♦️3拉尾

@@ -8,6 +8,9 @@ Newest changes are at the top. Dates are in Malaysia time (UTC+8).
 ## 2026-12-27
 
 ### Changed
+- **Chor Dai Dee Scorecard**: the Special column has a minimum width, so it stays two rows on phones.
+- **Chor Dai Dee Scorecard**: a long player name slides inside its column instead of widening the table. The saved screenshot shows the whole name.
+- **Chor Dai Dee History**: BONUS and ♦3 labels on each round; the bonus amount shows as a coloured pill before the cards left. On phones the tables fit the screen without sideways swiping, and long names slide inside their box.
 - **Chor Dai Dee Scorecard**: bonus amount buttons are now 2, 5, 10 and Other.
 - **Chor Dai Dee Scorecard**: more than one bonus per round. [+] in the row adds another; [1] [2] … in the bonus window switch between them to edit or delete each one.
 - **Chor Dai Dee Scorecard bonus quick fill**: pick the winner, the amount and who pays (everyone, or one player covering all), and the values are filled in. The manual + / − boxes were removed.
