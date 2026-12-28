@@ -120,6 +120,9 @@ function totals(data) {
 	for (const t of data.ledger) {
 		const p = per.get(t.p);
 		if (!p) continue;
+		// a chip transfer (x) is stored as an out and an in: it moves money between two players
+		// but is not new money, and both stay at the table
+		if (t.x) { p[t.type] += t.amt; continue; }
 		// seated follows the latest entry, so a player who buys in again after cashing out counts again
 		if (t.type === 'in') { p.in += t.amt; totalIn += t.amt; p.seated = true; }
 		else { p.out += t.amt; totalOut += t.amt; p.cashed = true; p.seated = false; }
@@ -165,10 +168,24 @@ function settlement(players) {
 	return lines;
 }
 
+// Once nothing is left on the table, everyone still seated has cashed out 0: write that in the ledger.
+// These automatic entries are worked out again after every change, so correcting a mistake removes them.
+function autoCashOut(data) {
+	const before = new Map(data.ledger.filter(x => x.auto).map(x => [x.p, x]));
+	data.ledger = data.ledger.filter(x => !x.auto);
+	const t = totals(data);
+	if (!(t.in > 0 && t.left === 0)) return;
+	const last = data.ledger[data.ledger.length - 1];
+	const rows = t.players.filter(p => p.seated).map(p => ({ id: (before.get(p.id) || {}).id || newId(), p: p.id, type: 'out', amt: 0, t: last.t, auto: true }));
+	// just under the cash-out that settled the game (the ledger shows newest first)
+	data.ledger.splice(data.ledger.length - 1, 0, ...rows);
+}
+
 // makes a change only if the money still adds up; returns an error message otherwise
 function change(edit) {
 	const next = JSON.parse(JSON.stringify(game.data));
 	edit(next);
+	autoCashOut(next);
 	const t = totals(next);
 	if (t.left < 0) return `Cash-out would be ${money(-t.left)} more than the buy-ins.`;
 	const seats = seatedCount(t.players);
@@ -288,16 +305,90 @@ function pickPlayer(type) {
 	openBox(isIn ? 'Buy-in: who?' : 'Cash-out: who?', [list], [['Cancel', '']]);
 }
 
+function transferChips() {
+	if (!game || !game.edit) return;
+	const at = totals(game.data).players.filter(p => p.seated);
+	const picked = { from: null, to: null };
+	const columns = el('div', undefined, 'cols');
+	const buttons = { from: [], to: [] };
+	const show = () => ['from', 'to'].forEach(side => buttons[side].forEach(([b, id]) => {
+		const on = picked[side] === id;
+		b.classList.toggle('ccc-btn-primary', on);
+		b.setAttribute('aria-pressed', on);
+		b.disabled = picked[side === 'from' ? 'to' : 'from'] === id;   // nobody transfers to themself
+	}));
+	['from', 'to'].forEach(side => {
+		const col = el('div', undefined, 'col');
+		col.append(el('label', side === 'from' ? 'From' : 'To'), ...at.map(p => {
+			const b = button(p.name, '', () => { picked[side] = picked[side] === p.id ? null : p.id; show(); });
+			buttons[side].push([b, p.id]);
+			return b;
+		}));
+		columns.append(col);
+	});
+	show();
+
+	const buy = game.data.buyIn || 20000;
+	const amount = field('Amount', buy / 100, 'decimal');
+	const chips = el('div', undefined, 'chips');
+	const marks = [];
+	const mark = chosen => marks.forEach(b => {
+		b.classList.toggle('ccc-btn-primary', b === chosen);
+		b.setAttribute('aria-pressed', b === chosen);
+	});
+	// half, the same, and double the buy-in
+	[buy / 2, buy, buy * 2, null].forEach(c => {
+		const b = button(c === null ? 'Custom' : money(Math.round(c)), '', () => {
+			mark(b);
+			if (c === null) { amount.input.value = ''; amount.input.focus(); }
+			else amount.input.value = Math.round(c) / 100;
+		});
+		marks.push(b);
+		chips.append(b);
+	});
+	mark(marks[1]);
+	amount.input.oninput = () => mark(marks[3]);
+	amount.wrap.insertBefore(chips, amount.input);
+
+	openBox('Chip transfer', [columns, amount.wrap], [['Cancel', ''], ['Transfer', 'ccc-btn-primary', () => {
+		const amt = readAmount(amount.input);
+		if (!picked.from || !picked.to) return 'Choose who the chips go from and to.';
+		if (amt === null) return 'Enter an amount above 0.';
+		const left = totals(game.data).left;
+		if (amt > left) return `Only ${money(left)} is on the table.`;
+		return change(d => {
+			const x = newId(), t = Date.now();
+			d.ledger.push({ id: newId(), x, p: picked.from, type: 'out', amt, t }, { id: newId(), x, p: picked.to, type: 'in', amt, t });
+		});
+	}]]);
+}
+
+// both halves of a chip transfer, or just the entry itself
+const sameMove = (a, b) => b.x ? a.x === b.x : a.id === b.id;
+function moveName(entry) {
+	const name = id => (game.data.players.find(p => p.id === id) || {}).name;
+	if (!entry.x) return `${name(entry.p)} · ${entry.type === 'in' ? 'Buy-in' : 'Cash-out'}`;
+	const half = type => game.data.ledger.find(t => t.x === entry.x && t.type === type) || {};
+	return `⇄ ${name(half('out').p)} → ${name(half('in').p)}`;
+}
+
 function editEntry(entry) {
 	const player = game.data.players.find(p => p.id === entry.p);
 	const amount = field('Amount', entry.amt / 100, 'decimal');
-	openBox(`${entry.type === 'in' ? 'Buy-in' : 'Cash-out'}: ${player.name}`, [amount.wrap], [
+	const title = entry.x ? `Chip transfer: ${moveName(entry).slice(2)}` : `${entry.type === 'in' ? 'Buy-in' : 'Cash-out'}: ${player.name}`;
+	const parts = [amount.wrap];
+	if (entry.auto) parts.unshift(el('p', 'Added automatically when the table was settled. To undo it, correct the entry that was wrong.', 'muted'));
+	openBox(title, parts, [
 		['Cancel', ''],
-		['Delete', 'danger', () => change(d => { d.ledger = d.ledger.filter(t => t.id !== entry.id); })],
+		// an automatic entry would only come straight back, so it has no Delete
+		...(entry.auto ? [] : [['Delete', 'danger', () => change(d => { d.ledger = d.ledger.filter(t => !sameMove(t, entry)); })]]),
 		['Save', 'ccc-btn-primary', () => {
-			const amt = readAmount(amount.input, entry.type === 'out');
+			const amt = readAmount(amount.input, entry.type === 'out' && !entry.x);
 			if (amt === null) return 'Enter a valid amount.';
-			return change(d => { const t = d.ledger.find(x => x.id === entry.id); if (t) t.amt = amt; });
+			return change(d => d.ledger.filter(t => sameMove(t, entry)).forEach(t => {
+				if (amt !== t.amt) delete t.auto;   // typed in by hand now
+				t.amt = amt;
+			}));
 		}]
 	]);
 }
@@ -311,7 +402,9 @@ function editPlayer(player) {
 			if (!confirm(`Remove ${player.name} and all of their entries?`)) return false;
 			return change(d => {
 				d.players = d.players.filter(p => p.id !== player.id);
-				d.ledger = d.ledger.filter(t => t.p !== player.id);
+				// their transfers go too, on both sides
+				const moved = new Set(d.ledger.filter(t => t.p === player.id && t.x).map(t => t.x));
+				d.ledger = d.ledger.filter(t => t.p !== player.id && !moved.has(t.x));
 			});
 		}],
 		['Save', 'ccc-btn-primary', () => {
@@ -321,15 +414,6 @@ function editPlayer(player) {
 			return change(d => { const p = d.players.find(x => x.id === player.id); if (p) p.name = n; });
 		}]
 	]);
-}
-
-function undoLast() {
-	const last = game.data.ledger[game.data.ledger.length - 1];
-	if (!last) return;
-	const player = game.data.players.find(p => p.id === last.p);
-	if (!confirm(`Undo ${last.type === 'in' ? 'buy-in' : 'cash-out'} of ${money(last.amt)} for ${player.name}?`)) return;
-	const msg = change(d => d.ledger.pop());
-	if (msg) alert(msg);
 }
 
 async function deleteGame() {
@@ -392,6 +476,62 @@ function shareView() {
 }
 function shareEdit() {
 	linkBox('Edit link', link('#e=' + game.edit), '⚠️ Anyone with this link can change or delete this game. Give it only to someone you trust.', false);
+}
+
+/* ---------- the chart of a settled game ---------- */
+let showList = false;   // the chart is tapped to show the list, the list to get the chart back
+
+function svg(tag, attrs, text) {
+	const e = document.createElementNS('http://www.w3.org/2000/svg', tag);
+	for (const k in attrs) e.setAttribute(k, attrs[k]);
+	if (text !== undefined) e.textContent = text;
+	return e;
+}
+
+// two half circles: winners on the left, contributors (those who lost) on the right, each slice a share of its own side
+function resultChart(players) {
+	// each half is listed clockwise: up the left side, down the right, so the biggest is at the top of both
+	const won = players.filter(p => p.out > p.in).sort((a, b) => (a.out - a.in) - (b.out - b.in));
+	const lost = players.filter(p => p.out < p.in).sort((a, b) => (a.out - a.in) - (b.out - b.in));
+	const W = 360, H = 290, cy = 155, r = 84;
+	const chart = svg('svg', { viewBox: `0 0 ${W} ${H}`, class: 'pie', role: 'img' });
+	chart.setAttribute('aria-label', [...won, ...lost].map(p => `${p.name} ${signed(p.out - p.in)}`).join(', '));
+	[[won, -1, 'Winners'], [lost, 1, 'Contributors']].forEach(([list, side, title]) => {
+		const cx = W / 2 + side * 4;   // the small gap between the halves
+		const total = list.reduce((sum, p) => sum + Math.abs(p.out - p.in), 0);
+		const point = (a, k) => [cx + k * Math.sin(a), cy - k * Math.cos(a)];
+		chart.append(svg('text', { x: W / 2 + side * 62, y: 16, 'text-anchor': 'middle', class: 'pie-title' }, title));
+		let a = side > 0 ? 0 : Math.PI;
+		const labels = list.map((p, i) => {
+			const share = Math.abs(p.out - p.in) / total, end = a + share * Math.PI, mid = (a + end) / 2;
+			// winners: the biggest is the darkest green; contributors: the biggest is the lightest red
+			const step = list.length > 1 ? i / (list.length - 1) : 0;
+			const light = side < 0 ? 52 - step * 30 : 75 - step * 45;
+			const [x1, y1] = point(a, r), [x2, y2] = point(end, r);
+			chart.append(svg('path', { d: `M${cx} ${cy}L${x1} ${y1}A${r} ${r} 0 0 1 ${x2} ${y2}Z`, fill: `hsl(${side < 0 ? 105 : 0} 60% ${light}%)`, class: 'slice' }));
+			const percent = Math.round(share * 100) + '%', inside = share >= 0.11;
+			if (inside) {
+				const [x, y] = point(mid, r * 0.68);
+				chart.append(svg('text', { x, y: y + 4, 'text-anchor': 'middle', class: 'pie-percent', fill: light > 55 ? '#3b0d0d' : '#fff' }, percent));
+			}
+			a = end;
+			const [ex, ey] = point(mid, r);
+			return { p, ex, ey, y: point(mid, r + 14)[1], note: signed(p.out - p.in) + (inside ? '' : ` · ${percent}`) };
+		});
+		// keep the two-line labels from sitting on each other
+		labels.sort((x, y) => x.y - y.y);
+		labels.forEach((l, i) => { l.y = Math.max(l.y, i ? labels[i - 1].y + 28 : 42); });
+		for (let i = labels.length - 1, max = H - 18; i >= 0; i--, max -= 28) labels[i].y = Math.min(labels[i].y, max);
+		labels.forEach(l => {
+			const dy = l.y - cy, x = cx + side * Math.max(22, Math.sqrt(Math.max(0, (r + 12) ** 2 - dy * dy)));
+			const anchor = side > 0 ? 'start' : 'end';
+			const name = l.p.name.length > 11 ? l.p.name.slice(0, 10) + '…' : l.p.name;
+			chart.append(svg('line', { x1: l.ex, y1: l.ey, x2: x - side * 2, y2: l.y, class: 'leader' }),
+				svg('text', { x, y: l.y, 'text-anchor': anchor, class: 'pie-name' }, name),
+				svg('text', { x, y: l.y + 13, 'text-anchor': anchor, class: 'pie-note' }, l.note));
+		});
+	});
+	return chart;
 }
 
 /* ---------- screen ---------- */
@@ -463,9 +603,10 @@ function render() {
 		: 'Updates by itself';
 	$('syncPhone').textContent = $('sync').textContent;
 
-	// settled games and viewer mode show the biggest winner first; an open game keeps the order players were added
-	const list = editor && !balanced ? t.players : [...t.players].sort((a, b) =>
-		((b.cashed || balanced ? b.out - b.in : -Infinity) - (a.cashed || balanced ? a.out - a.in : -Infinity)) || b.in - a.in || a.name.localeCompare(b.name));
+	// a settled game shows the biggest winner first; while open, players who have cashed out go to the bottom
+	const list = [...t.players].sort(balanced
+		? (a, b) => (b.out - b.in) - (a.out - a.in) || b.in - a.in || a.name.localeCompare(b.name)
+		: (a, b) => b.seated - a.seated);   // otherwise the order they were added
 	$('players').replaceChildren(...list.map(p => {
 		const row = el('div', undefined, 'player');
 		const top = el('div', undefined, 'player-top');
@@ -474,7 +615,7 @@ function render() {
 		const done = p.cashed || balanced;
 		top.append(name, el('span', done ? signed(p.out - p.in) : '–', 'net ' + (done ? tone(p.out - p.in) : '')));
 		const mid = el('div', undefined, 'player-mid');
-		mid.append(el('span', `In ${money(p.in)} · Out ${p.cashed ? money(p.out) : '–'}`, 'muted'));
+		mid.append(el('span', `In ${money(p.in)} · Out ${p.cashed || p.out ? money(p.out) : '–'}`, 'muted'));
 		if (open) {
 			const acts = el('span', undefined, 'row');
 			acts.append(button('+ Buy-in', 'ccc-btn-sm', () => addEntry(p, 'in')), button('Cash-out', 'ccc-btn-sm', () => addEntry(p, 'out')));
@@ -485,11 +626,31 @@ function render() {
 	}));
 	if (!list.length) $('players').append(el('p', editor ? 'No players yet. Tap “Add player”.' : 'No players yet.', 'muted'));
 
-	const names = new Map(game.data.players.map(p => [p.id, p.name]));
-	$('ledger').replaceChildren(...[...game.data.ledger].reverse().map(x => {
+	// a settled game shows the chart in place of the list
+	const charted = balanced && t.players.some(p => p.out !== p.in);
+	if (!charted) showList = false;
+	else if (showList) $('players').append(el('p', 'Tap here to see the chart again.', 'muted hint'));
+	else $('players').replaceChildren(resultChart(t.players), el('p', 'Tap the chart to see the list.', 'muted hint'));
+	$('playersPanel').classList.toggle('tappable', charted);
+
+	// a chip transfer is two entries but one line
+	$('ledger').replaceChildren(...game.data.ledger.filter(x => !(x.x && x.type === 'in')).reverse().map(x => {
 		const row = el(editor ? 'button' : 'div', undefined, 'entry');
 		if (editor) { row.type = 'button'; row.onclick = () => editEntry(x); }
-		row.append(el('span', `${clock(x.t)} · ${names.get(x.p)} · ${x.type === 'in' ? 'Buy-in' : 'Cash-out'}`), el('b', money(x.amt)));
+		const what = el('span');
+		if (x.x) {
+			row.classList.add('move');   // the whole transfer row is blue
+			what.textContent = `${clock(x.t)} · ${moveName(x)}`;
+		} else {
+			// only the words Buy-in (green) and Cash-out (red) are coloured
+			const [name, type] = [moveName(x).replace(/ · (Buy-in|Cash-out)$/, ''), x.type === 'in' ? 'Buy-in' : 'Cash-out'];
+			// an automatic cash-out sits under the settling row: its time is there but unseen, so the names line up
+			const time = el('span', `${clock(x.t)} · `, x.auto ? 'unseen' : '');
+			if (x.auto) { row.classList.add('auto'); time.setAttribute('aria-hidden', 'true'); }
+			what.append(time, `${name} · `, el('strong', type, x.type === 'in' ? 'up' : 'down'));
+			if (x.auto) what.append(el('span', ' (auto)', 'muted'));
+		}
+		row.append(what, el('b', money(x.amt)));
 		return row;
 	}));
 	if (!game.data.ledger.length) $('ledger').append(el('p', 'No entries yet.', 'muted'));
@@ -497,7 +658,7 @@ function render() {
 	const pays = balanced ? settlement(t.players) : [];
 	$('settle').hidden = !balanced;
 	$('payments').replaceChildren(...(pays.length ? pays : ['Everyone is even.']).map(line => el('div', line, 'pay')));
-	$('undoBtn').disabled = !game.data.ledger.length;
+	$('transferBtn').disabled = balanced || seatedCount(t.players) < 2;
 }
 
 function renderHome() {
@@ -530,6 +691,7 @@ async function openFromLink() {
 	const m = location.hash.match(/^#([ev])=([0-9a-f]{32})$/);
 	closeBox();
 	problem = '';
+	showList = false;
 	if (!m) {
 		game = null;
 		if (location.hash) problem = 'That link is not complete.';
@@ -564,8 +726,14 @@ $('gamesBtn').onclick = goHome;
 $('addBtn').onclick = addPlayer;
 $('inBox').onclick = () => pickPlayer('in');
 $('outBox').onclick = () => pickPlayer('out');
-$('undoBtn').onclick = undoLast;
 $('deleteBtn').onclick = deleteGame;
+$('transferBtn').onclick = transferChips;
+$('playersPanel').onclick = e => {
+	if (!$('playersPanel').classList.contains('tappable') || e.target.closest('button')) return;
+	if (!showList && !e.target.closest('svg')) return;
+	showList = !showList;
+	render();
+};
 $('shareViewBtn').onclick = shareView;
 $('shareEditBtn').onclick = shareEdit;
 $('refreshBtn').onclick = () => { if (game.dirty) push(); else pull(true); };

@@ -27,7 +27,7 @@
 		.stats b { display: block; font-size: 20px; overflow-wrap: anywhere; }
 		.state { text-align: center; font-weight: 700; margin-top: 8px; }
 		.up { color: var(--up); } .down { color: var(--down); }
-		body { --up: var(--ccc-ok); --down: var(--ccc-danger); --table: #60a5fa; }
+		body { --up: var(--ccc-ok); --down: var(--ccc-danger); --table: #60a5fa; --move: #60a5fa; }
 		/* On table: blue while money is in play, green once settled */
 		#totalLeft { color: var(--table); }
 		body #game.settled { --table: var(--up); }
@@ -60,6 +60,9 @@
 		.player-mid { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }
 		.entry { display: flex; width: 100%; justify-content: space-between; gap: 8px; padding: 9px 2px; border: 0; border-top: 1px solid var(--ccc-border); background: none; color: inherit; font: 500 13px var(--ccc-font); text-align: left; }
 		.entry:first-child { border-top: 0; }
+		.entry.move { color: var(--move); }
+		.entry.auto { border-top: 0; padding-top: 0; }
+		.unseen { visibility: hidden; }
 		button.entry { cursor: pointer; }
 		.entry span:first-child { min-width: 0; overflow-wrap: anywhere; }
 		#ledger { max-height: 320px; overflow-y: auto; }
@@ -72,6 +75,23 @@
 		.box label { display: block; font-size: 12px; font-weight: 700; margin: 8px 0 4px; }
 		.chips { display: flex; gap: 6px; margin-bottom: 8px; }
 		.chips .ccc-btn { flex: 1; padding: 10px 4px; }
+		.cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+		.col { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+		.col label { text-align: center; margin: 0 0 2px; }
+		.col .ccc-btn { padding: 10px 8px; justify-content: center; overflow-wrap: anywhere; white-space: normal; }
+		.cols .ccc-btn:disabled { opacity: .35; }
+		.tappable { cursor: pointer; }
+		.pie { display: block; width: 100%; max-width: 400px; margin: 0 auto; font-family: var(--ccc-font); }
+		.pie text { fill: var(--ccc-text); }
+		.pie .pie-title { font-size: 14px; font-weight: 800; }
+		.pie .pie-name { font-size: 13px; font-weight: 700; }
+		.pie .pie-note { font-size: 12px; fill: var(--ccc-muted); }
+		.pie .pie-percent { font-size: 11px; font-weight: 700; }
+		.pie text.pie-percent[fill="#fff"] { fill: #fff; }
+		.pie text.pie-percent[fill="#3b0d0d"] { fill: #3b0d0d; }
+		.pie .slice { stroke: var(--ccc-panel-solid); stroke-width: 1.5; }
+		.pie .leader { stroke: var(--ccc-border-strong); stroke-width: 1; }
+		.hint { text-align: center; margin: 8px 0 0; }
 		.error { color: var(--down); font-size: 13px; font-weight: 700; margin: 4px 0; }
 		.actions { display: flex; gap: 8px; margin-top: 10px; }
 		.actions .ccc-btn { flex: 1; padding: 10px; }
@@ -136,7 +156,7 @@
 		body.classic.viewer { --felt: #003300; --felt-2: #006600; --bar: #002400; --bar-btn: #0b3d0b; --bar-hover: #145214; --main-btn: #15803d; --foot: #cbd5cb; }
 		body.ccc.classic {
 			--ccc-panel: #fffffa; --ccc-panel-solid: #ffffff; --ccc-panel-2: #eef3ee; --ccc-text: #222; --ccc-muted: #4b5563;
-			--ccc-border: #d1d5db; --ccc-border-strong: #9ca3af; --up: #15803d; --down: #c62828; --table: #1d4ed8;
+			--ccc-border: #d1d5db; --ccc-border-strong: #9ca3af; --up: #15803d; --down: #c62828; --table: #1d4ed8; --move: #1d4ed8;
 			background-color: var(--felt);
 			background-image: linear-gradient(135deg, var(--felt-2) 25%, transparent 25%, transparent 75%, var(--felt-2) 75%), linear-gradient(45deg, var(--felt-2) 25%, transparent 25%, transparent 75%, var(--felt-2) 75%);
 			background-size: 50px 50px; background-attachment: scroll;
@@ -199,7 +219,7 @@
 					<div id="payments"></div>
 					<button class="ccc-btn ccc-btn-sm" id="shareSettleBtn" style="margin-top:6px">Share</button>
 				</div>
-				<div class="panel">
+				<div class="panel" id="playersPanel">
 					<h2 id="playersTitle">Players</h2>
 					<div id="players"></div>
 				</div>
@@ -210,15 +230,15 @@
 					<h2>Transaction ledger</h2>
 					<div id="ledger"></div>
 				</div>
-				<div class="row edit">
-					<button class="ccc-btn" id="undoBtn">↶ Undo last</button>
-					<button class="ccc-btn danger" id="deleteBtn" style="margin-left:auto">🗑 Delete game</button>
+				<div class="row edit" style="gap:6px">
+					<button class="ccc-btn" id="transferBtn" style="flex:1">⇄ Chip transfer</button>
+					<button class="ccc-btn danger" id="deleteBtn" style="flex:1">🗑 Delete game</button>
 				</div>
 			</div>
 		</section>
 		<footer>♠️♥️ Built by CCC ♣️♦️</footer>
 	</main>
 	<div class="overlay" id="overlay" hidden><div class="box" id="box" role="dialog" aria-modal="true"></div></div>
-	<script src="poker-tracker/poker-tracker.js?v=20261228b"></script>
+	<script src="poker-tracker/poker-tracker.js?v=20261228j"></script>
 </body>
 </html>
