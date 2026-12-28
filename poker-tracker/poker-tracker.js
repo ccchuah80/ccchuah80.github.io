@@ -534,6 +534,27 @@ function resultChart(players) {
 	return chart;
 }
 
+// fills the window with the chart. Done with CSS, because iPhones have no full screen for part of a page.
+function fullChart(on) {
+	$('playersPanel').classList.toggle('full', on);
+	$('fullBtn').setAttribute('aria-pressed', on);
+	$('fullBtn').setAttribute('aria-label', on ? 'Leave full screen' : 'Full screen chart');
+	$('fullBtn').title = on ? 'Leave full screen' : 'Full screen';
+	fitChart();
+}
+
+// in full screen the empty edges of the drawing are trimmed, so the pie is as big as the window allows
+function fitChart() {
+	const chart = document.querySelector('#players svg.pie');
+	if (!chart) return;
+	let view = '0 0 360 290';
+	if ($('playersPanel').classList.contains('full')) {
+		const b = chart.getBBox();
+		if (b.width) view = `${b.x - 6} ${b.y - 6} ${b.width + 12} ${b.height + 12}`;
+	}
+	chart.setAttribute('viewBox', view);
+}
+
 /* ---------- screen ---------- */
 function banner() {
 	const box = $('banner');
@@ -632,6 +653,9 @@ function render() {
 	else if (showList) $('players').append(el('p', 'Tap here to see the chart again.', 'muted hint'));
 	else $('players').replaceChildren(resultChart(t.players), el('p', 'Tap the chart to see the list.', 'muted hint'));
 	$('playersPanel').classList.toggle('tappable', charted);
+	$('fullBtn').hidden = !charted || showList;
+	if ($('fullBtn').hidden) fullChart(false);
+	else fitChart();
 
 	// a chip transfer is two entries but one line
 	$('ledger').replaceChildren(...game.data.ledger.filter(x => !(x.x && x.type === 'in')).reverse().map(x => {
@@ -692,6 +716,7 @@ async function openFromLink() {
 	closeBox();
 	problem = '';
 	showList = false;
+	fullChart(false);
 	if (!m) {
 		game = null;
 		if (location.hash) problem = 'That link is not complete.';
@@ -728,8 +753,10 @@ $('inBox').onclick = () => pickPlayer('in');
 $('outBox').onclick = () => pickPlayer('out');
 $('deleteBtn').onclick = deleteGame;
 $('transferBtn').onclick = transferChips;
+$('fullBtn').onclick = () => fullChart(!$('playersPanel').classList.contains('full'));
 $('playersPanel').onclick = e => {
-	if (!$('playersPanel').classList.contains('tappable') || e.target.closest('button')) return;
+	const panel = $('playersPanel').classList;
+	if (!panel.contains('tappable') || panel.contains('full') || e.target.closest('button')) return;
 	if (!showList && !e.target.closest('svg')) return;
 	showList = !showList;
 	render();
@@ -739,7 +766,7 @@ $('shareEditBtn').onclick = shareEdit;
 $('refreshBtn').onclick = () => { if (game.dirty) push(); else pull(true); };
 $('shareSettleBtn').onclick = () => share('Auto Settlement Suggestion', 'Auto Settlement Suggestion:\n' + settlement(totals(game.data).players).join('\n'));
 $('overlay').onclick = e => { if (e.target === $('overlay')) closeBox(); };
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeBox(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeBox(); fullChart(false); } });
 window.addEventListener('hashchange', openFromLink);
 window.addEventListener('online', push);
 setInterval(tick, 1000);
