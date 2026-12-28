@@ -495,7 +495,9 @@ function resultChart(players) {
 	const lost = players.filter(p => p.out < p.in).sort((a, b) => (a.out - a.in) - (b.out - b.in));
 	const W = 360, H = 290, cy = 155, r = 84;
 	const chart = svg('svg', { viewBox: `0 0 ${W} ${H}`, class: 'pie', role: 'img' });
-	chart.setAttribute('aria-label', [...won, ...lost].map(p => `${p.name} ${signed(p.out - p.in)}`).join(', '));
+	const even = players.filter(p => p.out === p.in);   // no slice, so they are named under the pie
+	let bottom = cy + r;
+	chart.setAttribute('aria-label', [...won, ...lost, ...even].map(p => `${p.name} ${signed(p.out - p.in)}`).join(', '));
 	[[won, -1, 'Winners'], [lost, 1, 'Contributors']].forEach(([list, side, title]) => {
 		const cx = W / 2 + side * 4;   // the small gap between the halves
 		const total = list.reduce((sum, p) => sum + Math.abs(p.out - p.in), 0);
@@ -504,9 +506,9 @@ function resultChart(players) {
 		let a = side > 0 ? 0 : Math.PI;
 		const labels = list.map((p, i) => {
 			const share = Math.abs(p.out - p.in) / total, end = a + share * Math.PI, mid = (a + end) / 2;
-			// winners: the biggest is the darkest green; contributors: the biggest is the lightest red
-			const step = list.length > 1 ? i / (list.length - 1) : 0;
-			const light = side < 0 ? 52 - step * 30 : 75 - step * 45;
+			// winners: the biggest is the brightest green; contributors: the biggest is the lightest red
+			const step = list.length > 1 ? i / (list.length - 1) : side < 0 ? 1 : 0;
+			const light = side < 0 ? 22 + step * 30 : 75 - step * 45;
 			const [x1, y1] = point(a, r), [x2, y2] = point(end, r);
 			chart.append(svg('path', { d: `M${cx} ${cy}L${x1} ${y1}A${r} ${r} 0 0 1 ${x2} ${y2}Z`, fill: `hsl(${side < 0 ? 105 : 0} 60% ${light}%)`, class: 'slice' }));
 			const percent = Math.round(share * 100) + '%', inside = share >= 0.11;
@@ -523,6 +525,7 @@ function resultChart(players) {
 		labels.forEach((l, i) => { l.y = Math.max(l.y, i ? labels[i - 1].y + 28 : 42); });
 		for (let i = labels.length - 1, max = H - 18; i >= 0; i--, max -= 28) labels[i].y = Math.min(labels[i].y, max);
 		labels.forEach(l => {
+			bottom = Math.max(bottom, l.y + 13);
 			const dy = l.y - cy, x = cx + side * Math.max(22, Math.sqrt(Math.max(0, (r + 12) ** 2 - dy * dy)));
 			const anchor = side > 0 ? 'start' : 'end';
 			const name = l.p.name.length > 11 ? l.p.name.slice(0, 10) + '…' : l.p.name;
@@ -531,6 +534,17 @@ function resultChart(players) {
 				svg('text', { x, y: l.y + 13, 'text-anchor': anchor, class: 'pie-note' }, l.note));
 		});
 	});
+	if (even.length) {
+		const lines = [];
+		even.forEach(p => {
+			const last = lines.length - 1;
+			if (last >= 0 && lines[last].length + p.name.length < 40) lines[last] += `, ${p.name}`;
+			else lines.push(p.name);
+		});
+		['Even ($0)', ...lines].forEach((text, i) => chart.append(svg('text', { x: W / 2, y: bottom + 26 + i * 16, 'text-anchor': 'middle', class: i ? 'pie-name' : 'pie-note' }, text)));
+		chart.setAttribute('viewBox', `0 0 ${W} ${Math.max(H, bottom + 34 + lines.length * 16)}`);
+	}
+	chart.dataset.view = chart.getAttribute('viewBox');
 	return chart;
 }
 
@@ -547,7 +561,7 @@ function fullChart(on) {
 function fitChart() {
 	const chart = document.querySelector('#players svg.pie');
 	if (!chart) return;
-	let view = '0 0 360 290';
+	let view = chart.dataset.view;
 	if ($('playersPanel').classList.contains('full')) {
 		const b = chart.getBBox();
 		if (b.width) view = `${b.x - 6} ${b.y - 6} ${b.width + 12} ${b.height + 12}`;
