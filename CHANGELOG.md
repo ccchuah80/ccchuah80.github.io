@@ -11,7 +11,7 @@ Newest changes are at the top. Dates are in Malaysia time (UTC+8).
 - **Poker Tracker** (`poker-tracker.html`): rebuild of the old buy-in / cash-out app, with Google Sheets storage (`poker-tracker.gs`), separate view and edit links, settlement list, Classic (default: blue for the editor, green in viewer mode) and dark themes, and a centred VIEWER MODE title on the view link, and a three-column desktop layout (ledger, players, totals). The sheet also lists each player's result. On desktop the ledger and player list scroll within the screen, and the On table figure is larger. Tapping the Buy-in or Cash-out box picks a player and opens the amount window. Once a game balances, buy-ins and cash-outs are closed and players are listed from biggest win to biggest loss. The view and edit link buttons copy the link and show it with a Copy button. Online sync is connected. Now linked from the Main Menu in place of the old PokerManager page.
 
 ### Changed
-- **Main Menu**: new description on the Chor Dai Dee Scorecard card. The Poker Tracker card opens the new page, and What's New lists the rebuild.
+- **Main Menu**: new description on the Chor Dai Dee Scorecard card, which is now titled 锄大D Scorecard. The Poker Tracker card opens the new page, and What's New lists the rebuild.
 
 ## 2026-12-27
 
