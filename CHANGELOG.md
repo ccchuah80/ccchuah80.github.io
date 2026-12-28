@@ -7,6 +7,10 @@ Newest changes are at the top. Dates are in Malaysia time (UTC+8).
 
 ## 2026-12-28
 
+### Updated
+- **Poker Tracker**: the On table figure is blue while a game is open and green when it shows Balanced / Settled. It also counts the players still at the table, and the player list shows how many have played today.
+- **Poker Tracker**: at most 10 players at the table at once. A game timer runs in the On table box, and a settled game shows the total time played. The totals card shows On table large, with players and time as small badges and slim Buy-in and Cash-out buttons. On phones it stays pinned at the top while scrolling.
+
 ### Moved
 - Tidied the root folder: the Chor Dai Dee scripts are now in `chordee/`, the Poker Tracker scripts in `poker-tracker/`, and `hall-of-fame.gs` is in `assets/`. Web page addresses are unchanged.
 

@@ -4,6 +4,7 @@
 const PK_URL = 'https://script.google.com/macros/s/AKfycbxwPKSACbmqUDbzFVudrrKIYa2XlSiVDD77nZE4m0emKRljgYnmU0EMYwaJ7w8L7hl7/exec';
 
 const PK_STORE = 'pkGames';
+const MAX_SEATS = 10;   // players at the table at once; more can join as others cash out
 const $ = id => document.getElementById(id);
 
 let game = null;   // { view, edit (null for viewers), data, rev, dirty, updated }
@@ -114,15 +115,37 @@ async function pull(loud) {
 
 /* ---------- money ---------- */
 function totals(data) {
-	const per = new Map(data.players.map(p => [p.id, { id: p.id, name: p.name, in: 0, out: 0, cashed: false }]));
+	const per = new Map(data.players.map(p => [p.id, { id: p.id, name: p.name, in: 0, out: 0, cashed: false, seated: false }]));
 	let totalIn = 0, totalOut = 0;
 	for (const t of data.ledger) {
 		const p = per.get(t.p);
 		if (!p) continue;
-		if (t.type === 'in') { p.in += t.amt; totalIn += t.amt; }
-		else { p.out += t.amt; totalOut += t.amt; p.cashed = true; }
+		// seated follows the latest entry, so a player who buys in again after cashing out counts again
+		if (t.type === 'in') { p.in += t.amt; totalIn += t.amt; p.seated = true; }
+		else { p.out += t.amt; totalOut += t.amt; p.cashed = true; p.seated = false; }
 	}
 	return { players: [...per.values()], in: totalIn, out: totalOut, left: totalIn - totalOut };
+}
+
+const seatedCount = players => players.filter(p => p.seated).length;
+
+// from the game's creation to now, or to the last entry once it is settled
+function playedMs(data, balanced) {
+	const end = balanced ? Math.max(...data.ledger.map(x => x.t)) : Date.now();
+	return Math.max(0, end - data.created) || 0;
+}
+function clockTime(ms) {
+	const s = Math.floor(ms / 1000);
+	return [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map(n => String(n).padStart(2, '0')).join(':');
+}
+function spokenTime(ms) {
+	const s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
+	return h ? `${h}h ${m}m` : `${m}m ${s % 60}s`;
+}
+function tick() {
+	if (!game) return;
+	const t = totals(game.data);
+	$('timer').textContent = clockTime(playedMs(game.data, t.in > 0 && t.left === 0));
 }
 
 // who pays whom, biggest amounts first
@@ -148,6 +171,8 @@ function change(edit) {
 	edit(next);
 	const t = totals(next);
 	if (t.left < 0) return `Cash-out would be ${money(-t.left)} more than the buy-ins.`;
+	const seats = seatedCount(t.players);
+	if (seats > MAX_SEATS && seats > seatedCount(totals(game.data).players)) return `The table is full (${MAX_SEATS} players). Cash someone out first.`;
 	game.data = next;
 	game.dirty = true;
 	game.updated = Date.now();
@@ -253,7 +278,12 @@ function pickPlayer(type) {
 	totals(game.data).players.forEach(p => {
 		list.appendChild(button(p.name, '', () => addEntry(p, type)));
 	});
-	if (isIn) list.appendChild(button('＋ New player', 'ccc-btn-primary', addPlayer));
+	if (isIn) {
+		const full = seatedCount(totals(game.data).players) >= MAX_SEATS;
+		const add = button(full ? `Table full (${MAX_SEATS})` : '＋ New player', 'ccc-btn-primary', addPlayer);
+		add.disabled = full;
+		list.appendChild(add);
+	}
 	else if (!game.data.players.length) list.appendChild(el('p', 'No players yet.', 'muted'));
 	openBox(isIn ? 'Buy-in: who?' : 'Cash-out: who?', [list], [['Cancel', '']]);
 }
@@ -418,11 +448,20 @@ function render() {
 	$('totalIn').textContent = money(t.in);
 	$('totalOut').textContent = money(t.out);
 	$('totalLeft').textContent = money(t.left);
-	$('state').textContent = balanced ? '✅ Balanced' : '';
+	$('state').textContent = balanced ? `✅ Balanced / Settled · ${spokenTime(playedMs(game.data, true))}` : '';
+	$('game').classList.toggle('settled', balanced);
+	const seated = balanced ? 0 : seatedCount(t.players);
+	const full = seated >= MAX_SEATS;
+	$('addBtn').disabled = full;
+	$('addBtn').textContent = full ? `Table full (${MAX_SEATS})` : '＋ Add player';
+	tick();
+	$('seats').textContent = balanced ? `👥 ${t.players.length} ${t.players.length === 1 ? 'player' : 'players'}` : `👥 ${seated} / ${MAX_SEATS}${full ? ' · full' : ''}`;
+	$('playersTitle').textContent = t.players.length ? `Players · ${t.players.length} today` : 'Players';
 	$('state').className = 'state up';
 	$('sync').textContent = !PK_URL ? '' : editor
 		? (game.dirty && (game.rev || game.data.players.length) ? 'Saving…' : game.rev ? 'Saved online' : '')
 		: 'Updates by itself';
+	$('syncPhone').textContent = $('sync').textContent;
 
 	// settled games and viewer mode show the biggest winner first; an open game keeps the order players were added
 	const list = editor && !balanced ? t.players : [...t.players].sort((a, b) =>
@@ -535,6 +574,7 @@ $('overlay').onclick = e => { if (e.target === $('overlay')) closeBox(); };
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeBox(); });
 window.addEventListener('hashchange', openFromLink);
 window.addEventListener('online', push);
+setInterval(tick, 1000);
 setInterval(() => {
 	if (document.hidden || !game) return;
 	if (game.dirty) push(); else pull(false);

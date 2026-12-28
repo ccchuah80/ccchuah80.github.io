@@ -27,8 +27,30 @@
 		.stats b { display: block; font-size: 20px; overflow-wrap: anywhere; }
 		.state { text-align: center; font-weight: 700; margin-top: 8px; }
 		.up { color: var(--up); } .down { color: var(--down); }
-		body { --up: var(--ccc-ok); --down: var(--ccc-danger); --table: #fbbf24; }
+		body { --up: var(--ccc-ok); --down: var(--ccc-danger); --table: #60a5fa; }
+		/* On table: blue while money is in play, green once settled */
 		#totalLeft { color: var(--table); }
+		body #game.settled { --table: var(--up); }
+		#syncPhone { display: none; }
+		#timer { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; -webkit-font-smoothing: auto; }
+		/* totals card: big On table first, players and time as small pills, slim Buy-in / Cash-out below */
+		.summary > .panel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+		#sync { grid-column: 1 / -1; order: 3; text-align: center; }
+		#sync:empty { display: none; }
+		.summary .stats { display: contents; }
+		/* big total first: players and time as small pills beside its label */
+		#tableBox { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto 1fr; grid-template-areas: "seats label timer" "total total total"; align-items: center; column-gap: 6px; background: none; padding: 0; }
+		#tableBox > .muted:first-child { grid-area: label; font-weight: 700; text-transform: uppercase; }
+		#seats, #timer { background: var(--ccc-panel-2); border-radius: 999px; padding: 5px 10px; margin: 0; font-size: 13px; font-weight: 700; color: var(--ccc-text); white-space: nowrap; }
+		#seats { grid-area: seats; justify-self: start; }
+		#timer { grid-area: timer; justify-self: end; }
+		#timer::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #dc2626; margin-right: 6px; }
+		#game.settled #timer::before { content: '✅ '; width: auto; height: auto; background: none; margin: 0; }
+		#totalLeft { grid-area: total; font-size: clamp(40px, 14vw, 60px); line-height: 1.15; }
+		#state { grid-column: 1 / -1; order: 1; margin: 0; }
+		#state:empty { display: none; }
+		#inBox, #outBox { order: 2; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 6px; padding: 8px 10px; }
+		#inBox b, #outBox b { font-size: 18px; }
 		.player { border-top: 1px solid var(--ccc-border); padding: 10px 0; }
 		.player:first-child { border-top: 0; }
 		.player-top { display: flex; align-items: center; gap: 8px; }
@@ -57,6 +79,15 @@
 		.buttons { margin-bottom: 12px; }
 		.buttons .ccc-btn { flex: 1 1 auto; padding-top: 10px; padding-bottom: 10px; }
 
+		/* phones: the totals stay at the top of the screen; the title bar scrolls away to make room */
+		@media (max-width: 899px) {
+			body:has(#game:not([hidden])) .ccc-topbar { position: static; }
+			.summary { display: contents; }
+			.summary > .panel { position: sticky; top: 0; z-index: 30; background: var(--ccc-panel-solid); box-shadow: 0 6px 16px #0008; padding: 10px; }
+			#sync { display: none; }
+			#syncPhone { display: block; }
+		}
+
 		/* desktop: ledger on the left, players in the middle, totals on the right */
 		@media (min-width: 900px) {
 			main:has(#game:not([hidden])) { max-width: 1200px; }
@@ -82,11 +113,12 @@
 			.scroll > .panel:last-child { flex: 1 0 auto; margin: 0; }
 			/* totals sit in the middle of the screen */
 			.summary { position: sticky; top: calc(var(--ccc-topbar-h) + 12px); height: max(420px, calc(100vh - 2 * var(--ccc-topbar-h) - 24px)); display: flex; flex-direction: column; justify-content: safe center; }
-			.summary .stats { grid-template-columns: 1fr 1fr; }
-			.summary .stats div:last-child { grid-column: 1 / -1; padding: 26px 6px; border: 3px solid var(--table); }
-			.summary .stats div:last-child .muted { font-size: 16px; font-weight: 700; }
-			#totalLeft { font-size: clamp(34px, 4vw, 54px); line-height: 1.2; }
+			.summary > .panel { padding: 16px 12px; row-gap: 14px; }
+			#totalLeft { font-size: clamp(48px, 5.5vw, 76px); }
+			#seats, #timer { font-size: 14px; }
 		}
+		/* narrow desktop window: "On table" gets its own line so the pills fit */
+		@media (min-width: 900px) and (max-width: 1099px) { #tableBox { grid-template-areas: "label label label" "seats . timer" "total total total"; row-gap: 6px; } }
 		footer { text-align: center; color: var(--ccc-muted); font-size: 12px; padding: 8px; }
 
 		/* viewer mode: the title sits in the middle of the top bar */
@@ -104,7 +136,7 @@
 		body.classic.viewer { --felt: #003300; --felt-2: #006600; --bar: #002400; --bar-btn: #0b3d0b; --bar-hover: #145214; --main-btn: #15803d; --foot: #cbd5cb; }
 		body.ccc.classic {
 			--ccc-panel: #fffffa; --ccc-panel-solid: #ffffff; --ccc-panel-2: #eef3ee; --ccc-text: #222; --ccc-muted: #4b5563;
-			--ccc-border: #d1d5db; --ccc-border-strong: #9ca3af; --up: #15803d; --down: #c62828; --table: #c2410c;
+			--ccc-border: #d1d5db; --ccc-border-strong: #9ca3af; --up: #15803d; --down: #c62828; --table: #1d4ed8;
 			background-color: var(--felt);
 			background-image: linear-gradient(135deg, var(--felt-2) 25%, transparent 25%, transparent 75%, var(--felt-2) 75%), linear-gradient(45deg, var(--felt-2) 25%, transparent 25%, transparent 75%, var(--felt-2) 75%);
 			background-size: 50px 50px; background-attachment: scroll;
@@ -145,11 +177,12 @@
 					<div class="stats">
 						<button type="button" class="stat" id="inBox"><span class="muted" id="inLabel">Buy-in</span><b id="totalIn"></b></button>
 						<button type="button" class="stat" id="outBox"><span class="muted" id="outLabel">Cash-out</span><b id="totalOut"></b></button>
-						<div><span class="muted">On table</span><b id="totalLeft"></b></div>
+						<div id="tableBox"><span class="muted">On table</span><b id="totalLeft"></b><span class="muted" id="seats"></span><span id="timer" role="timer" aria-label="Time played"></span></div>
 					</div>
 					<div class="state" id="state"></div>
 					<div class="muted" id="sync" style="text-align:center;margin-top:4px"></div>
 				</div>
+				<div class="muted" id="syncPhone" style="text-align:center;margin:-4px 0 10px;color:#e2e8f0"></div>
 				<div class="row buttons">
 					<button class="ccc-btn" id="shareViewBtn">👁 Share view link</button>
 					<button class="ccc-btn edit" id="shareEditBtn">🔑 Copy edit link</button>
@@ -167,7 +200,7 @@
 					<button class="ccc-btn ccc-btn-sm" id="shareSettleBtn" style="margin-top:6px">Share</button>
 				</div>
 				<div class="panel">
-					<h2>Players</h2>
+					<h2 id="playersTitle">Players</h2>
 					<div id="players"></div>
 				</div>
 				</div>
