@@ -5,7 +5,7 @@
  *  1. Make a NEW Google Sheet (not the Chor Dai Dee one).
  *  2. Extensions > Apps Script, delete what is there, paste this whole file, Save.
  *  3. Deploy > New deployment > Web app. Execute as: Me. Who has access: Anyone.
- *  4. Copy the URL that ends in /exec and paste it into PK_URL in poker-tracker.js.
+ *  4. Copy the URL that ends in /exec and paste it into PK_URL in poker-tracker/poker-tracker.js.
  *
  * Two links per game:
  *  - the edit link holds a secret edit key;

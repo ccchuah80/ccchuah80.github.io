@@ -3,7 +3,7 @@
 // Algorithm check (2026-12-26): a round is scored only when all 4 card counts are filled in and exactly one
 // player has 0; blank settings no longer break the maths; round-up ignores tiny floating-point errors.
 
-// Google Sheets history: deploy chordee-history.gs (steps are inside it) and paste the web app URL here.
+// Google Sheets history: deploy chordee/chordee-history.gs (steps are inside it) and paste the web app URL here.
 const CD_HISTORY_URL = 'https://script.google.com/macros/s/AKfycbxxj_nP9Lqw1zBkXu7KYiXebT9Ri8QT3sRXGYPqP5L4uLE9K7o5_qNYUdGUogn_U-uM/exec';
 
 // 3 or 4 players: ?players=3 in the link wins, otherwise the last choice on this device.
@@ -60,7 +60,7 @@ const CD_WHY = {
 	'wrong name or passcode': 'Wrong name or passcode.',
 	'too many tries': 'Too many wrong tries. Wait 10 minutes.',
 	'full': 'The history storage is full.',
-	'bad data': 'The history script needs updating (see chordee-history.gs).'
+	'bad data': 'The history script needs updating (see chordee/chordee-history.gs).'
 };
 function cdAccount() {
 	try { const a = JSON.parse(localStorage.getItem(CD_ACCOUNT_KEY)); return a && a.name && a.auth && a.enc ? a : null; } catch (e) { return null; }
@@ -468,7 +468,7 @@ function gameHandler() {
 
 		// saving the same game again replaces its earlier copy (same game ID)
 		async saveToHistory() {
-			if (!CD_HISTORY_URL) { this.historyMsg = 'History is not set up yet: see chordee-history.gs.'; return false; }
+			if (!CD_HISTORY_URL) { this.historyMsg = 'History is not set up yet: see chordee/chordee-history.gs.'; return false; }
 			const bad = this.rows.findIndex(r => this.rowError(r));
 			if (bad !== -1) { this.historyMsg = `Not saved: fix round ${bad + 1} first. ${this.rowError(this.rows[bad])}`; return false; }
 			const game = this.historyData();

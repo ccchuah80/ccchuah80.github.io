@@ -11,7 +11,7 @@
  *  2. Replace all the code with this file and Save.
  *  3. Deploy > New deployment > type "Web app".  Execute as: Me.  Who has access: Anyone.
  *  4. Allow the permissions, then copy the web app URL (it ends in /exec).
- *  5. In chordee-scorecard.js, put that URL in:  const CD_HISTORY_URL = '';
+ *  5. In chordee/chordee-scorecard.js, put that URL in:  const CD_HISTORY_URL = '';
  *
  * Changing this file later (keeps the same URL):
  *  Deploy > Manage deployments > Web app > pencil icon > Version: New version > Deploy.

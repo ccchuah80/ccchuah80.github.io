@@ -1,4 +1,4 @@
-/* Shared Hall of Fame for the CCC games. Scores go to the Google Apps Script in hall-of-fame.gs.
+/* Shared Hall of Fame for the CCC games. Scores go to the Google Apps Script in assets/hall-of-fame.gs.
    Only players who typed their own name are recorded. */
 (() => {
 'use strict';

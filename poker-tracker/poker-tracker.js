@@ -1,6 +1,6 @@
 // Poker Tracker. Money is handled in cents so that decimals always balance.
 
-// Paste the /exec URL of the deployed poker-tracker.gs here to turn on online sync and view links.
+// Paste the /exec URL of the deployed poker-tracker/poker-tracker.gs here to turn on online sync and view links.
 const PK_URL = 'https://script.google.com/macros/s/AKfycbxwPKSACbmqUDbzFVudrrKIYa2XlSiVDD77nZE4m0emKRljgYnmU0EMYwaJ7w8L7hl7/exec';
 
 const PK_STORE = 'pkGames';
