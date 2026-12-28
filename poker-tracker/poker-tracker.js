@@ -134,7 +134,7 @@ const seatedCount = players => players.filter(p => p.seated).length;
 
 // from the game's creation to now, or to the last entry once it is settled
 function playedMs(data, balanced) {
-	const end = balanced ? Math.max(...data.ledger.map(x => x.t)) : Date.now();
+	const end = data.ended || (balanced ? Math.max(...data.ledger.map(x => x.t)) : Date.now());
 	return Math.max(0, end - data.created) || 0;
 }
 function clockTime(ms) {
@@ -176,7 +176,7 @@ function autoCashOut(data) {
 	const t = totals(data);
 	if (!(t.in > 0 && t.left === 0)) return;
 	const last = data.ledger[data.ledger.length - 1];
-	const rows = t.players.filter(p => p.seated).map(p => ({ id: (before.get(p.id) || {}).id || newId(), p: p.id, type: 'out', amt: 0, t: last.t, auto: true }));
+	const rows = t.players.filter(p => p.seated).map(p => ({ id: (before.get(p.id) || {}).id || newId(), p: p.id, type: 'out', amt: 0, t: data.ended || last.t, auto: true }));
 	// just under the cash-out that settled the game (the ledger shows newest first)
 	data.ledger.splice(data.ledger.length - 1, 0, ...rows);
 }
@@ -202,6 +202,7 @@ function change(edit) {
 /* ---------- pop-up window ---------- */
 function closeBox() {
 	$('overlay').hidden = true;
+	$('box').classList.remove('wide');
 	$('box').replaceChildren();
 }
 // buttons: [label, class, handler]. A handler that returns text keeps the window open and shows it.
@@ -283,7 +284,12 @@ function addEntry(player, type) {
 	openBox(`${isIn ? 'Buy-in' : 'Cash-out'}: ${player.name}`, parts, [['Cancel', ''], ['Save', 'ccc-btn-primary', () => {
 		const amt = readAmount(amount.input, !isIn);
 		if (amt === null) return isIn ? 'Enter an amount above 0.' : 'Enter an amount (0 or more).';
-		return change(d => d.ledger.push({ id: newId(), p: player.id, type, amt, t: Date.now() }));
+		return change(d => {
+			const entry = { id: newId(), p: player.id, type, amt, t: Date.now() };
+			// after End game, final cash-outs share the time the game ended and are listed together
+			if (d.ended && type === 'out') { entry.t = d.ended; entry.end = true; }
+			d.ledger.push(entry);
+		});
 	}]]);
 }
 
@@ -569,6 +575,70 @@ function fitChart() {
 	chart.setAttribute('viewBox', view);
 }
 
+/* ---------- ending a game ---------- */
+// stops the clock; the final cash-outs that follow all carry this time
+function endGame() {
+	if (!game || !game.edit || game.data.ended || !game.data.ledger.length) return;
+	const t = totals(game.data);
+	if (t.left === 0) return;   // already settled
+	openBox('End the game?', [
+		el('p', `The clock stops now. There is ${money(t.left)} on the table: enter everyone’s final chips as Cash-out. Buy-ins and chip transfers are switched off.`),
+		el('p', 'Pressed by mistake? Use Resume game.', 'muted')
+	], [['Cancel', ''], ['End game', 'ccc-btn-primary', () => change(d => { d.ended = Date.now(); })]]);
+}
+function resumeGame() {
+	change(d => {
+		delete d.ended;
+		d.ledger.forEach(x => { delete x.end; });
+	});
+}
+
+/* ---------- the guide ---------- */
+const GUIDE = [
+	['1. Start the game', [
+		['New game', 'Open My games and tap ＋ New game.'],
+		['Add players', 'Tap ＋ Add player, type the name and the buy-in. The next player starts with the same amount.'],
+		['Share view link', 'For players to watch. They cannot change anything.'],
+		['Copy edit link', 'To run the game from another device. Whoever has it can change or delete the game, so give it only to someone you trust.']
+	]],
+	['2. During the game', [
+		['Buy-in', 'Tap + Buy-in next to a player, or the Buy-in box and pick the name.'],
+		['Cash-out', 'Enter the chips a player leaves with (0 if all lost). They move to the bottom of the list.'],
+		['Chip transfer', 'One player passes chips to another. On table does not change. Do not also pay each other in cash.'],
+		['Fix a mistake', 'Tap a line in the Transaction ledger to edit or delete it. Tap a name to rename or remove the player.']
+	]],
+	['3. End the game', [
+		['End game', 'Tap End game (or the clock) to stop the timer, then enter everyone’s final chips as Cash-out.'],
+		['Balanced / Settled', 'Shows when On table reaches $0. Anyone not entered gets a $0 cash-out automatically.'],
+		['Who pays who', 'Read the Auto Settlement Suggestion and tap Share to send it.'],
+		['Chart', 'Winners and contributors. Tap it for the list, tap the box again for the chart, or use the arrows for full screen.']
+	]],
+	['Also good to know', [
+		['Saving', 'The game saves online by itself. Views update about every 15 seconds; Refresh checks at once.'],
+		['My games', 'Lists the games opened on this device. Keep your edit link: clearing browser data loses it.'],
+		['Table limit', `Up to ${MAX_SEATS} players at the table. More can join after others cash out.`],
+		['Two devices', 'If both change the same game, you are asked which copy to keep.'],
+		['Delete game', 'Removes it online as well, and both links stop working.'],
+		['Theme', 'Switch between Classic and Dark at the top.']
+	]]
+];
+function showGuide() {
+	const parts = GUIDE.map(([title, rows]) => {
+		const section = el('section');
+		const list = el('ul');
+		rows.forEach(([what, how]) => {
+			const item = el('li');
+			item.append(el('b', what + ': '), how);
+			list.append(item);
+		});
+		section.append(el('h3', title), list);
+		return section;
+	});
+	openBox('📖 How to use Poker Tracker', parts, [['Got it', 'ccc-btn-primary']]);
+	$('box').classList.add('wide');
+	$('box').scrollTop = 0;
+}
+
 /* ---------- screen ---------- */
 function banner() {
 	const box = $('banner');
@@ -616,14 +686,25 @@ function render() {
 	const balanced = t.in > 0 && t.left === 0;
 	// once the money balances the game is settled: no more buy-ins or cash-outs
 	const open = editor && !balanced;
-	$('addBtn').hidden = !open;
-	$('inBox').disabled = $('outBox').disabled = !open;
-	$('inLabel').textContent = open ? 'Buy-in ＋' : 'Buy-in';
+	const ended = !!game.data.ended;
+	const playing = open && !ended;   // after End game only cash-outs are taken
+	$('addBtn').hidden = !playing;
+	$('inBox').disabled = !playing;
+	$('outBox').disabled = !open;
+	$('inLabel').textContent = playing ? 'Buy-in ＋' : 'Buy-in';
+	$('endBtn').hidden = !open || !game.data.ledger.length;
+	$('endBtn').textContent = ended ? '▶ Resume game' : 'End game';
+	$('endBtn').classList.toggle('danger', !ended);
+	$('game').classList.toggle('ended', ended);
+	const canStop = playing && t.left > 0;
+	$('timer').classList.toggle('can-stop', canStop);
+	$('timer').tabIndex = canStop ? 0 : -1;
+	$('timer').title = canStop ? 'End game' : '';
 	$('outLabel').textContent = open ? 'Cash-out ＋' : 'Cash-out';
 	$('totalIn').textContent = money(t.in);
 	$('totalOut').textContent = money(t.out);
 	$('totalLeft').textContent = money(t.left);
-	$('state').textContent = balanced ? `✅ Balanced / Settled · ${spokenTime(playedMs(game.data, true))}` : '';
+	$('state').textContent = balanced ? `✅ Balanced / Settled · ${spokenTime(playedMs(game.data, true))}` : ended ? '⏹ Game ended · enter final chips' : '';
 	$('game').classList.toggle('settled', balanced);
 	const seated = balanced ? 0 : seatedCount(t.players);
 	const full = seated >= MAX_SEATS;
@@ -632,7 +713,7 @@ function render() {
 	tick();
 	$('seats').textContent = balanced ? `👥 ${t.players.length} ${t.players.length === 1 ? 'player' : 'players'}` : `👥 ${seated} / ${MAX_SEATS}${full ? ' · full' : ''}`;
 	$('playersTitle').textContent = t.players.length ? `Players · ${t.players.length} today` : 'Players';
-	$('state').className = 'state up';
+	$('state').className = 'state' + (balanced ? ' up' : '');
 	$('sync').textContent = !PK_URL ? '' : editor
 		? (game.dirty && (game.rev || game.data.players.length) ? 'Saving…' : game.rev ? 'Saved online' : '')
 		: 'Updates by itself';
@@ -653,7 +734,8 @@ function render() {
 		mid.append(el('span', `In ${money(p.in)} · Out ${p.cashed || p.out ? money(p.out) : '–'}`, 'muted'));
 		if (open) {
 			const acts = el('span', undefined, 'row');
-			acts.append(button('+ Buy-in', 'ccc-btn-sm', () => addEntry(p, 'in')), button('Cash-out', 'ccc-btn-sm', () => addEntry(p, 'out')));
+			if (playing) acts.append(button('+ Buy-in', 'ccc-btn-sm', () => addEntry(p, 'in')));
+			acts.append(button('Cash-out', 'ccc-btn-sm', () => addEntry(p, 'out')));
 			mid.append(acts);
 		}
 		row.append(top, mid);
@@ -672,7 +754,10 @@ function render() {
 	else fitChart();
 
 	// a chip transfer is two entries but one line
-	$('ledger').replaceChildren(...game.data.ledger.filter(x => !(x.x && x.type === 'in')).reverse().map(x => {
+	const lines = game.data.ledger.filter(x => !(x.x && x.type === 'in')).reverse();
+	$('ledger').replaceChildren(...lines.map((x, i) => {
+		// automatic cash-outs, and final ones after End game, join the line above: no time, no divider
+		const joined = !!(x.auto || (x.end && i && (lines[i - 1].end || lines[i - 1].auto)));
 		const row = el(editor ? 'button' : 'div', undefined, 'entry');
 		if (editor) { row.type = 'button'; row.onclick = () => editEntry(x); }
 		const what = el('span');
@@ -683,8 +768,8 @@ function render() {
 			// only the words Buy-in (green) and Cash-out (red) are coloured
 			const [name, type] = [moveName(x).replace(/ · (Buy-in|Cash-out)$/, ''), x.type === 'in' ? 'Buy-in' : 'Cash-out'];
 			// an automatic cash-out sits under the settling row: its time is there but unseen, so the names line up
-			const time = el('span', `${clock(x.t)} · `, x.auto ? 'unseen' : '');
-			if (x.auto) { row.classList.add('auto'); time.setAttribute('aria-hidden', 'true'); }
+			const time = el('span', `${clock(x.t)} · `, joined ? 'unseen' : '');
+			if (joined) { row.classList.add('auto'); time.setAttribute('aria-hidden', 'true'); }
 			what.append(time, `${name} · `, el('strong', type, x.type === 'in' ? 'up' : 'down'));
 			if (x.auto) what.append(el('span', ' (auto)', 'muted'));
 		}
@@ -696,7 +781,7 @@ function render() {
 	const pays = balanced ? settlement(t.players) : [];
 	$('settle').hidden = !balanced;
 	$('payments').replaceChildren(...(pays.length ? pays : ['Everyone is even.']).map(line => el('div', line, 'pay')));
-	$('transferBtn').disabled = balanced || seatedCount(t.players) < 2;
+	$('transferBtn').disabled = balanced || ended || seatedCount(t.players) < 2;
 }
 
 function renderHome() {
@@ -767,6 +852,10 @@ $('inBox').onclick = () => pickPlayer('in');
 $('outBox').onclick = () => pickPlayer('out');
 $('deleteBtn').onclick = deleteGame;
 $('transferBtn').onclick = transferChips;
+$('endBtn').onclick = () => { if (game.data.ended) resumeGame(); else endGame(); };
+$('timer').onclick = endGame;
+$('timer').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); endGame(); } };
+$('guideBtn').onclick = showGuide;
 $('fullBtn').onclick = () => fullChart(!$('playersPanel').classList.contains('full'));
 $('playersPanel').onclick = e => {
 	const panel = $('playersPanel').classList;

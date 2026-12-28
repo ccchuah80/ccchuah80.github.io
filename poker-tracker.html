@@ -45,7 +45,10 @@
 		#seats { grid-area: seats; justify-self: start; }
 		#timer { grid-area: timer; justify-self: end; }
 		#timer::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #dc2626; margin-right: 6px; }
-		#game.settled #timer::before { content: '✅ '; width: auto; height: auto; background: none; margin: 0; }
+		/* red dot while running; a square once the game has ended, green when settled */
+		#game.ended #timer::before { border-radius: 2px; background: var(--ccc-text); }
+		#game.settled #timer::before { border-radius: 2px; background: var(--up); }
+		#timer.can-stop { cursor: pointer; }
 		#totalLeft { grid-area: total; font-size: clamp(40px, 14vw, 60px); line-height: 1.15; }
 		#state { grid-column: 1 / -1; order: 1; margin: 0; }
 		#state:empty { display: none; }
@@ -101,6 +104,14 @@
 		#fullBtn .shrink, #fullBtn[aria-pressed="true"] .grow { display: none; }
 		#fullBtn[aria-pressed="true"] .shrink { display: inline; }
 		#playersPanel.full #fullBtn { top: max(8px, env(safe-area-inset-top)); }
+		#endBtn { position: absolute; top: 8px; right: 8px; }
+		/* the pairs of buttons above the player list share the width evenly */
+		.summary > .row.buttons, .middle > .row.buttons { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
+		#transferBtn { color: var(--move); }
+		.box.wide { max-width: 520px; }
+		.box.wide h3 { font: 700 14px var(--ccc-font-title); margin: 12px 0 4px; color: var(--move); }
+		.box.wide ul { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.5; }
+		.box.wide li { margin-bottom: 4px; }
 		.error { color: var(--down); font-size: 13px; font-weight: 700; margin: 4px 0; }
 		.actions { display: flex; gap: 8px; margin-top: 10px; }
 		.actions .ccc-btn { flex: 1; padding: 10px; }
@@ -183,6 +194,7 @@
 		<a class="ccc-home" href="index.html" title="Back to Main Menu"><span class="ccc-logo">CCC</span><span class="ccc-home-arrow">←</span><span class="ccc-home-text">Main Menu</span></a>
 		<div class="ccc-pagetitle">♠️♥️ Poker Tracker<small id="mode">buy-ins · cash-outs · settlement</small></div>
 		<div class="ccc-actions">
+			<button class="ccc-btn ccc-btn-sm" id="guideBtn">📖 Guide</button>
 			<button class="ccc-btn ccc-btn-sm" id="gamesBtn">📋 My games</button>
 			<button class="ccc-btn ccc-btn-sm" id="themeBtn"></button>
 		</div>
@@ -206,7 +218,7 @@
 					<div class="stats">
 						<button type="button" class="stat" id="inBox"><span class="muted" id="inLabel">Buy-in</span><b id="totalIn"></b></button>
 						<button type="button" class="stat" id="outBox"><span class="muted" id="outLabel">Cash-out</span><b id="totalOut"></b></button>
-						<div id="tableBox"><span class="muted">On table</span><b id="totalLeft"></b><span class="muted" id="seats"></span><span id="timer" role="timer" aria-label="Time played"></span></div>
+						<div id="tableBox"><span class="muted">On table</span><b id="totalLeft"></b><span class="muted" id="seats"></span><span id="timer" role="timer" aria-label="Time played" tabindex="-1"></span></div>
 					</div>
 					<div class="state" id="state"></div>
 					<div class="muted" id="sync" style="text-align:center;margin-top:4px"></div>
@@ -230,6 +242,7 @@
 				</div>
 				<div class="panel" id="playersPanel">
 					<h2 id="playersTitle">Players</h2>
+					<button type="button" class="ccc-btn ccc-btn-sm danger edit" id="endBtn" hidden>End game</button>
 					<button type="button" class="ccc-btn ccc-btn-sm" id="fullBtn" aria-label="Full screen chart" title="Full screen" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="grow" d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/><path class="shrink" d="M19 11h-6V5M13 11l7-7M5 13h6v6M11 13l-7 7"/></svg></button>
 					<div id="players"></div>
 				</div>
@@ -249,6 +262,6 @@
 		<footer>♠️♥️ Built by CCC ♣️♦️</footer>
 	</main>
 	<div class="overlay" id="overlay" hidden><div class="box" id="box" role="dialog" aria-modal="true"></div></div>
-	<script src="poker-tracker/poker-tracker.js?v=20261228n"></script>
+	<script src="poker-tracker/poker-tracker.js?v=20261228o"></script>
 </body>
 </html>

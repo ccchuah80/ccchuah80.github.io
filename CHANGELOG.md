@@ -8,6 +8,8 @@ Newest changes are at the top. Dates are in Malaysia time (UTC+8).
 ## 2026-12-28
 
 ### Updated
+- **Poker Tracker**: new End game button (or tap the clock) with a confirmation. It stops the timer, and the final cash-outs are listed together under one time. Resume game undoes it.
+- **Poker Tracker**: new Guide button that explains a game from start to finish. Even-width buttons and a blue Chip transfer button.
 - **Poker Tracker**: new Chip transfer button to move chips from one player to another. Both stay at the table and On table does not change. The Undo last button is gone: tap a ledger entry to edit or delete it. In the ledger, Buy-in is green, Cash-out is red and a transfer row is blue. When the table is settled, anyone still seated is given a Cash-out of $0 automatically, listed under the last cash-out without a time or dividing line.
 - **Poker Tracker**: a settled game shows a two-half pie chart of winners and contributors in the Players box. Tap the chart for the list, and tap the box again for the chart. A full screen button sits at its top right. Players who broke even are named under the pie. Players who have cashed out move to the bottom of the list.
 - **Poker Tracker**: the On table figure is blue while a game is open and green when it shows Balanced / Settled. It also counts the players still at the table, and the player list shows how many have played today.
