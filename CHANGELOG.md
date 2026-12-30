@@ -12,6 +12,8 @@ Newest changes are at the top. Dates are in Malaysia time (UTC+8).
 - **CourtDraw Maker** (`schedule-maker.html`): round robin schedules for singles, doubles and teams, with fixed or rotating partners, scores, standings, partner and opponent tables, a printable score sheet, a Help guide and a bright theme. Also estimated finish time, optional club/date/title, a lock once all results are in, a New game button, coloured standings, tie ranking options, a match summary per player, and Default, Compact and Full round views. Share gives a view link and an edit link, kept up to date through a Google Sheet (`schedule-maker/schedule-maker.gs`).
 
 ### Changed
+- **Card Shuffler** (Chor Dee): after a single 2♠, a pair of 2s with the 2♠, or three 2s, everyone passes automatically and that player starts the next round.
+- **Main Menu**: Card Games & Scorekeeping is now the first group and includes Card Shuffler; Family is now the last group. The filter buttons follow the same order.
 - **Main Menu**: CourtDraw Maker card under Utilities Tools, also listed in What's New and the feedback form.
 - **Main Menu**: Card Shuffler card (Beta) under Multiplayer Games, also listed in What's New and the feedback form.
 - **中文 Mandarin** (`mandarin.html`): categories are grouped under theme tabs with matching character icons, levels sit in one row, and long category names are shorter.

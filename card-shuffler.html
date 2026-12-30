@@ -297,6 +297,8 @@ function ruleProblem(ids, prev, flushBy) {
 }
 const toBeat = (plays, ended) => ended ? null : [...plays].reverse().find(x => x.pid >= 0)?.cards || null;
 const checked = cfg => cfg.preset === 'chordee' && cfg.rules !== false;
+// nothing beats these: a single 2♠, a pair of 2s with the 2♠, or any three 2s
+const isTop = ids => ids.every(id => info(id).r === 0) && (ids.length === 3 || (ids.length <= 2 && ids.some(id => info(id).s === 3)));
 
 /* ================= state ================= */
 let mode = 'setup';                        // setup | host | guest
@@ -386,15 +388,13 @@ function handle(pid, m, isHost) {
     H.ended = false; H.passes = 0; H.note = '';
     if (H.turn != null) {
       if (!p.hand.length) { H.phase = 'over'; H.winner = pid; H.turn = null; H.note = `${p.name} wins the game`; }
-      else H.turn = nextPid(pid);
+      else { H.turn = nextPid(pid); autoPass(); }
     }
   } else if (m.t === 'pass') {
     if (H.turn !== pid || H.ended || !H.plays.some(x => x.pid >= 0) || N() < 2) return;
     H.passes++;
     if (H.passes >= N() - 1) {
-      const last = H.plays[H.plays.length - 1];
-      H.plays = [last]; H.turn = last.pid; H.ended = true; H.passes = 0; H.round++;
-      H.note = `${H.players[last.pid].name} takes the round and starts the next`;
+      takeRound(`${H.players[H.plays[H.plays.length - 1].pid].name} takes the round and starts the next`);
     } else { H.turn = nextPid(pid); H.note = `${p.name} passed`; }
   } else if (m.t === 'draw') {
     if (H.cfg.preset === 'chordee' || !H.deck.length) return;
@@ -408,12 +408,24 @@ function handle(pid, m, isHost) {
   } else return;
   sync();
 }
+function takeRound(note) {
+  const last = H.plays[H.plays.length - 1];
+  H.plays = [last]; H.turn = last.pid; H.ended = true; H.passes = 0; H.round++;
+  H.note = note;
+}
+function autoPass() {
+  const last = H.plays[H.plays.length - 1];
+  if (H.cfg.preset !== 'chordee' || H.phase !== 'play' || H.ask || !last || last.pid < 0 || !isTop(last.cards)) return false;
+  takeRound(`${H.players[last.pid].name} played the biggest, so everyone passes`);
+  return true;
+}
 // players who still have to accept a special play (anyone offline is skipped)
 const waitingOn = () => H.players.map((_, i) => i).filter(i => i !== H.ask.pid && (i === 0 || testSeat(i) || net.conns.has(i)) && !H.ask.ok.includes(i));
 function settleAsk() {
   if (!H.ask || H.obj || !H.ask.ok.length || waitingOn().length) return;
-  H.note = `${H.players[H.ask.pid].name}’s special play was accepted`;
+  const name = H.players[H.ask.pid].name;
   H.ask = null;
+  if (!autoPass()) H.note = `${name}’s special play was accepted`;
 }
 // a seat nobody has joined, which the host plays while testing
 const testSeat = i => !!(H.test && i && !H.players[i].token);
@@ -884,6 +896,7 @@ The app shuffles, deals and moves cards. It checks plays only in Chor Dee.<br><b
 <b>Start:</b> create a table, send the link or room code, and each player picks a seat. Turns go anticlockwise.<br>
 <b>Chor Dee:</b> the player with 3♦ starts the first game. The winner starts the next one. A round ends when all the others pass.<br>
 <b>Chor Dee plays:</b> 1 card, a pair, 3 of a kind or 5 cards, higher than the last play. Ranks run 3 (low) to 2 (high), suits ♦ ♣ ♥ ♠. Five cards: straight, flush, full house, four of a kind, straight flush. Straights: A2345 is highest, then 23456, then 10JQKA. Flushes compare numbers from the highest down, then suit.<br>
+<b>Biggest cards:</b> after a single 2♠, a pair of 2s with the 2♠, or three 2s, everyone passes automatically and that player starts the next round.<br>
 <b>🚨 Object:</b> stops the game over the last play. The player can take it back, the objector can withdraw, or the host can dismiss it.<br>
 <b>⚠ Play anyway:</b> for special cases only. It appears when a play is blocked. The others tap Accept or Object before the game continues.<br>
 <b>Cards left:</b> hidden until a player is on their last card. When the game ends, you see how many cards each player has left, not which cards.<br>
