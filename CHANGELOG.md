@@ -8,10 +8,12 @@ Newest changes are at the top. Dates are in Malaysia time (UTC+8).
 ## 2026-12-30
 
 ### Added
+- **Card Shuffler** (`card-shuffler.html`, Beta): virtual poker card shuffler and dealer for 1–8 players with online rooms, seat picking with anticlockwise turns, a shared pool with rounds, a Chor Dee preset and custom deals (1 or more decks, optional Jokers), sorting by number, suit or hand, put aside groups, and Find buttons for 2, 3 and 5 card combinations. Can be added to the phone Home Screen. In Chor Dee it can block plays that break the basic rules; a red Object button lets players challenge a play so it can be taken back; a small Play anyway button for special cases, which the others must accept; seated names show in blue; the turn shows in the centre of the table; cards left stay hidden until a red Last Card alert; a summary page shows how many cards each player has left, with Deal Next Game; and a Testing mode lets the host start alone and play the empty seats.
 - **CourtDraw Maker** (`schedule-maker.html`): round robin schedules for singles, doubles and teams, with fixed or rotating partners, scores, standings, partner and opponent tables, a printable score sheet, a Help guide and a bright theme. Also estimated finish time, optional club/date/title, a lock once all results are in, a New game button, coloured standings, tie ranking options, a match summary per player, and Default, Compact and Full round views. Share gives a view link and an edit link, kept up to date through a Google Sheet (`schedule-maker/schedule-maker.gs`).
 
 ### Changed
 - **Main Menu**: CourtDraw Maker card under Utilities Tools, also listed in What's New and the feedback form.
+- **Main Menu**: Card Shuffler card (Beta) under Multiplayer Games, also listed in What's New and the feedback form.
 
 ---
 
