@@ -64,6 +64,15 @@ html[data-theme=light] .ccc .stand tr.even td{background:#eff6ff;color:#0b1a3a}
 .grid th{font-size:10px;color:#cbd5e1;text-align:left;white-space:nowrap;max-width:56px;overflow:hidden;text-overflow:ellipsis;padding:0 2px}
 .grid thead th{text-align:center}
 .tabs{display:flex;gap:6px}
+.ccc .stand .who{text-align:left}
+.res{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid #47556988;border-radius:10px;padding:6px 10px;font-size:13px;font-weight:600}
+.res .sc{display:flex;flex-direction:column;align-items:flex-end;white-space:nowrap;font-size:16px}
+.res .sc span{font-size:11px}
+.ccc dialog .b.stick{position:sticky;bottom:0}
+.res.w{background:rgba(52,211,153,.14)}
+.res.l .sc{color:#f87171}
+html[data-theme=light] .res.w{background:#f0fdf4}
+html[data-theme=light] .res.l .sc{color:#b91c1c}
 .ccc .b.newgame{color:#f87171;border-color:#f87171}
 html[data-theme=light] .ccc .b.newgame{color:#b91c1c;border-color:#b91c1c}
 #locked{font-size:13px;font-weight:600;text-align:center}
@@ -146,6 +155,7 @@ html[data-theme=light] dialog{background:#fff;color:#0f172a}
 #print h2{font-size:14px;margin:10px 0 4px;color:#000}
 #print table{width:100%;border-collapse:collapse;font-size:11px}
 #print th,#print td{border:1px solid #777;padding:3px 4px;text-align:left;vertical-align:middle;overflow-wrap:anywhere}
+#print .who{font:inherit;padding:0;min-height:0;color:inherit}
 #print .pm{display:grid;grid-template-columns:minmax(0,1fr) 30px 30px minmax(0,1fr);gap:5px;align-items:center}
 #print .pm .z{text-align:right}
 #print .bx{height:26px;border:1.5px solid #000;border-radius:5px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px}
@@ -199,7 +209,7 @@ html[data-theme=light] dialog{background:#fff;color:#0f172a}
     </ol>
     <h3>3. Results</h3>
     <ul>
-      <li><b>Standings</b> rank by win rate, then average point difference. Green rows have more wins than losses, blue rows have equal wins and losses.</li>
+      <li><b>Standings</b> rank by win rate, then average point difference. Green rows have more wins than losses, blue rows have equal wins and losses. Tap a name to see all their matches.</li>
       <li><b>Matrix</b> shows how often players partner and play against each other.</li>
       <li>On a phone, the Rounds, Matrix and Standings tabs stay at the top. On a wide screen all three show side by side.</li>
       <li>The ☀️ / 🌙 button switches between bright and dark.</li>
@@ -664,6 +674,31 @@ if (typeof module !== 'undefined') module.exports = RR;
     });
     return h + (viewer ? '' : '<div class="muted noprint" style="text-align:center">Tap a round to see who is resting, or a name to swap that player.</div>');
   }
+  // every match of one player (or fixed pair), seen from their side
+  function resultsBox(unit) {
+    var w = 0, l = 0, d = 0, diff = 0, rows = '';
+    var names = function (list) { return list.map(nameOf).join(' &amp; '); };
+    st.S.forEach(function (rd, k) {
+      rd.forEach(function (m, j) {
+        var side = m[0].indexOf(unit[0]) >= 0 ? 0 : m[1].indexOf(unit[0]) >= 0 ? 1 : -1;
+        if (side < 0) return;
+        var s = st.scores[k + '-' + j], score = 'Not played', tag = '', cls = '';
+        if (s && s[0] !== '' && s[1] !== '') {
+          var x = s[side] - s[1 - side];
+          diff += x;
+          if (x > 0) { w++; tag = 'Won'; cls = 'w'; } else if (x < 0) { l++; tag = 'Lost'; cls = 'l'; } else { d++; tag = 'Draw'; }
+          score = s[side] + '–' + s[1 - side];
+        }
+        var partner = m[side].filter(function (p) { return unit.indexOf(p) < 0; });
+        rows += '<div class="res ' + cls + '"><div><div class="muted">Round ' + (k + 1) + timeOf(k) + ' · Court ' + (j + 1) + '</div>' +
+          (partner.length ? '<div>with ' + names(partner) + '</div>' : '') + '<div>vs ' + names(m[1 - side]) + '</div></div>' +
+          (tag ? '<div class="sc"><b>' + score + '</b><span>' + tag + '</span></div>' : '<div class="muted">' + score + '</div>') + '</div>';
+      });
+    });
+    var total = 'Played ' + (w + l + d) + ' · Won ' + w + (d ? ' · Draw ' + d : '') + ' · Lost ' + l + ' · ' + (diff > 0 ? '+' : '') + diff + ' points';
+    dlg.innerHTML = '<div class="col"><b>' + names(unit) + '</b><div class="muted">' + total + '</div>' + (rows || '<div class="muted">No matches in this schedule.</div>') + '<button class="b on stick" data-pick="x">Close</button></div>';
+    dlg.showModal(); dlg.scrollTop = 0;
+  }
   function wins(s, side) { return s[0] !== '' && s[1] !== '' && +s[side] > +s[1 - side]; }
   // once every match has both scores, the results are locked: a change must be confirmed
   function allDone() { return st.S.every(function (_, k) { return isDone(k); }); }
@@ -831,8 +866,8 @@ if (typeof module !== 'undefined') module.exports = RR;
     rows.sort(function (a, b) { return rate(b) - rate(a) || avg(b) - avg(a); });
     var draws = rows.some(function (r) { return r.d; });
     return '<div class="panel"><h2>Standings</h2><table class="stand"><tr><th class="a">#</th><th class="a">Name</th><th>P</th><th>W</th>' + (draws ? '<th>D</th>' : '') + '<th>L</th><th>+/−</th></tr>' +
-      rows.map(function (r, i) { return '<tr' + (r.p && r.w >= r.l ? ' class="' + (r.w > r.l ? 'up' : 'even') + '"' : i === 0 && r.p ? ' class="lead"' : '') + '><td class="a">' + (i + 1) + '</td><td class="a">' + r.u.map(nameOf).join(' &amp; ') + '</td><td>' + r.p + '</td><td>' + r.w + '</td>' + (draws ? '<td>' + r.d + '</td>' : '') + '<td>' + r.l + '</td><td>' + (r.diff > 0 ? '+' : '') + r.diff + '</td></tr>'; }).join('') +
-      '</table><div class="muted">Ranked by win rate, then average point difference.</div></div>';
+      rows.map(function (r, i) { return '<tr' + (r.p && r.w >= r.l ? ' class="' + (r.w > r.l ? 'up' : 'even') + '"' : i === 0 && r.p ? ' class="lead"' : '') + '><td class="a">' + (i + 1) + '</td><td class="a"><button class="name who" tabindex="-1" data-who="' + r.u + '" aria-label="Show results">' + r.u.map(nameOf).join(' &amp; ') + '</button></td><td>' + r.p + '</td><td>' + r.w + '</td>' + (draws ? '<td>' + r.d + '</td>' : '') + '<td>' + r.l + '</td><td>' + (r.diff > 0 ? '+' : '') + r.diff + '</td></tr>'; }).join('') +
+      '</table><div class="muted">Ranked by win rate, then average point difference.<span class="noprint"> Tap a name to see the matches.</span></div></div>';
   }
 
   function render() {
@@ -1198,6 +1233,7 @@ if (typeof module !== 'undefined') module.exports = RR;
     else if (d.copy) copyText(pageLink('#' + d.copy + '=' + (d.copy === 'v' ? st.online.view : st.online.edit)));
     else if (d.act === 'make') make();
     else if (d.act === 'new') newGame();
+    else if (d.who !== undefined) resultsBox(d.who.split(',').map(Number));
     else if (d.act === 'keep') { shared = false; dropHash(); store(); render(); }
     else if (d.act === 'mine') { shared = false; dropHash(); st = blank(); load(); render(); pull(); }
     else if (d.act === 'add') guard(addNames);
