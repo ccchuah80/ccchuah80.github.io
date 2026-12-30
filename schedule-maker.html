@@ -113,7 +113,8 @@ html[data-theme=light] .ccc .match input.win{border-color:#059669}
 .grid td.self{background:#334155}.grid td.pr{background:#6d28d9}.grid td.v0{background:#0f172a}.grid td.v1{background:#1e3a5f}.grid td.v2{background:#1d4ed8}.grid td.v3{background:#b45309}
 #help{width:min(520px,94vw);border-color:#6366f1;font-size:14px;line-height:1.5}
 #help h2{margin:12px 0 4px}
-#help ol{margin:0;padding-left:20px}
+#help ol,#help ul{margin:0;padding-left:20px}
+#help h3{margin:10px 0 2px;font-size:14px}
 #help table{font-size:13px;margin:6px 0}
 #help th,#help td{border-bottom:1px solid #47556988;padding:5px 4px;text-align:center}
 /* bright theme */
@@ -179,16 +180,42 @@ html[data-theme=light] dialog{background:#fff;color:#0f172a}
 <dialog id="help">
   <div class="col">
     <h2>How to use</h2>
+    <h3>1. Set up</h3>
     <ol>
-      <li>In <b>Setup</b>, choose the game, format and number of courts.</li>
+      <li>Choose the game, format and number of courts.</li>
       <li>Type or paste the names and tap <b>+ Add</b>. Tap a name to edit it.</li>
-      <li>For training partners, choose <b>Mixed</b> and pair them up.</li>
-      <li>Keep the suggested number of rounds, then tap <b>Make schedule</b>.</li>
-      <li>Type the scores. Standings update by themselves and the blue border marks the current round.</li>
-      <li>To change who plays, tap a player’s name in the schedule.</li>
-      <li><b>Print</b> a score sheet, or <b>Share</b> a link to a copy of the matches and results.</li>
+      <li>For doubles, pick <b>All rotate</b>, <b>All fixed</b> or <b>Mixed</b> (training pairs stay together, the rest rotate).</li>
+      <li>Keep the suggested rounds or type your own. Set the most rounds in a row, start time and minutes per round. The estimated finish shows underneath.</li>
+      <li>Open <b>More details</b> to add a club name, date and game title (optional).</li>
+      <li>Tap <b>Make schedule</b>. If the limit in a row can’t be met, choose who takes the extra slots.</li>
     </ol>
+    <h3>2. During play</h3>
+    <ol>
+      <li>Type the scores (0–99). <b>Tab</b> jumps to the next score box. A score above 30 asks you to confirm.</li>
+      <li>The winning team is shaded green. The blue border marks the current round.</li>
+      <li>Tap a round to see who is resting.</li>
+      <li>Tap a player’s name to swap them. This clears that round’s scores.</li>
+      <li>Once every score is in, results are 🔒 locked. Any change asks you to confirm.</li>
+    </ol>
+    <h3>3. Results</h3>
+    <ul>
+      <li><b>Standings</b> rank by win rate, then average point difference. Green rows have more wins than losses, blue rows have equal wins and losses.</li>
+      <li><b>Matrix</b> shows how often players partner and play against each other.</li>
+      <li>On a phone, the Rounds, Matrix and Standings tabs stay at the top. On a wide screen all three show side by side.</li>
+      <li>The ☀️ / 🌙 button switches between bright and dark.</li>
+    </ul>
+    <h3>4. Print and share</h3>
+    <ul>
+      <li><b>Print</b>: choose the schedule, matrix or standings.</li>
+      <li class="sharehow"><b>Share</b> gives a link to a copy of the matches and results.</li>
+    </ul>
     <div class="muted" id="sharehelp">Data is saved only in this browser. A shared link does not update after you send it.</div>
+    <h3>Starting again</h3>
+    <ul>
+      <li>Changing the game, format, courts or players removes the schedule and scores (it asks first if scores are in).</li>
+      <li><b>Make a new schedule</b> clears the scores, and replaces the shared copy if there is one.</li>
+      <li><b>🆕 New game</b> (in Setup) erases everything on screen and starts blank. An old shared copy is kept.</li>
+    </ul>
     <h2>Perfect round robin (doubles)</h2>
     <div>Everyone partners each other player once and plays against each of them twice. It needs 4, 5, 8, 9, 12, 13 … players (a multiple of 4, or one more).</div>
     <table>
@@ -1227,7 +1254,10 @@ if (typeof module !== 'undefined') module.exports = RR;
   document.addEventListener('keydown', function (ev) { if (ev.target.dataset.score && /^[eE+\-.,]$/.test(ev.key)) ev.preventDefault(); });
   document.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' && ev.target.dataset.rename !== undefined) ev.target.blur(); });
   window.addEventListener('hashchange', function () { if (location.hash.indexOf('#s=') === 0) openLink(); else if (/^#[ve]=/.test(location.hash) || viewer || slot !== KEY) location.reload(); });
-  if (SYNC_URL) document.getElementById('sharehelp').textContent = 'Share gives a view link to watch and an edit link to change. Both stay up to date through a Google Sheet.';
+  if (SYNC_URL) {
+    document.querySelector('#help .sharehow').innerHTML = '<b>Share</b> gives two links: a <b>view link</b> to watch, and an <b>edit link</b> that lets anyone who has it change scores and the schedule.';
+    document.getElementById('sharehelp').textContent = 'Shared games are saved in a Google Sheet and update within about 10 seconds. Otherwise data stays in this browser.';
+  }
   var bar = document.querySelector('.ccc-topbar');
   function barHeight() { document.documentElement.style.setProperty('--bar', bar.offsetHeight + 'px'); }
   if (window.ResizeObserver) new ResizeObserver(barHeight).observe(bar); else window.addEventListener('resize', barHeight);
