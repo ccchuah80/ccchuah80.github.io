@@ -1,10 +1,19 @@
 // 中文 Mandarin — word list for mandarin.html (loaded from learning-data/)
-// Each category: { id, icon, zh, en, levels: { 基本: [...], 初级: [...], 中级: [...], 高级: [...] } }
+// Each category: { id, ch, zh, en, levels: { 基本: [...], 初级: [...], 中级: [...], 高级: [...] } }
 // Each word: [汉字, pinyin, English, example 汉字, example pinyin, example English]
 // In the examples, *stars* mark the word being learned.
 // To add a category: copy one block below, give it a new id, and fill in the four levels.
+// Themes: the tabs above the category tiles. A category that is in no theme shows under "More".
+// ch is the single character drawn as the category's icon.
+window.MANDARIN_GROUPS = [
+  { id: "basics",  zh: "基础", en: "Basics",  colour: "#818cf8", cats: ["greetings", "numbers", "family", "feelings"] },
+  { id: "daily",   zh: "日常", en: "Daily",   colour: "#fbbf24", cats: ["food", "school", "shopping", "health"] },
+  { id: "travel",  zh: "出行", en: "Travel",  colour: "#34d399", cats: ["transport", "directions", "travel", "weather"] },
+  { id: "tech",    zh: "科技", en: "Tech",    colour: "#60a5fa", cats: ["tech", "technology", "social", "gaming"] },
+  { id: "culture", zh: "生活", en: "Culture", colour: "#f472b6", cats: ["sports", "festivals", "malaysia"] }
+];
 window.MANDARIN = [
-{ id: "greetings", icon: "👋", zh: "问候", en: "Greeting", levels: {
+{ id: "greetings", ch: "问", zh: "问候", en: "Greeting", levels: {
   基本: [
     ["你好","nǐ hǎo","hello","*你好*，我叫小明。","*nǐ hǎo*, wǒ jiào xiǎomíng.","Hello, my name is Xiaoming."],
     ["谢谢","xièxie","thank you","*谢谢*你的帮助。","*xièxie* nǐ de bāngzhù.","Thank you for your help."],
@@ -97,7 +106,7 @@ window.MANDARIN = [
   ]
 }},
 
-{ id: "family", icon: "🏠", zh: "家庭", en: "Family & Home", levels: {
+{ id: "family", ch: "家", zh: "家庭", en: "Family", levels: {
   基本: [
     ["家","jiā","home; family","我*家*有四个人。","wǒ *jiā* yǒu sì ge rén.","There are four people in my family."],
     ["爸爸","bàba","dad","我*爸爸*是医生。","wǒ *bàba* shì yīshēng.","My dad is a doctor."],
@@ -188,7 +197,7 @@ window.MANDARIN = [
   ]
 }},
 
-{ id: "numbers", icon: "🔢", zh: "数字", en: "Numbers", levels: {
+{ id: "numbers", ch: "数", zh: "数字", en: "Numbers", levels: {
   基本: [
     ["一","yī","one","我有*一*个哥哥。","wǒ yǒu *yí* ge gēge.","I have one older brother."],
     ["二","èr","two","我住在*二*楼。","wǒ zhù zài *èr* lóu.","I live on the second floor."],
@@ -279,7 +288,7 @@ window.MANDARIN = [
   ]
 }},
 
-{ id: "food", icon: "🍜", zh: "餐厅", en: "Restaurant & Food", levels: {
+{ id: "food", ch: "食", zh: "餐饮", en: "Food", levels: {
   基本: [
     ["饭","fàn","rice; a meal","我想吃*饭*。","wǒ xiǎng chī *fàn*.","I want to eat rice."],
     ["水","shuǐ","water","请给我一杯*水*。","qǐng gěi wǒ yì bēi *shuǐ*.","Please give me a glass of water."],
@@ -370,7 +379,7 @@ window.MANDARIN = [
   ]
 }},
 
-{ id: "school", icon: "🏫", zh: "学校", en: "School", levels: {
+{ id: "school", ch: "学", zh: "学校", en: "School", levels: {
   基本: [
     ["书","shū","book","这是我的*书*。","zhè shì wǒ de *shū*.","This is my book."],
     ["笔","bǐ","pen","我可以借你的*笔*吗？","wǒ kěyǐ jiè nǐ de *bǐ* ma?","Can I borrow your pen?"],
@@ -461,7 +470,7 @@ window.MANDARIN = [
   ]
 }},
 
-{ id: "shopping", icon: "🛍️", zh: "购物", en: "Shopping", levels: {
+{ id: "shopping", ch: "购", zh: "购物", en: "Shopping", levels: {
   基本: [
     ["买","mǎi","to buy","我想*买*这本书。","wǒ xiǎng *mǎi* zhè běn shū.","I want to buy this book."],
     ["卖","mài","to sell","这家店*卖*水果。","zhè jiā diàn *mài* shuǐguǒ.","This shop sells fruit."],
@@ -553,7 +562,7 @@ window.MANDARIN = [
   ]
 }},
 
-{ id: "transport", icon: "🚇", zh: "公共交通", en: "Public Transport", levels: {
+{ id: "transport", ch: "车", zh: "交通", en: "Transport", levels: {
   基本: [
     ["车","chē","car, vehicle","这是我爸爸的*车*。","zhè shì wǒ bàba de *chē*.","This is my dad's car."],
     ["站","zhàn","station, stop","下一*站*是哪里？","xià yí *zhàn* shì nǎlǐ?","What's the next stop?"],
@@ -644,7 +653,7 @@ window.MANDARIN = [
   ]
 }},
 
-{ id: "directions", icon: "🧭", zh: "方向", en: "Directions", levels: {
+{ id: "directions", ch: "向", zh: "方向", en: "Directions", levels: {
   基本: [
     ["左","zuǒ","left","往*左*走。","wǎng *zuǒ* zǒu.","Go left."],
     ["右","yòu","right","请向*右*转。","qǐng xiàng *yòu* zhuǎn.","Please turn right."],
@@ -735,7 +744,7 @@ window.MANDARIN = [
   ]
 }},
 
-{ id: "travel", icon: "✈️", zh: "旅行", en: "Travel", levels: {
+{ id: "travel", ch: "旅", zh: "旅行", en: "Travel", levels: {
   基本: [
     ["去","qù","to go","我们*去*海边吧！","wǒmen *qù* hǎibiān ba!","Let's go to the beach!"],
     ["来","lái","to come","欢迎你*来*马来西亚！","huānyíng nǐ *lái* mǎláixīyà!","Welcome to Malaysia!"],
@@ -826,7 +835,7 @@ window.MANDARIN = [
   ]
 }},
 
-{ id: "weather", icon: "🌦️", zh: "天气与时间", en: "Weather & Time", levels: {
+{ id: "weather", ch: "天", zh: "天气时间", en: "Weather", levels: {
   基本: [
     ["天","tiān","day; sky","今*天*是星期一。","jīn*tiān* shì xīngqīyī.","Today is Monday."],
     ["年","nián","year","今*年*我十二岁。","jīn*nián* wǒ shí'èr suì.","I'm twelve this year."],
@@ -917,7 +926,7 @@ window.MANDARIN = [
   ]
 }},
 
-{ id: "health", icon: "🩺", zh: "身体与健康", en: "Body & Health", levels: {
+{ id: "health", ch: "身", zh: "健康", en: "Health", levels: {
   基本: [
     ["头","tóu","head","我*头*疼。","wǒ *tóu* téng.","I have a headache."],
     ["手","shǒu","hand","吃饭前要洗*手*。","chī fàn qián yào xǐ *shǒu*.","Wash your hands before eating."],
@@ -1008,7 +1017,7 @@ window.MANDARIN = [
   ]
 }},
 
-{ id: "feelings", icon: "😊", zh: "情绪", en: "Feelings", levels: {
+{ id: "feelings", ch: "情", zh: "情绪", en: "Feelings", levels: {
   基本: [
     ["高兴","gāoxìng","happy","今天我很*高兴*。","jīntiān wǒ hěn *gāoxìng*.","I'm very happy today."],
     ["哭","kū","to cry","别*哭*了。","bié *kū* le.","Don't cry."],
@@ -1099,7 +1108,7 @@ window.MANDARIN = [
   ]
 }},
 
-{ id: "sports", icon: "⚽", zh: "运动", en: "Sports", levels: {
+{ id: "sports", ch: "运", zh: "运动", en: "Sports", levels: {
   基本: [
     ["跑","pǎo","to run","他*跑*得很快。","tā *pǎo* de hěn kuài.","He runs very fast."],
     ["球","qiú","ball","把*球*给我！","bǎ *qiú* gěi wǒ!","Pass me the ball!"],
@@ -1190,7 +1199,7 @@ window.MANDARIN = [
   ]
 }},
 
-{ id: "gaming", icon: "🎮", zh: "游戏", en: "Gaming", levels: {
+{ id: "gaming", ch: "游", zh: "游戏", en: "Gaming", levels: {
   基本: [
     ["玩","wán","to play","我们一起*玩*吧！","wǒmen yìqǐ *wán* ba!","Let's play together!"],
     ["赢","yíng","to win","我*赢*了！","wǒ *yíng* le!","I won!"],
@@ -1281,7 +1290,7 @@ window.MANDARIN = [
   ]
 }},
 
-{ id: "tech", icon: "💻", zh: "电脑和电子产品", en: "Computers & Gadgets", levels: {
+{ id: "tech", ch: "电", zh: "电脑", en: "Computers", levels: {
   基本: [
     ["电脑","diànnǎo","computer","我在用*电脑*做作业。","wǒ zài yòng *diànnǎo* zuò zuòyè.","I'm using the computer to do my homework."],
     ["手机","shǒujī","mobile phone","我的*手机*没电了。","wǒ de *shǒujī* méi diàn le.","My phone's battery is dead."],
@@ -1372,7 +1381,7 @@ window.MANDARIN = [
   ]
 }},
 
-{ id: "technology", icon: "🚀", zh: "科技", en: "Technology", levels: {
+{ id: "technology", ch: "科", zh: "科技", en: "Tech", levels: {
   基本: [
     ["机器","jīqì","machine","这台*机器*可以做面包。","zhè tái *jīqì* kěyǐ zuò miànbāo.","This machine can make bread."],
     ["工具","gōngjù","tool","我需要一些*工具*来修自行车。","wǒ xūyào yìxiē *gōngjù* lái xiū zìxíngchē.","I need some tools to fix my bike."],
@@ -1463,7 +1472,7 @@ window.MANDARIN = [
   ]
 }},
 
-{ id: "social", icon: "📱", zh: "社交媒体", en: "Social Media", levels: {
+{ id: "social", ch: "社", zh: "社交", en: "Social", levels: {
   基本: [
     ["发","fā","to send; to post","我给你*发*了一张照片。","wǒ gěi nǐ *fā* le yì zhāng zhàopiàn.","I sent you a photo."],
     ["照片","zhàopiàn","photo","这张*照片*拍得很好。","zhè zhāng *zhàopiàn* pāi de hěn hǎo.","This photo came out really well."],
@@ -1554,7 +1563,7 @@ window.MANDARIN = [
   ]
 }},
 
-{ id: "festivals", icon: "🧧", zh: "节日", en: "Festivals", levels: {
+{ id: "festivals", ch: "节", zh: "节日", en: "Festivals", levels: {
   基本: [
     ["新年","xīnnián","New Year","*新年*快乐！","*xīnnián* kuàilè!","Happy New Year!"],
     ["红包","hóngbāo","red packet (ang pow)","过年可以拿*红包*。","guònián kěyǐ ná *hóngbāo*.","You get red packets at Chinese New Year."],
@@ -1645,7 +1654,7 @@ window.MANDARIN = [
   ]
 }},
 
-{ id: "malaysia", icon: "🇲🇾", zh: "马来西亚", en: "Malaysia", levels: {
+{ id: "malaysia", ch: "马", zh: "马来西亚", en: "Malaysia", levels: {
   基本: [
     ["马来西亚","mǎláixīyà","Malaysia","我住在*马来西亚*。","wǒ zhù zài *mǎláixīyà*.","I live in Malaysia."],
     ["吉隆坡","jílóngpō","Kuala Lumpur","*吉隆坡*是首都。","*jílóngpō* shì shǒudū.","Kuala Lumpur is the capital."],

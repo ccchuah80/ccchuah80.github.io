@@ -14,6 +14,7 @@ Newest changes are at the top. Dates are in Malaysia time (UTC+8).
 ### Changed
 - **Main Menu**: CourtDraw Maker card under Utilities Tools, also listed in What's New and the feedback form.
 - **Main Menu**: Card Shuffler card (Beta) under Multiplayer Games, also listed in What's New and the feedback form.
+- **中文 Mandarin** (`mandarin.html`): categories are grouped under theme tabs with matching character icons, levels sit in one row, and long category names are shorter.
 
 ---
 

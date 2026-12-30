@@ -60,13 +60,29 @@ button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);co
 .tabs button{flex:1;padding:10px;font-weight:700;border-color:transparent;background:transparent;color:var(--muted)}
 .tabs button[aria-pressed=true]{background:var(--accent);color:#fff;box-shadow:0 6px 18px rgba(99,102,241,.35)}
 
-/* filters */
-.filters{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
-.filters button{padding:7px 14px;border-radius:999px;font-size:.88rem;font-weight:600;color:var(--muted)}
-.filters button .zh{font-weight:700}
-.filters button[aria-pressed=true]{color:#fff;box-shadow:0 0 14px rgba(99,102,241,.45)}
-#levelFilters button[data-l]{--c:var(--muted)}
-#levelFilters button[aria-pressed=true][data-l]{background:var(--c);border-color:var(--c);color:#0b1020;box-shadow:0 0 14px var(--c)}
+/* filters: theme tabs, then that theme's category tiles, then the levels in one row */
+.themes{display:flex;gap:5px;margin:10px 0 8px}
+.themes button{flex:1;min-width:0;padding:7px 0;line-height:1.25;color:var(--c)}
+.themes .zh{display:block;font-weight:700;font-size:.9rem}
+.themes small{display:block;font-size:.6rem;font-weight:600;color:var(--muted);white-space:nowrap}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:8px}
+.tiles button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 2px 7px;border-radius:14px;background:var(--card)}
+.tiles b{font:700 .8rem var(--zh)}
+.tiles small{font-size:.66rem;font-weight:600;color:var(--muted);white-space:nowrap}
+.themes button[aria-pressed=true],.tiles button[aria-pressed=true]{background:color-mix(in srgb,var(--c) 22%,transparent);border:2px solid var(--c)}
+.themes button[aria-pressed=true]{color:var(--c)}
+.themes button.open{border-color:var(--c)}
+.ib{width:40px;height:40px;flex:none;border-radius:12px;display:inline-grid;place-items:center;font:700 1.2rem var(--zh);color:var(--c);
+  background:color-mix(in srgb,var(--c) 20%,transparent);border:1px solid color-mix(in srgb,var(--c) 55%,transparent)}
+.tiles .ib{margin-bottom:2px}
+.cat h2 .ib{width:30px;height:30px;border-radius:9px;font-size:.95rem}
+@media (max-width:360px){#levelFilters small,.tiles small{font-size:.52rem}}
+@media (min-width:700px){.themes button{flex:0 0 104px}.tiles{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}}
+#levelFilters{display:flex;gap:3px;margin:0 0 10px;padding:3px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
+#levelFilters button{flex:1 1 auto;min-width:0;padding:5px 0;border:0;border-radius:9px;background:none;color:var(--muted);font-weight:700;font-size:.82rem;line-height:1.25}
+#levelFilters small{display:block;font-size:.6rem;font-weight:600;white-space:nowrap}
+#levelFilters button[aria-pressed=true]{background:var(--c,var(--accent));color:#fff}
+#levelFilters button[aria-pressed=true][data-l]{color:#0b1020}
 .tools{display:flex;gap:10px;align-items:center;margin-top:6px}
 .tools input{flex:1}
 .switch{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;font-size:.85rem;font-weight:600;color:var(--muted);cursor:pointer}
@@ -200,8 +216,8 @@ dialog::backdrop{background:rgba(2,6,23,.78);backdrop-filter:blur(3px)}
 <button id="tabQuiz" aria-pressed="false">Quiz</button>
 </div>
 
-<div class="filters" id="catFilters" role="group" aria-label="Category"></div>
-<div class="filters" id="levelFilters" role="group" aria-label="Level"></div>
+<div id="catFilters" role="group" aria-label="Category"></div>
+<div id="levelFilters" role="group" aria-label="Level"></div>
 
 <div id="words">
   <div class="tools">
@@ -273,7 +289,7 @@ dialog::backdrop{background:rgba(2,6,23,.78);backdrop-filter:blur(3px)}
   <button id="close">Close</button>
 </dialog>
 
-<script src="learning-data/mandarin-data.js"></script>
+<script src="learning-data/mandarin-data.js?v=2"></script>
 <script>
 // =====================================================================
 // Data: learning-data/mandarin-data.js (window.MANDARIN). Flatten to one list of words.
@@ -283,6 +299,12 @@ const LEVELS = ['基本', '初级', '中级', '高级'];
 const LEVEL_EN = { 基本: 'Basic', 初级: 'Beginner', 中级: 'Intermediate', 高级: 'Advanced' };
 const LEVEL_C = { 基本: 'var(--l0)', 初级: 'var(--l1)', 中级: 'var(--l2)', 高级: 'var(--l3)' };
 const CATS = window.MANDARIN || [];
+// each category belongs to one theme (the tabs above the category tiles)
+const GROUPS = (window.MANDARIN_GROUPS || []).slice();
+const loose = CATS.filter(c => !GROUPS.some(g => g.cats.includes(c.id))).map(c => c.id);
+if (loose.length) GROUPS.push({ id: 'more', zh: '其他', en: 'More', colour: '#a5b4fc', cats: loose });
+CATS.forEach(c => { c.group = GROUPS.find(g => g.cats.includes(c.id)); c.ch = c.ch || c.zh.charAt(0); });
+const badge = c => `<span class="ib" style="--c:${c.group.colour}" aria-hidden="true">${c.ch}</span>`;
 const WORDS = [];
 CATS.forEach(c => LEVELS.forEach(l => (c.levels[l] || []).forEach(w =>
   WORDS.push({ hz: w[0], py: w[1], en: w[2], ex: [w[3], w[4], w[5]], cat: c, level: l, key: c.id + ':' + w[0] }))));
@@ -298,26 +320,49 @@ function el(tag, text, cls) { const n = document.createElement(tag); if (text) n
 // "zhōng wén" -> "zhongwen" so searches work without tone marks
 const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ü/g, 'u').replace(/[\s'’]/g, '').toLowerCase();
 
-const inFilter = () => WORDS.filter(w => (catSel === 'all' || w.cat.id === catSel) && (lvlSel === 'all' || w.level === lvlSel));
+const inFilter = () => WORDS.filter(w => (catSel === 'all' || w.cat.id === catSel || 'g:' + w.cat.group.id === catSel) && (lvlSel === 'all' || w.level === lvlSel));
 function shownWords() {
   const q = $('search').value.trim(), qp = plain(q), ql = q.toLowerCase();
   return inFilter().filter(w => !q || w.hz.includes(q) || plain(w.py).includes(qp) || w.en.toLowerCase().includes(ql));
 }
 
 // ---------- filters ----------
-function buildFilters() {
-  const cf = $('catFilters');
-  const mk = (label, val, html) => {
-    const b = el('button'); b.innerHTML = html || label; b.dataset.v = val;
-    b.setAttribute('aria-pressed', val === catSel);
-    b.onclick = () => { catSel = val; [...cf.children].forEach(x => x.setAttribute('aria-pressed', x === b)); $('qWarn').textContent = ''; render(); };
+// catSel is 'all', a whole theme ('g:daily') or one category id
+function pickCat(val) { catSel = val; $('qWarn').textContent = ''; drawCats(); render(); }
+function drawCats() {
+  const open = GROUPS.find(g => 'g:' + g.id === catSel || g.cats.includes(catSel));
+  const mk = (val, html, colour, pressed) => {
+    const b = el('button'); b.type = 'button'; b.innerHTML = html; b.dataset.v = val;
+    b.style.setProperty('--c', colour);
+    b.setAttribute('aria-pressed', pressed);
+    b.onclick = () => pickCat(val === catSel && open && !val.startsWith('g:') && val !== 'all' ? 'g:' + open.id : val);
     return b;
   };
-  cf.append(mk('All', 'all'), ...CATS.map(c => mk('', c.id, `${c.icon} <span class="zh">${c.zh}</span> ${c.en}`)));
+  const themes = el('div', '', 'themes');
+  themes.append(mk('all', '<span class="zh">全部</span><small>All</small>', '#a5b4fc', catSel === 'all'));
+  GROUPS.forEach(g => {
+    const b = mk('g:' + g.id, `<span class="zh">${g.zh}</span><small>${g.en}</small>`, g.colour, catSel === 'g:' + g.id);
+    if (g === open) b.classList.add('open');
+    themes.append(b);
+  });
+  const rows = [themes];
+  if (open) {
+    const tiles = el('div', '', 'tiles');
+    open.cats.map(id => CATS.find(c => c.id === id)).filter(Boolean).forEach(c =>
+      tiles.append(mk(c.id, `${badge(c)}<b>${c.zh}</b><small>${c.en}</small>`, open.colour, catSel === c.id)));
+    rows.push(tiles);
+  }
+  const keep = document.activeElement && $('catFilters').contains(document.activeElement) ? document.activeElement.dataset.v : null;
+  $('catFilters').replaceChildren(...rows);
+  if (keep) { const again = [...$('catFilters').querySelectorAll('button')].find(b => b.dataset.v === keep); if (again) again.focus(); }
+}
+
+function buildFilters() {
+  drawCats();
   const lf = $('levelFilters');
   const ml = (val) => {
     const b = el('button');
-    b.innerHTML = val === 'all' ? 'All levels' : `<span class="zh">${val}</span> ${LEVEL_EN[val]}`;
+    b.innerHTML = val === 'all' ? '<span class="zh">全部</span><small>All</small>' : `<span class="zh">${val}</span><small>${LEVEL_EN[val]}</small>`;
     if (val !== 'all') { b.dataset.l = val; b.style.setProperty('--c', LEVEL_C[val]); }
     b.setAttribute('aria-pressed', val === lvlSel);
     b.onclick = () => { lvlSel = val; [...lf.children].forEach(x => x.setAttribute('aria-pressed', x === b)); $('qWarn').textContent = ''; render(); };
@@ -337,7 +382,7 @@ function render() {
     const inCat = shown.filter(w => w.cat === c);
     if (!inCat.length) return;
     const sec = el('section', '', 'cat');
-    const h = el('h2'); h.innerHTML = `${c.icon} <span class="zh">${c.zh}</span> ${c.en}`;
+    const h = el('h2'); h.innerHTML = `${badge(c)} <span class="zh">${c.zh}</span> ${c.en}`;
     sec.append(h);
     LEVELS.forEach(l => {
       const g = inCat.filter(w => w.level === l);
@@ -368,7 +413,7 @@ function marked(s, cls) {
 }
 function showWord() {
   const w = order[pos];
-  $('cCat').textContent = `${w.cat.icon} ${w.cat.zh} ${w.cat.en}`;
+  $('cCat').textContent = `${w.cat.zh} ${w.cat.en}`;
   $('cLvl').textContent = `${w.level} ${LEVEL_EN[w.level]}`;
   $('cLvl').style.setProperty('--c', LEVEL_C[w.level]);
   $('hz').textContent = w.hz;
