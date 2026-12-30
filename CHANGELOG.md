@@ -8,7 +8,7 @@ Newest changes are at the top. Dates are in Malaysia time (UTC+8).
 ## 2026-12-30
 
 ### Added
-- **CourtDraw Maker** (`schedule-maker.html`, Beta): round robin schedules for singles, doubles and teams, with fixed or rotating partners, scores, standings, partner and opponent tables, a printable score sheet, a Help guide and a bright theme. Also estimated finish time, optional club/date/title, a lock once all results are in, a New game button and coloured standings. Share gives a view link and an edit link, kept up to date through a Google Sheet (`schedule-maker/schedule-maker.gs`).
+- **CourtDraw Maker** (`schedule-maker.html`, Beta): round robin schedules for singles, doubles and teams, with fixed or rotating partners, scores, standings, partner and opponent tables, a printable score sheet, a Help guide and a bright theme. Also estimated finish time, optional club/date/title, a lock once all results are in, a New game button, coloured standings, tie ranking options, a match summary per player, and Default, Compact and Full round views. Share gives a view link and an edit link, kept up to date through a Google Sheet (`schedule-maker/schedule-maker.gs`).
 
 ### Changed
 - **Main Menu**: CourtDraw Maker card under Utilities Tools, also listed in What's New and the feedback form.

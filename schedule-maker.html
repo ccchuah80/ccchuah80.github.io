@@ -65,6 +65,7 @@ html[data-theme=light] .ccc .stand tr.even td{background:#eff6ff;color:#0b1a3a}
 .grid thead th{text-align:center}
 .tabs{display:flex;gap:6px}
 .ccc .stand .who{text-align:left}
+.ccc .stand .rk{font:inherit;color:inherit;min-width:32px;text-align:left}
 .res{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid #47556988;border-radius:10px;padding:6px 10px;font-size:13px;font-weight:600}
 .res .sc{display:flex;flex-direction:column;align-items:flex-end;white-space:nowrap;font-size:16px}
 .res .sc span{font-size:11px}
@@ -111,10 +112,31 @@ dialog input[type=checkbox]{width:22px;height:22px}
 .match .team.won{background:rgba(52,211,153,.18);color:#6ee7b7}
 html[data-theme=light] .match .team.won{background:#d1fae5;color:#065f46}
 [data-round]{cursor:pointer}
-.more{background:none;border:0;color:#94a3b8;font-size:14px;padding:0 8px;cursor:pointer}
-[aria-expanded=true].more{transform:rotate(180deg)}
+[data-round]{cursor:pointer}
+.bgn,.pill{display:none}
+#rounds[data-mode=compact] [data-round]{position:relative;overflow:hidden;isolation:isolate;gap:0;padding:8px 10px;flex-shrink:0}
+#rounds[data-mode=compact] [data-round]>.line,#rounds[data-mode=compact] .match .court{display:none}
+#rounds[data-mode=compact] .bgn{display:block;position:absolute;z-index:-1;pointer-events:none;font-size:104px;font-weight:800;line-height:1;color:rgba(165,180,252,.22)}
+#rounds[data-mode=compact] .bgn.a{left:12px;top:-8px}
+#rounds[data-mode=compact] .bgn.z{right:12px;bottom:-10px}
+#rounds[data-mode=compact] .one .bgn{font-size:64px}
+#rounds[data-mode=compact] .done{background:#17302f}
+#rounds[data-mode=compact] .done .bgn{color:rgba(110,231,183,.24)}
+#rounds[data-mode=compact] .pill{display:flex;justify-content:center;align-items:center;min-height:16px}
+.pill span{font-size:11px;font-weight:700;line-height:14px;padding:1px 12px;border-radius:99px;background:#334155;color:#cbd5e1}
+.pill span:empty{display:none}
+.done .pill span{background:#065f46;color:#a7f3d0}
+#rounds[data-mode=compact] .match input{background:rgba(15,23,42,.72)}
+html[data-theme=light] #rounds[data-mode=compact] .match input{background:rgba(255,255,255,.82)}
+html[data-theme=light] #rounds[data-mode=compact] .bgn{color:rgba(79,70,229,.16)}
+html[data-theme=light] #rounds[data-mode=compact] .done{background:#f0fdf4}
+html[data-theme=light] #rounds[data-mode=compact] .done .bgn{color:rgba(5,150,105,.22)}
+html[data-theme=light] .pill span{background:#e2e8f0;color:#475569}
+html[data-theme=light] .done .pill span{background:#d1fae5;color:#047857}
+/* see-through winner shading, so the big round number still shows */
+html[data-theme=light] #rounds[data-mode=compact] .match .team.won{background:rgba(110,231,183,.34)}
 .match input:disabled{opacity:1;-webkit-text-fill-color:currentColor}
-.match .name:disabled{cursor:default;opacity:1;color:inherit}
+.match .name:disabled{pointer-events:none;cursor:default;opacity:1;color:inherit}
 #dlg input[readonly]{width:100%;font-size:13px}
 .ccc .match input.win{border:3px solid #34d399}
 html[data-theme=light] .ccc .match input.win{border-color:#059669}
@@ -155,7 +177,7 @@ html[data-theme=light] dialog{background:#fff;color:#0f172a}
 #print h2{font-size:14px;margin:10px 0 4px;color:#000}
 #print table{width:100%;border-collapse:collapse;font-size:11px}
 #print th,#print td{border:1px solid #777;padding:3px 4px;text-align:left;vertical-align:middle;overflow-wrap:anywhere}
-#print .who{font:inherit;padding:0;min-height:0;color:inherit}
+#print .who,#print .rk{font:inherit;padding:0;min-height:0;color:inherit}
 #print .pm{display:grid;grid-template-columns:minmax(0,1fr) 30px 30px minmax(0,1fr);gap:5px;align-items:center}
 #print .pm .z{text-align:right}
 #print .bx{height:26px;border:1.5px solid #000;border-radius:5px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px}
@@ -203,13 +225,13 @@ html[data-theme=light] dialog{background:#fff;color:#0f172a}
     <ol>
       <li>Type the scores (0–99). <b>Tab</b> jumps to the next score box. A score above 30 asks you to confirm.</li>
       <li>The winning team is shaded green. The blue border marks the current round.</li>
-      <li>Tap a round to see who is resting.</li>
+      <li>Tap a round (not a name or score box) to switch view: <b>Default</b>, <b>Compact</b> (big round numbers) and <b>Full</b> (shows who is resting).</li>
       <li>Tap a player’s name to swap them. This clears that round’s scores.</li>
       <li>Once every score is in, results are 🔒 locked. Any change asks you to confirm.</li>
     </ol>
     <h3>3. Results</h3>
     <ul>
-      <li><b>Standings</b> rank by win rate, then average point difference. Green rows have more wins than losses, blue rows have equal wins and losses. Tap a name to see all their matches.</li>
+      <li><b>Standings</b> rank by win rate, then average point difference. Green rows have more wins than losses, blue rows have equal wins and losses. Tap a name to see all their matches. A blank # means the same rank as the row above. Tap # or a rank number to switch between counting ties as separate places (1, 3, 5) or one place (1, 2, 3).</li>
       <li><b>Matrix</b> shows how often players partner and play against each other.</li>
       <li>On a phone, the Rounds, Matrix and Standings tabs stay at the top. On a wide screen all three show side by side.</li>
       <li>The ☀️ / 🌙 button switches between bright and dark.</li>
@@ -647,12 +669,19 @@ if (typeof module !== 'undefined') module.exports = RR;
   // ----- schedule, matrix, standings -----
   function isDone(k) { return st.S[k].every(function (m, j) { var s = st.scores[k + '-' + j]; return s && s[0] !== '' && s[1] !== ''; }); }
   function restingOf(k) { var p = RR.playing(st.S[k]); return st.cfg.players.map(function (_, i) { return i; }).filter(function (i) { return !p[i]; }); }
-  var restOpen = {}; // rounds whose resting list is showing
-  function toggleRest(panel) {
-    var list = panel.querySelector('.rest'), b = panel.querySelector('[data-rest]');
-    if (!list) return;
-    var k = panel.dataset.round;
-    restOpen[k] = list.hidden; list.hidden = !restOpen[k]; b.setAttribute('aria-expanded', restOpen[k]);
+  // the Rounds list has three views; a tap on a round moves to the next one
+  var VIEWS = ['default', 'compact', 'full'], roundView = 'default';
+  try { var keptView = localStorage.getItem('cccRoundRobinView'); if (VIEWS.indexOf(keptView) >= 0) roundView = keptView; } catch (e) {}
+  function nextView(panel) {
+    roundView = VIEWS[(VIEWS.indexOf(roundView) + 1) % VIEWS.length];
+    try { localStorage.setItem('cccRoundRobinView', roundView); } catch (e) {}
+    var section = document.getElementById('rounds'), before = panel.getBoundingClientRect().top;
+    section.setAttribute('data-mode', roundView);
+    section.querySelectorAll('.rest').forEach(function (el) { el.hidden = roundView !== 'full'; });
+    // keep the tapped round where it was on the screen
+    var moved = panel.getBoundingClientRect().top - before;
+    if (section.scrollHeight > section.clientHeight && getComputedStyle(section).overflowY === 'auto') section.scrollTop += moved; else window.scrollBy(0, moved);
+    toast('View: ' + roundView.charAt(0).toUpperCase() + roundView.slice(1));
   }
   function roundsHtml() {
     var n = st.cfg.players.length, run = RR.streaks(n, st.S), cur = -1;
@@ -661,18 +690,21 @@ if (typeof module !== 'undefined') module.exports = RR;
     if (!viewer) h += '<div id="locked" class="panel ok noprint"' + (allDone() ? '' : ' hidden') + '>🔒 All results are in. Changing a score asks you to confirm.</div>';
     st.S.forEach(function (rd, k) {
       var done = isDone(k);
-      h += '<div data-round="' + k + '" class="panel' + (k === cur ? ' now' : '') + '"><div class="line"><span>Round ' + (k + 1) + timeOf(k) + (restingOf(k).length ? ' <button class="more" tabindex="-1" data-rest="' + k + '" aria-expanded="' + !!restOpen[k] + '" aria-label="Show or hide who is resting">▾</button>' : '') + '</span><span class="' + (done ? 'ok' : 'muted') + '">' + (done ? 'Done' : k === cur ? 'Now' : '') + '</span></div>';
+      var status = done ? '✓ Done' : k === cur ? 'Now' : '', gap = '<div class="pill"><span>' + status + '</span></div>';
+      h += '<div data-round="' + k + '" class="panel' + (k === cur ? ' now' : '') + (done ? ' done' : '') + (rd.length === 1 ? ' one' : '') + '"><span class="bgn a" aria-hidden="true">' + (k + 1) + '</span><span class="bgn z" aria-hidden="true">' + (k + 1) + '</span><div class="line"><span>Round ' + (k + 1) + timeOf(k) + '</span><span class="' + (done ? 'ok' : 'muted') + '">' + (done ? 'Done' : k === cur ? 'Now' : '') + '</span></div>';
       rd.forEach(function (m, j) {
         var s = st.scores[k + '-' + j] || ['', ''];
         var team = function (t, side) { return '<div class="team' + (side ? ' r' : '') + (wins(s, side) ? ' won' : '') + '">' + t.map(function (p, x) { return '<button class="name" tabindex="-1"' + off + ' data-swap="' + [k, j, side, x] + '">' + nameOf(p) + (run[k][p] > st.cfg.max && !(marks && st.cfg.players[p].junior) ? ' <span class="warn" title="Over the limit">⚠</span>' : '') + '</button>'; }).join('') + '</div>'; };
         var box = function (side) { return '<input type="number" inputmode="numeric" min="0" max="99"' + off + ' class="' + (wins(s, side) ? 'win' : '') + '" data-score="' + [k, j, side] + '" value="' + s[side] + '" aria-label="Round ' + (k + 1) + ' court ' + (j + 1) + ' score ' + (side + 1) + '">'; };
+        if (j && j === Math.ceil(rd.length / 2)) h += gap; // Done / Now sits between the courts in compact view
         h += '<div class="match"><span class="court">Court ' + (j + 1) + '</span>' + team(m[0], 0) + box(0) + box(1) + team(m[1], 1) + '</div>';
       });
+      if (rd.length === 1) h += gap;
       var rest = restingOf(k);
-      if (rest.length) h += '<div class="muted rest"' + (restOpen[k] ? '' : ' hidden') + '>Resting: ' + rest.map(nameOf).join(', ') + '</div>';
+      if (rest.length) h += '<div class="muted rest"' + (roundView === 'full' ? '' : ' hidden') + '>Resting: ' + rest.map(nameOf).join(', ') + '</div>';
       h += '</div>';
     });
-    return h + (viewer ? '' : '<div class="muted noprint" style="text-align:center">Tap a round to see who is resting, or a name to swap that player.</div>');
+    return h + '<div class="muted noprint" style="text-align:center">Tap a round to switch view: Default, Compact, Full.' + (viewer ? '' : ' Tap a name to swap that player.') + '</div>';
   }
   // every match of one player (or fixed pair), seen from their side
   function resultsBox(unit) {
@@ -737,6 +769,8 @@ if (typeof module !== 'undefined') module.exports = RR;
       if (now) found = true;
       panel.classList.toggle('now', now);
       tag.className = done ? 'ok' : 'muted'; tag.textContent = done ? 'Done' : now ? 'Now' : '';
+      panel.classList.toggle('done', done);
+      panel.querySelector('.pill span').textContent = done ? '✓ Done' : now ? 'Now' : '';
     });
     var lock = document.getElementById('locked');
     if (lock) lock.hidden = !allDone();
@@ -847,6 +881,14 @@ if (typeof module !== 'undefined') module.exports = RR;
     };
     return '<div class="panel">' + (RR.size(engineCfg()) === 2 ? grid(C.P, 'Partnered with', true) : '') + grid(C.V, 'Played against') + '<div class="muted">Number of times in the whole schedule. Amber means 3 or more; purple is a fixed pair.</div></div>';
   }
+  // how ties are numbered, remembered on this device
+  var denseRank = false;
+  try { denseRank = localStorage.getItem('cccRoundRobinRank') === 'dense'; } catch (e) {}
+  function toggleRank() {
+    denseRank = !denseRank;
+    try { localStorage.setItem('cccRoundRobinRank', denseRank ? 'dense' : 'skip'); } catch (e) {}
+    document.getElementById('standings').innerHTML = standingsHtml();
+  }
   function standingsHtml() {
     var e = engineCfg(), pairs = e.format === 'doubles' && e.mode === 'fixed';
     var rows = (pairs ? RR.units(e) : st.cfg.players.map(function (_, i) { return [i]; })).map(function (u) { return { u: u, p: 0, w: 0, d: 0, l: 0, diff: 0 }; });
@@ -863,11 +905,18 @@ if (typeof module !== 'undefined') module.exports = RR;
       });
     });
     var rate = function (r) { return r.p ? (r.w + r.d / 2) / r.p : -1; }, avg = function (r) { return r.p ? r.diff / r.p : -999; };
-    rows.sort(function (a, b) { return rate(b) - rate(a) || avg(b) - avg(a); });
+    rows.sort(function (a, b) { return rate(b) - rate(a) || avg(b) - avg(a) || b.w - a.w || b.diff - a.diff; });
+    // identical records share a rank: the number shows once, then skips ahead (1, blank, 3)
+    rows.forEach(function (r, i) {
+      var q = rows[i - 1];
+      var same = q && r.p === q.p && r.w === q.w && r.d === q.d && r.l === q.l && r.diff === q.diff;
+      r.rank = same ? q.rank : denseRank ? (q ? q.rank + 1 : 1) : i + 1;
+    });
+    var rankButton = function (text) { return '<button class="name rk" tabindex="-1" data-act="rankmode" aria-label="' + text + ', change rank numbering">' + text + '</button>'; };
     var draws = rows.some(function (r) { return r.d; });
-    return '<div class="panel"><h2>Standings</h2><table class="stand"><tr><th class="a">#</th><th class="a">Name</th><th>P</th><th>W</th>' + (draws ? '<th>D</th>' : '') + '<th>L</th><th>+/−</th></tr>' +
-      rows.map(function (r, i) { return '<tr' + (r.p && r.w >= r.l ? ' class="' + (r.w > r.l ? 'up' : 'even') + '"' : i === 0 && r.p ? ' class="lead"' : '') + '><td class="a">' + (i + 1) + '</td><td class="a"><button class="name who" tabindex="-1" data-who="' + r.u + '" aria-label="Show results">' + r.u.map(nameOf).join(' &amp; ') + '</button></td><td>' + r.p + '</td><td>' + r.w + '</td>' + (draws ? '<td>' + r.d + '</td>' : '') + '<td>' + r.l + '</td><td>' + (r.diff > 0 ? '+' : '') + r.diff + '</td></tr>'; }).join('') +
-      '</table><div class="muted">Ranked by win rate, then average point difference.<span class="noprint"> Tap a name to see the matches.</span></div></div>';
+    return '<div class="panel"><h2>Standings</h2><table class="stand"><tr><th class="a">' + rankButton('#') + '</th><th class="a">Name</th><th>P</th><th>W</th>' + (draws ? '<th>D</th>' : '') + '<th>L</th><th>+/−</th></tr>' +
+      rows.map(function (r, i) { return '<tr' + (r.p && r.w >= r.l ? ' class="' + (r.w > r.l ? 'up' : 'even') + '"' : r.rank === 1 && r.p ? ' class="lead"' : '') + '><td class="a">' + (i && rows[i - 1].rank === r.rank ? '' : rankButton(r.rank)) + '</td><td class="a"><button class="name who" tabindex="-1" data-who="' + r.u + '" aria-label="Show results">' + r.u.map(nameOf).join(' &amp; ') + '</button></td><td>' + r.p + '</td><td>' + r.w + '</td>' + (draws ? '<td>' + r.d + '</td>' : '') + '<td>' + r.l + '</td><td>' + (r.diff > 0 ? '+' : '') + r.diff + '</td></tr>'; }).join('') +
+      '</table><div class="muted">Ranked by win rate, then average point difference. A blank # means the same rank as the row above. Ties count as ' + (denseRank ? 'one place (1, 2, 3).' : 'separate places (1, 3, 5).') + '<span class="noprint"> Tap a name to see the matches, or # to change the numbering.</span></div></div>';
   }
 
   function render() {
@@ -886,7 +935,7 @@ if (typeof module !== 'undefined') module.exports = RR;
     var h = '';
     if (shared) h += '<div class="panel alert noprint shared"><b>Shared copy</b><span class="muted">Changes are not saved until you keep it. Keeping it replaces the schedule saved on this device.</span><button class="b on" data-act="keep">Keep on this device</button><button class="b" data-act="mine">Close and open mine</button></div>';
     h += '<div class="head"><h2>' + esc(heading()) + '</h2>' + (subheading() ? '<div class="muted sub">' + subheading() + '</div>' : '') + fairHtml(RR.streaks(st.cfg.players.length, st.S)) + '<span class="muted" id="sync" role="status">' + esc(statusText()) + '</span></div><div class="tabs">' + [['rounds', 'Rounds'], ['matrix', 'Matrix'], ['standings', 'Standings']].map(function (t) { return '<button class="b' + (tab === t[0] ? ' on' : '') + '" data-tab="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>';
-    h += '<div id="views"><section id="rounds"' + (tab !== 'rounds' ? ' hidden' : '') + '>' + roundsHtml() + '</section><section id="matrix"' + (tab !== 'matrix' ? ' hidden' : '') + '>' + matrixHtml() + '</section><section id="standings"' + (tab !== 'standings' ? ' hidden' : '') + '>' + standingsHtml() + '</section></div>';
+    h += '<div id="views"><section id="rounds" data-mode="' + roundView + '"' + (tab !== 'rounds' ? ' hidden' : '') + '>' + roundsHtml() + '</section><section id="matrix"' + (tab !== 'matrix' ? ' hidden' : '') + '>' + matrixHtml() + '</section><section id="standings"' + (tab !== 'standings' ? ' hidden' : '') + '>' + standingsHtml() + '</section></div>';
     app.innerHTML = h;
     app.querySelectorAll('#views>section').forEach(function (el) { el.scrollTop = tops[el.id] || 0; });
     window.scrollTo(0, y);
@@ -897,7 +946,7 @@ if (typeof module !== 'undefined') module.exports = RR;
     var go = function () {
       var S = RR.generate(e, Date.now() % 2147483647);
       if (!S) return ask('Those fixed pairs can’t fill the courts. Try another number of courts.', []);
-      st.S = S; st.scores = {}; restOpen = {}; view = 'main'; tab = 'rounds'; store(); render(); window.scrollTo(0, 0);
+      st.S = S; st.scores = {}; view = 'main'; tab = 'rounds'; store(); render(); window.scrollTo(0, 0);
     };
     if (Object.keys(st.scores).length) ask('A new schedule clears all scores.', [{ label: 'Clear and make new', on: true, run: go }]);
     else go();
@@ -910,7 +959,7 @@ if (typeof module !== 'undefined') module.exports = RR;
       push(); // send any score still waiting to the old online copy
       clearTimeout(pushTimer);
       if (slot !== KEY || shared) { dropHash(); slot = KEY; shared = false; }
-      st = blank(); problemText = ''; restOpen = {}; moreOpen = false; view = 'setup'; tab = 'rounds';
+      st = blank(); problemText = ''; moreOpen = false; view = 'setup'; tab = 'rounds';
       store(); render(); window.scrollTo(0, 0);
     } }]);
   }
@@ -1213,8 +1262,8 @@ if (typeof module !== 'undefined') module.exports = RR;
   document.addEventListener('click', function (ev) {
     var b = ev.target.closest('button');
     var round = ev.target.closest('[data-round]');
-    // a tap anywhere on a round, except a name or a score box, shows who is resting
-    if (round && !ev.target.closest('input') && (!b || b.dataset.rest !== undefined || b.disabled)) return toggleRest(round);
+    // a tap anywhere on a round, except a name or a score box, moves to the next view
+    if (round && !ev.target.closest('input') && (!b || b.disabled)) return nextView(round);
     if (!b) return;
     var d = b.dataset, c = st.cfg;
     if (d.pick !== undefined) { dlg.close(); if (d.pick !== 'x') pending[+d.pick].run(); return; }
@@ -1233,6 +1282,7 @@ if (typeof module !== 'undefined') module.exports = RR;
     else if (d.copy) copyText(pageLink('#' + d.copy + '=' + (d.copy === 'v' ? st.online.view : st.online.edit)));
     else if (d.act === 'make') make();
     else if (d.act === 'new') newGame();
+    else if (d.act === 'rankmode') toggleRank();
     else if (d.who !== undefined) resultsBox(d.who.split(',').map(Number));
     else if (d.act === 'keep') { shared = false; dropHash(); store(); render(); }
     else if (d.act === 'mine') { shared = false; dropHash(); st = blank(); load(); render(); pull(); }
