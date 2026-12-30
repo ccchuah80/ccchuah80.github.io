@@ -64,6 +64,10 @@ html[data-theme=light] .ccc .stand tr.even td{background:#eff6ff;color:#0b1a3a}
 .grid th{font-size:10px;color:#cbd5e1;text-align:left;white-space:nowrap;max-width:56px;overflow:hidden;text-overflow:ellipsis;padding:0 2px}
 .grid thead th{text-align:center}
 .tabs{display:flex;gap:6px}
+.ccc .b.newgame{color:#f87171;border-color:#f87171}
+html[data-theme=light] .ccc .b.newgame{color:#b91c1c;border-color:#b91c1c}
+#locked{font-size:13px;font-weight:600;text-align:center}
+#locked[hidden]{display:none}
 .more-info summary{cursor:pointer;font-weight:600;padding:6px 0}
 .ccc .more-info .line input{width:62%;min-width:0;font:600 16px var(--ccc-font,sans-serif);text-align:left;box-sizing:border-box}
 .head .sub{width:100%}
@@ -593,6 +597,7 @@ if (typeof module !== 'undefined') module.exports = RR;
       h += '<button class="b big on" data-act="make">' + (st.S ? 'Make a new schedule' : 'Make schedule') + ' · ' + rounds + ' rounds</button>';
     }
     if (st.S) h += '<button class="b big" data-act="back">Back to current schedule</button>';
+    if (n || st.S) h += '<button class="b big newgame" data-act="new">🆕 New game</button>';
     return h;
   }
   function problem() {
@@ -616,6 +621,7 @@ if (typeof module !== 'undefined') module.exports = RR;
     var n = st.cfg.players.length, run = RR.streaks(n, st.S), cur = -1;
     for (var k = 0; k < st.S.length; k++) if (!isDone(k)) { cur = k; break; }
     var h = viewer ? '' : alertsHtml(run), off = viewer ? ' disabled' : '';
+    if (!viewer) h += '<div id="locked" class="panel ok noprint"' + (allDone() ? '' : ' hidden') + '>🔒 All results are in. Changing a score asks you to confirm.</div>';
     st.S.forEach(function (rd, k) {
       var done = isDone(k);
       h += '<div data-round="' + k + '" class="panel' + (k === cur ? ' now' : '') + '"><div class="line"><span>Round ' + (k + 1) + timeOf(k) + (restingOf(k).length ? ' <button class="more" tabindex="-1" data-rest="' + k + '" aria-expanded="' + !!restOpen[k] + '" aria-label="Show or hide who is resting">▾</button>' : '') + '</span><span class="' + (done ? 'ok' : 'muted') + '">' + (done ? 'Done' : k === cur ? 'Now' : '') + '</span></div>';
@@ -632,9 +638,11 @@ if (typeof module !== 'undefined') module.exports = RR;
     return h + (viewer ? '' : '<div class="muted noprint" style="text-align:center">Tap a round to see who is resting, or a name to swap that player.</div>');
   }
   function wins(s, side) { return s[0] !== '' && s[1] !== '' && +s[side] > +s[1 - side]; }
+  // once every match has both scores, the results are locked: a change must be confirmed
+  function allDone() { return st.S.every(function (_, k) { return isDone(k); }); }
   var BIG_SCORE = 30; // higher than this is checked before it is saved
   function saveScore(input, k, j, side, value) {
-    var key = k + '-' + j, s = st.scores[key] || ['', ''];
+    var wasLocked = allDone(), key = k + '-' + j, s = st.scores[key] || ['', ''];
     s[side] = input.value = value;
     if (s[0] === '' && s[1] === '') delete st.scores[key]; else st.scores[key] = s;
     store();
@@ -644,10 +652,14 @@ if (typeof module !== 'undefined') module.exports = RR;
     match.querySelectorAll('.team').forEach(function (el, i) { el.classList.toggle('won', wins(s, i)); });
     document.getElementById('standings').innerHTML = standingsHtml();
     markRounds();
+    if (!wasLocked && allDone()) toast('🔒 All results are in. Scores are now locked.');
   }
-  function confirmScore(input, k, j, side, value) {
-    var kept = false;
-    ask('A score of ' + value + ' is above ' + BIG_SCORE + '. Is it correct?', [{ label: 'Yes, keep ' + value, on: true, run: function () { kept = true; saveScore(input, k, j, side, value); } }]);
+  function confirmScore(input, k, j, side, value, locked) {
+    var kept = false, old = (st.scores[k + '-' + j] || ['', ''])[side];
+    var high = value !== '' && value > BIG_SCORE ? value + ' is above ' + BIG_SCORE + '.' : '';
+    var title = locked ? '🔒 Results are locked. Change Round ' + (k + 1) + ', Court ' + (j + 1) + ' score from ' + old + ' to ' + (value === '' ? 'blank' : value) + '?' + (high ? '<div class="warn">' + high + '</div>' : '')
+      : 'A score of ' + high.replace('.', '. Is it correct?');
+    ask(title, [{ label: locked ? 'Yes, change it' : 'Yes, keep ' + value, on: true, run: function () { kept = true; saveScore(input, k, j, side, value); } }]);
     // Cancel or Esc puts the old score back
     dlg.addEventListener('close', function () {
       if (kept) return;
@@ -664,6 +676,8 @@ if (typeof module !== 'undefined') module.exports = RR;
       panel.classList.toggle('now', now);
       tag.className = done ? 'ok' : 'muted'; tag.textContent = done ? 'Done' : now ? 'Now' : '';
     });
+    var lock = document.getElementById('locked');
+    if (lock) lock.hidden = !allDone();
   }
   function fairHtml(run) {
     var n = st.cfg.players.length, games = new Array(n).fill(0);
@@ -825,6 +839,18 @@ if (typeof module !== 'undefined') module.exports = RR;
     };
     if (Object.keys(st.scores).length) ask('A new schedule clears all scores.', [{ label: 'Clear and make new', on: true, run: go }]);
     else go();
+  }
+  // erase everything and start again; an online copy is left as it is
+  function newGame() {
+    var note = (st.online ? '<div class="muted">The online copy stays as it is. Its links will not show the new game.</div>' : '') +
+      (slot !== KEY || shared ? '<div class="muted">It also replaces the game saved on this device.</div>' : '');
+    ask('Start a new game? Names, schedule, scores and details will be erased.' + note, [{ label: 'Erase and start new', on: true, run: function () {
+      push(); // send any score still waiting to the old online copy
+      clearTimeout(pushTimer);
+      if (slot !== KEY || shared) { dropHash(); slot = KEY; shared = false; }
+      st = blank(); problemText = ''; restOpen = {}; moreOpen = false; view = 'setup'; tab = 'rounds';
+      store(); render(); window.scrollTo(0, 0);
+    } }]);
   }
   function addNames() {
     var box = document.getElementById('add'), names = box.value.split(/[\n,，]+/).map(function (s) { return s.trim().slice(0, 30); }).filter(Boolean);
@@ -1101,20 +1127,9 @@ if (typeof module !== 'undefined') module.exports = RR;
       return '<b>' + name + '</b><div class="muted">' + note + '</div><input readonly aria-label="' + name + '" value="' + esc(pageLink(hash)) + '"><button class="b" data-copy="' + id + '">📋 Copy ' + name.toLowerCase() + '</button>';
     };
     dlg.innerHTML = '<div class="col">' + part('View link', 'Watch the matches and results. No changes.', '#v=' + o.view, 'v') +
-      (o.edit && !viewer ? part('Edit link', '⚠️ Anyone with this link can change the scores and the schedule.', '#e=' + o.edit, 'e') +
-        (slot === KEY ? '<button class="b" data-act="unshare">Stop sharing and delete the online copy</button>' : '') : '') +
+      (o.edit && !viewer ? part('Edit link', '⚠️ Anyone with this link can change the scores and the schedule.', '#e=' + o.edit, 'e') : '') +
       '<button class="b on" data-pick="x">Close</button></div>';
     if (!dlg.open) dlg.showModal();
-  }
-  function unshare() {
-    var o = st.online;
-    dlg.close();
-    ask('Delete the online copy? Both links stop working. The schedule stays on this device.', [{ label: 'Delete', on: true, run: function () {
-      call({ action: 'delete', key: o.edit }).then(function (out) {
-        if (!out.ok) throw new Error(out.error);
-        delete st.online; problemText = ''; store(); render(); toast('Online copy deleted');
-      }).catch(function () { toast('Not deleted: could not reach the server.'); });
-    } }]);
   }
   function openOnline(kind, code) {
     view = 'loading';
@@ -1154,8 +1169,8 @@ if (typeof module !== 'undefined') module.exports = RR;
     }
     else if (d.act === 'share') share();
     else if (d.copy) copyText(pageLink('#' + d.copy + '=' + (d.copy === 'v' ? st.online.view : st.online.edit)));
-    else if (d.act === 'unshare') unshare();
     else if (d.act === 'make') make();
+    else if (d.act === 'new') newGame();
     else if (d.act === 'keep') { shared = false; dropHash(); store(); render(); }
     else if (d.act === 'mine') { shared = false; dropHash(); st = blank(); load(); render(); pull(); }
     else if (d.act === 'add') guard(addNames);
@@ -1199,7 +1214,8 @@ if (typeof module !== 'undefined') module.exports = RR;
     else if (d.score) {
       var i = d.score.split(',').map(Number), old = (st.scores[i[0] + '-' + i[1]] || ['', ''])[i[2]];
       var score = t.value === '' ? '' : Math.max(0, Math.min(99, Math.round(+t.value) || 0));
-      if (score !== '' && score > BIG_SCORE && score !== old) setTimeout(function () { confirmScore(t, i[0], i[1], i[2], score); }, 0); // after focus has moved on
+      var locked = allDone();
+      if (score !== old && (locked || (score !== '' && score > BIG_SCORE))) setTimeout(function () { confirmScore(t, i[0], i[1], i[2], score, locked); }, 0); // after focus has moved on
       else saveScore(t, i[0], i[1], i[2], score);
     }
   });
