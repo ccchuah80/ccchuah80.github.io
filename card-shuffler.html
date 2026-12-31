@@ -213,21 +213,24 @@ summary.logrow{cursor:pointer;font-size:14px;font-weight:800;list-style:none}
 @media (max-height:750px){.g135 .head135 .muted{display:none} .g135 .summary{max-height:27dvh;padding:0 8px} .summary th,.summary td{padding:3px 2px} .cards135.big135{--cw:min(52px,13.5vw)} .cards135.mid135{--cw:36px} #deck135{min-height:36px} #deck135 .back{width:24px;height:34px} .g135 .panel{padding:5px 8px;gap:3px} .g135 .scroll{gap:5px} .ngao{font-size:17px} .verdict{padding:3px;font-size:16px} .verdict b{font-size:22px} .verdict small{display:inline;margin-left:8px} .bets .chip{min-height:34px} .totals .total{font-size:28px}}
 .g135 .panel.summary{padding:0 8px}
 #testbar{white-space:nowrap}
-/* player view: banker and own cards stay on screen, the others share one sliding row */
+/* player view: banker and own cards stay on screen; the others sit 3 across in up to 2 rows, 4 across (sliding) when more than 6 */
 .g135.pl .scroll>*{flex:none}
-.g135.pl .others{display:flex;align-items:center;gap:6px}
-.g135.pl .others #deck135{flex:none;width:34px;min-height:0;padding-top:5px}
-.g135.pl .others #deck135 .back{width:26px;height:38px}
-.chips135.strip{flex:1;min-width:0;flex-wrap:nowrap;justify-content:safe center;overflow-x:auto;overscroll-behavior-x:contain;padding-bottom:3px}
-.strip .opp135{flex:none;width:auto;min-width:84px;max-width:none;font-size:10px;padding:2px 5px}
-.strip .opp135 b{max-width:110px;margin:0 auto}
-.strip .cards135.tn135{--cw:22px;margin:1px 0}
+.g135.pl .bank{position:relative}
+.g135.pl .bank #deck135{position:absolute;left:12px;bottom:8px;min-height:0}
+.g135.pl .bank #deck135 .back{width:26px;height:38px}
+.chips135.strip{display:grid;grid-template-columns:repeat(3,calc((100% - 12px) / 3));grid-auto-rows:1fr;justify-content:safe center;overflow-x:auto;overscroll-behavior-x:contain;padding-bottom:3px}
+.chips135.strip.wide{grid-template-columns:repeat(4,calc((100% - 18px) / 3.25))}
+.strip .opp135{width:auto;min-width:0;max-width:none;font-size:10px;padding:2px 1px}
+.strip .cards135.tn135{--cw:min(22px,4.8vw);margin:1px 0}
+.strip.wide .cards135.tn135{--cw:min(22px,4.2vw)}
 .strip .tn135 .card{font-size:10px}
-.strip small{white-space:nowrap}
+.strip .cards135.tn135 .slot.gap{margin-left:3px}
+.strip small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .g135.pl .cards135.big135{--cw:min(70px,17vw,7.8dvh)}
 .g135.pl .cards135.mid135{--cw:min(44px,11vw,5.6dvh)}
-@media (min-width:900px) and (min-height:720px){ .g135.pl .cards135.big135{--cw:min(86px,9dvh)} .g135.pl .cards135.mid135{--cw:58px} .strip .cards135.tn135{--cw:30px} .strip .opp135{font-size:12px} }
-@media (max-height:750px){.g135.pl .head135{padding:2px 10px} .g135.pl .panel{padding:3px 8px;gap:2px} .g135.pl .scroll{gap:4px} .g135.pl .ngao{font-size:14px} .g135.pl .lbl{font-size:11px} .g135.pl .totals{gap:0!important} .g135.pl .totals .total{font-size:22px} .g135.pl .totals .grow{font-size:14px} .g135.pl .totals .game b{font-size:12px} .g135.pl .betamt{font-size:22px} .g135.pl .bets .chip{min-height:32px} .g135.pl .b.big{min-height:36px;padding:6px} .g135.pl .verdict{font-size:14px;padding:2px} .g135.pl .verdict b{font-size:18px} .g135.pl .verdict small{font-size:10px} .strip .cards135.tn135{--cw:20px}}
+@media (min-width:900px) and (min-height:720px){ .g135.pl .cards135.big135{--cw:min(86px,7.6dvh)} .g135.pl .cards135.mid135{--cw:min(58px,5.8dvh)} .strip .cards135.tn135,.strip.wide .cards135.tn135{--cw:22px} }
+@media (max-height:750px){.g135.pl .head135{padding:2px 10px} .g135.pl .panel{padding:3px 8px;gap:2px} .g135.pl .scroll{gap:4px} .g135.pl .ngao{font-size:14px} .g135.pl .lbl{font-size:11px} .g135.pl .totals{gap:0!important} .g135.pl .totals .total{font-size:22px} .g135.pl .totals .grow{font-size:14px} .g135.pl .totals .game b{font-size:12px} .g135.pl .betamt{font-size:22px} .g135.pl .bets .chip{min-height:32px} .g135.pl .b.big{min-height:36px;padding:6px} .g135.pl .verdict{font-size:14px;padding:2px} .g135.pl .verdict b{font-size:18px} .g135.pl .verdict small{font-size:10px}}
+@media (max-height:600px){.g135.pl .cards135.big135{--cw:min(70px,17vw,6.6dvh)} .g135.pl .cards135.mid135{--cw:min(44px,11vw,5dvh)}}
 </style>
 </head>
 <body class="ccc">
@@ -1223,8 +1226,8 @@ function game135() {
     if (!p.in) return '<small>sitting out</small>';
     return p.opened === p.cards ? '<small class="ok">opened ✓</small>' : '<small class="warn">squeezing…</small>';
   };
-  const bankerBox = boss ? '' : `<div class="panel bank"><div class="lbl"><span>Banker · ${esc(bank.name)}</span><span>${allUp(bank) && bank.cards < 5 ? esc(handLabel(bank.hand)) : ''}</span></div>${bank.cards ? handRow(0, 'mid135') + ngaoBadge(bank) : '<span class="muted">Waiting for the deal</span>'}</div>`;
-  const chips = `<div class="chips135${boss ? '' : ' strip'}" id="chips">${idx.filter(i => i !== V.you).map(i => { const p = V.players[i]; return `<div class="opp135${p.in ? '' : ' out'}${boss && done && p.result ? (p.result.push ? ' draw' : p.result.win ? ' pay' : ' collect') : ''}" data-seat="${i}"><b>${esc(p.name)}</b>${p.cards ? handRow(i, 'tn135') : ''}${allUp(p) ? `<small class="hname">${esc(handLabel(p.hand))}</small>` : status(i)}</div>`; }).join('')}</div>`;
+  const bankerBox = boss ? '' : `<div class="panel bank">${done ? '' : '<div id="deck135"><span class="back"></span></div>'}<div class="lbl"><span>Banker · ${esc(bank.name)}</span><span>${allUp(bank) && bank.cards < 5 ? esc(handLabel(bank.hand)) : ''}</span></div>${bank.cards ? handRow(0, 'mid135') + ngaoBadge(bank) : '<span class="muted">Waiting for the deal</span>'}</div>`;
+  const chips = `<div class="chips135${boss ? '' : ' strip' + (idx.length > 7 ? ' wide' : '')}" id="chips">${idx.filter(i => i !== V.you).map(i => { const p = V.players[i]; return `<div class="opp135${p.in ? '' : ' out'}${boss && done && p.result ? (p.result.push ? ' draw' : p.result.win ? ' pay' : ' collect') : ''}" data-seat="${i}"><b>${esc(p.name)}</b>${p.cards ? handRow(i, 'tn135') : ''}${allUp(p) ? `<small class="hname">${esc(handLabel(p.hand))}</small>` : status(i)}</div>`; }).join('')}</div>`;
   const deck = '<div id="deck135"><span class="back"></span></div>';
 
   let body = '', foot = '', summary = '';
@@ -1242,7 +1245,7 @@ function game135() {
   } else {
     const out = V.phase !== 'bet' && !me.in;
     const r = me.result;
-    body = bankerBox + `<div class="others">${done ? '' : deck}${chips}</div>` +
+    body = bankerBox + chips +
       `<div class="panel mine" data-seat="${V.you}"><div class="lbl"><span>Your cards</span><span>${allUp(me) && me.cards < 5 ? esc(handLabel(me.hand)) : ''}</span></div>${me.cards ? handRow(V.you, 'big135') + ngaoBadge(me) : `<span class="muted">${out ? 'You are out until the next game' : me.ready ? 'Cards come when the banker deals' : 'Place your bet'}</span>`}
       ${V.phase === 'reveal' && me.in && me.opened < me.cards ? '<span class="muted">Drag a card up or sideways to squeeze it open</span>' : ''}</div>` +
       (done && r ? `<div class="verdict ${r.push ? 'push' : r.win ? 'won' : 'lost'}">${r.push ? 'Draw' : r.win ? '🎉 You win' : 'Banker wins'} <b>${money(r.amt)}</b><small>${r.push ? r.why : `bet ${r.bet}${r.odd > 1 ? ' × ' + r.odd : ''}`}</small></div>` : '') +
