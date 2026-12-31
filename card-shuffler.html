@@ -332,6 +332,19 @@ button.bx:active{transform:scale(.97);background:#d4af3730}
 .bx.sT .bbub{background:#16a34a;color:#fff}.bx.sP .bbub{background:#2563eb;color:#fff}.bx.sB .bbub{background:#dc2626;color:#fff}
 @media (max-height:750px){.mat{row-gap:13px;padding-top:13px} .mat .bx{padding-top:11px} .bbub{min-width:23px;height:23px;font-size:12px}}
 @media (max-height:660px){.mat{row-gap:11px;padding-top:11px} .mat .bx{padding-top:9px} .tig .bx{min-height:52px} .main .bx{min-height:56px} .main .bt{font-size:17px} .main .sP .bd{display:none} .col.bacc .bshoe .bslot,.col.bacc .bshoe .back{--cw:24px} .col.bacc .scroll{gap:4px} .col.bacc .totals{padding-top:3px;padding-bottom:3px}}
+.beads{min-height:30px;gap:4px} .beads i,.round summary i{flex:none;width:23px;height:23px;border-radius:50%;display:grid;place-items:center;font:800 12px var(--ccc-font);font-style:normal;color:#fff;background:#059669}
+.round summary i.P{background:#2563eb}.round summary i.B{background:#dc2626}
+.beads i,.round summary i{position:relative;margin:5px 0}
+.beads i.bp::before,.round summary i.bp::before,.beads i.pp::after,.round summary i.pp::after{content:'';position:absolute;left:2px;right:2px;height:3px;border-radius:2px;background:#facc15}
+.beads i.bp::before,.round summary i.bp::before{top:-5px} .beads i.pp::after,.round summary i.pp::after{bottom:-5px}
+.round{border:1px solid #334155;border-radius:10px;padding:6px 8px;font-size:12px;flex:none}
+.round summary{display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;font-weight:700;list-style:none}
+.round summary span{flex:1}
+.rhands{display:flex;gap:14px;margin:8px 0} .rhands>div>div{display:flex;gap:3px;--cw:34px}
+.round table{width:100%;border-collapse:collapse;margin-bottom:6px} .round th,.round td{text-align:right;padding:2px 3px;border-bottom:1px solid #334155} .round th:first-child,.round td:first-child{text-align:left} .round tr.hit td:first-child{color:#facc15;font-weight:800}
+@media (max-height:750px){.col.bacc .beads{min-height:26px} .col.bacc .beads i{width:19px;height:19px;font-size:11px}}
+.col.bacc .bhead .lbl>span:last-child{display:flex;gap:4px;flex:none} .col.bacc .bhead .tiny{white-space:nowrap;padding-left:7px;padding-right:7px}
+.col.bacc .bhead .lbl{align-items:center;gap:6px}
 </style>
 </head>
 <body class="ccc">
@@ -1515,7 +1528,7 @@ document.addEventListener('keydown', e => { const el = e.target.closest?.('.sq')
 // the host deals and is the house; up to 20 players bet against it
 const isBacc = cfg => cfg.preset === 'bacc';
 const hasHouse = cfg => is135(cfg) || isBacc(cfg);       // tables where seat 0 is the host and others join freely
-const BSEATS = 21, CONFIRM_SECS = 5, DEAL_MS = 1000, SHOE_LOW = 16;
+const BSEATS = 21, CONFIRM_SECS = 5, DEAL_MS = 1000, SHOE_LOW = 40;                // under this many cards the game stops
 const SPOTS = [['P', 'Player'], ['T', 'Tie'], ['B', 'Banker'], ['TG', 'Tiger'], ['ST', 'Small Tiger'], ['BT', 'Big Tiger'], ['TT', 'Tiger Tie'], ['TP', 'Tiger Pair']];
 const spotName = k => SPOTS.find(s => s[0] === k)[1];
 const cents = n => Math.round(n * 100) / 100;
@@ -1589,7 +1602,6 @@ function countBacc() {
   }, 1000);
 }
 function dealBacc() {
-  if (H.shoe.length < SHOE_LOW) { H.shoe = shuffle(newDeck(8, false)); H.note = 'New shoe: 8 decks shuffled'; }
   H.players.forEach((p, i) => { if (i && (!taken(p) || !p.ok)) p.bets = {}; });
   H.count = 0;
   H.coup = playCoup(() => H.shoe.pop()); H.shown = 0; H.phase = 'reveal';
@@ -1614,9 +1626,17 @@ function settleBacc() {
     x.net = cents(x.net + sum); x.last = { sum, lines };
     x.log.push({ g: H.game, amt: sum, bet: staked(x) }); if (x.log.length > 30) x.log.shift();
   });
-  H.history.push({ win, p, b }); if (H.history.length > 30) H.history.shift();
+  const s = sides(c.cards), top = win === 'P' ? s.p : s.b;
+  const mark = { win, p, b, nat: win !== 'T' && top.length === 2 && bSum(top) >= 8, pp: firstPair(s.p), bp: firstPair(s.b) };
+  H.history.push(mark); if (H.history.length > 30) H.history.shift();
+  (H.rounds ||= []).push({ ...mark, g: H.game, cards: c.cards.slice(1), hit: SPOTS.map(x => x[0]).filter(k => payOdds(k, c, H.cfg) > 0),
+    seats: H.players.flatMap((x, i) => i && staked(x) ? [{ name: x.name, sum: x.last.sum, lines: x.last.lines }] : []) });
+  if (H.rounds.length > 30) H.rounds.shift();
   H.phase = 'result';
+  if (shoeDone()) H.note = SHOE_END;
 }
+const SHOE_END = 'Game over: fewer than 40 cards left in the shoe';
+const shoeDone = () => H.shoe.length < SHOE_LOW;
 function removeBSeat(i) {
   const x = H.players[i], c = net.conns.get(i);
   if (x.log.length) H.left.push({ name: x.name, net: x.net });
@@ -1626,6 +1646,7 @@ function removeBSeat(i) {
 function handleBacc(pid, m, isHost) {
   const p = H.players[pid], boss = pid === 0 && isHost;
   if (!p || !m) return;
+  if (['bet','drop','clear','rebet','double','confirm','deal','next'].includes(m.t) && shoeDone() && H.phase !== 'reveal') return reject(pid, SHOE_END);
   if (['bet','drop','clear','rebet','double'].includes(m.t) && pid) {
     if (H.phase !== 'bet') return reject(pid, 'No more bets for this hand');
     if (p.ok) return reject(pid, 'Bet confirmed. Tap Change bet first');
@@ -1649,6 +1670,7 @@ function handleBacc(pid, m, isHost) {
   else if (m.t === 'change' && pid && H.phase === 'bet') p.ok = false;
   else if (m.t === 'deal' && boss && H.phase === 'bet' && !H.count) { H.count = CONFIRM_SECS; countBacc(); }
   else if (m.t === 'next' && boss && H.phase === 'result') openBBets();
+  else if (m.t === 'newshoe' && boss && shoeDone() && H.phase !== 'reveal') { H.shoe = shuffle(newDeck(8, false)); openBBets(); H.note = 'New shoe: 8 decks shuffled'; }
   else if (m.t === 'remove' && boss && m.i > 0 && H.players[m.i] && taken(H.players[m.i])) removeBSeat(m.i);
   else if (m.t === 'pays' && boss && H.phase === 'bet' && !H.count) {          // new odds: everyone places their bets again
     const next = { bpay: m.bpay === 'comm' ? 'comm' : 'nocomm', tie: m.tie === 9 ? 9 : 8, tiger: m.tiger === 'B' ? 'B' : 'A', min: minBet({ min: m.min }), maxx: maxTimes({ maxx: m.maxx }) };
@@ -1668,9 +1690,9 @@ function viewBacc(pid) {
   const open = !H.coup ? [] : H.coup.cards.slice(0, H.phase === 'reveal' ? H.shown : H.coup.cards.length).map((c, k) => k ? c : null);
   const own = (p, i) => ({ seat: i, name: p.name, joined: taken(p), test: p.test, online: present(i), bets: p.bets, ok: p.ok, net: p.net, last: p.last, log: p.log, canRebet: !!p.prev });
   return { code: H.code, cfg: H.cfg, phase: H.phase, you: pid, game: H.game, open, totals, history: H.history.slice(-18), note: H.note, count: H.count || 0,
-    shoe: H.shoe.length + (H.coup ? H.coup.cards.length - open.length : 0), hand: [], plays: [],
+    shoe: H.shoe.length + (H.coup ? H.coup.cards.length - open.length : 0), ended: shoeDone() && H.phase !== 'reveal', hand: [], plays: [],
     me: boss ? null : own(H.players[pid], pid),
-    players: boss ? H.players.map(own).filter(p => p.seat && p.joined) : [], left: boss ? H.left : [] };
+    players: boss ? H.players.map(own).filter(p => p.seat && p.joined) : [], left: boss ? H.left : [], rounds: boss ? H.rounds || [] : [] };
 }
 
 /* ---- screens ---- */
@@ -1687,9 +1709,15 @@ function bTable() {
   return `<div class="panel btable"><div class="bsides">${hand('Player', s.p, 'pl_', done && p > b)}${hand('Banker', s.b, 'bk_', done && b > p)}</div>
     <div class="bmid"><span class="bburn">Thrown away ${bCard(null, 0, V.open.length > 0)}</span><b class="bverdict ${done ? (p === b ? 'T' : p > b ? 'P' : 'B') : ''}">${verdict}</b><span class="bburn bshoe"><span class="bslot"><span class="back"></span></span>Shoe</span></div></div>`;
 }
-const beads = () => `<div class="beads" aria-label="Recent results">${V.history.map(h => `<i class="${h.win}" title="${h.p} to ${h.b}">${h.win}</i>`).join('') || '<span class="muted">Results show here</span>'}</div>`;
+// B or P or T; a number for a natural 8 or 9 and for a Banker win on 6; a gold line on top for a Banker pair, underneath for a Player pair
+function bead(h) {
+  const six = h.win === 'B' && h.b === 6, mark = h.nat ? (h.win === 'B' ? h.b : h.p) : six ? 6 : h.win;
+  const what = `${h.win === 'T' ? 'Tie' : h.win === 'P' ? 'Player wins' : 'Banker wins'} ${h.p} to ${h.b}${h.nat ? ', natural' : ''}${h.pp ? ', Player pair' : ''}${h.bp ? ', Banker pair' : ''}`;
+  return `<i class="${h.win}${h.bp ? ' bp' : ''}${h.pp ? ' pp' : ''}" title="${what}" aria-label="${what}">${mark}</i>`;
+}
+const beads = () => `<div class="beads" aria-label="Recent results">${V.history.map(bead).join('') || '<span class="muted">Results show here</span>'}</div>`;
 function bMat(me) {
-  const done = V.phase === 'result', c = done ? sides(V.open) : null, open = !!me && V.phase === 'bet';
+  const done = V.phase === 'result', c = done ? sides(V.open) : null, open = !!me && V.phase === 'bet' && !V.ended;
   const comm = V.cfg.bpay === 'comm';
   const box = (k, odds, what) => {
     const mine = me?.bets[k], tag = open ? 'button' : 'div';
@@ -1701,12 +1729,13 @@ function bMat(me) {
 }
 function bConfirm(me) {
   const left = V.count ? ` · ${V.count}` : '';
+  if (V.ended) return '<button class="b big confirm" disabled>Game over · waiting for the dealer</button>';
   if (V.phase !== 'bet') return `<button class="b big confirm" disabled>${staked(me) ? '✓ Bet is in' : 'Skipped this hand'}</button>`;
   if (me.ok) return `<button class="b big confirm done" data-act="bacc" data-v="change">✓ Confirmed${left} · Change bet</button>`;
   return `<button class="b big confirm${V.count && staked(me) ? ' hurry' : ''}" data-act="bacc" data-v="confirm" ${staked(me) ? '' : 'disabled'}>${staked(me) ? 'CONFIRM' : 'Place a bet to confirm'}${left}</button>`;
 }
 function bChips(me) {
-  const k = bsel.x10 ? 10 : 1, lock = V.phase === 'bet' && !me.ok ? '' : 'disabled';
+  const k = bsel.x10 ? 10 : 1, lock = V.phase === 'bet' && !me.ok && !V.ended ? '' : 'disabled';
   if (bsel.chip % betUnit(V.cfg)) bsel.chip = betUnit(V.cfg) * k;
   const on = c => !bsel.custom && bsel.chip === c * k;
   return `<div class="panel bets"><div class="row">${bChipSet(V.cfg).map(c => `<button class="b chip${on(c) ? ' on' : ''}" data-act="bacc" data-v="chip:${c * k}">${c * k}</button>`).join('')}<button class="b chip${bsel.x10 ? ' on' : ''}" data-act="bacc" data-v="x10">×10</button><button class="b chip${bsel.custom ? ' on' : ''}" data-act="bacc" data-v="custom" aria-label="Custom chip">✎</button></div>
@@ -1716,16 +1745,17 @@ function bChips(me) {
 }
 function bacc() {
   const app = $('app'), boss = V.you === 0, me = V.me;
-  const head = `<div class="panel bhead"><div class="lbl"><span>Hand ${V.game} · ${V.shoe} cards in shoe</span><span>${boss ? '<button class="tiny" data-act="bacc" data-v="players">👥 Players</button><button class="tiny" data-act="bacc" data-v="pays">⚙ Payouts</button>' : '<button class="tiny" data-act="bacc" data-v="score">📒 Score</button>'}</span></div>${V.note ? `<div class="warn">${esc(V.note)}</div>` : ''}</div>`;
+  const head = `<div class="panel bhead"><div class="lbl"><span>Hand ${V.game} · ${V.shoe} cards in shoe</span><span>${boss ? '<button class="tiny" data-act="bacc" data-v="players">👥 Players</button><button class="tiny" data-act="bacc" data-v="rounds">📋 Rounds</button><button class="tiny" data-act="bacc" data-v="pays">⚙ Payouts</button>' : '<button class="tiny" data-act="bacc" data-v="score">📒 Score</button>'}</span></div>${V.note ? `<div class="warn">${esc(V.note)}</div>` : ''}</div>`;
   const offline = mode === 'guest' && !net.ok ? `<div class="panel bad">${esc(joinMsg)}</div>` : '';
-  let body = bTable() + beads() + bMat(boss ? null : me), foot = '';
+  const pinned = boss ? bTable() + beads() : '';                            // the dealer's cards and results stay put
+  let body = (boss ? '' : bTable() + beads()) + bMat(boss ? null : me), foot = '';
   if (boss) {
     const all = [...V.players, ...V.left], house = cents(-all.reduce((t, p) => t + p.net, 0));
     const onTable = Object.values(V.totals).reduce((t, n) => t + n, 0);
     body += `<div class="panel house"><div class="row"><span class="grow">On the table</span><b class="total">${onTable}</b></div><div class="row"><span class="grow">House win / loss</span><b class="total ${tone(house)}">${money(house)}</b></div></div>
       <div class="panel blist"><div class="lbl"><span>${V.players.length} of 20 players</span><span>${net.ok ? 'Room ' + esc(V.code) : 'connecting…'}</span></div>${V.players.map(p => `<div class="brow"><div><span class="blue">${esc(p.name)}</span>${p.ok && V.phase === 'bet' ? ' <span class="ok">✓</span>' : ''}<small class="muted">${Object.entries(p.bets).map(([k, n]) => `${spotName(k)} ${n}`).join(' · ') || 'no bet'}</small></div><span class="${p.last ? tone(p.last.sum) : 'muted'}">${p.last ? money(p.last.sum) : ''}</span><b class="${tone(p.net)}">${money(p.net)}</b></div>`).join('') || '<div class="row"><span class="muted" style="flex:1">Send the link to your players.</span><button class="b fix on" data-act="copy" data-v="0">Copy link</button></div>'}<span class="muted">Player figures: this hand, then total, from the player's side.</span></div>`;
     const sure = V.players.filter(p => p.ok).length;
-    foot = V.phase === 'bet' ? (V.count ? `<button class="b big on" disabled>Closing in ${V.count} · ${sure} confirmed</button>` : `<button class="b big on" data-act="bacc" data-v="deal">Start · 5 s to confirm${sure ? ` (${sure} in)` : ''}</button>`)
+    foot = V.ended ? '<button class="b big on" data-act="bacc" data-v="newshoe">Start a new shoe</button>' : V.phase === 'bet' ? (V.count ? `<button class="b big on" disabled>Closing in ${V.count} · ${sure} confirmed</button>` : `<button class="b big on" data-act="bacc" data-v="deal">Start · 5 s to confirm${sure ? ` (${sure} in)` : ''}</button>`)
       : V.phase === 'result' ? '<button class="b big on" data-act="bacc" data-v="next">Next hand</button>' : '<button class="b big" disabled>Opening…</button>';
   } else {
     const r = me.last;
@@ -1733,7 +1763,7 @@ function bacc() {
       <div class="row game"><span class="grow">${r ? 'This hand: ' + r.lines.map(l => `${spotName(l.k)} <b class="${tone(l.won)}">${money(l.won)}</b>`).join(' · ') : V.phase === 'bet' ? minText(V.cfg) : staked(me) ? 'Good luck' : 'No bet on this hand'}</span><b class="${r ? tone(r.sum) : 'muted'}">${r ? money(r.sum) : ''}</b></div></div>` + bChips(me);
   }
   const top = app.querySelector('.col.scroll')?.scrollTop || 0, typed = $('iChip')?.value;
-  setHTML(app, `<div class="col bacc">${head}${offline}<div class="col scroll" style="flex:1">${body}</div>${foot}</div>`);
+  setHTML(app, `<div class="col bacc">${head}${offline}${pinned}<div class="col scroll" style="flex:1">${body}</div>${foot}</div>`);
   const sc = app.querySelector('.col.scroll'); if (sc) sc.scrollTop = top;
   if (typed && $('iChip')) $('iChip').value = typed;
   const bd = app.querySelector('.beads'); if (bd) bd.scrollLeft = bd.scrollWidth;
@@ -1776,6 +1806,22 @@ function baccScore() {
   const me = V.me;
   openDlg(`<b>Total Win / Loss</b><div class="logrow" style="font-size:15px"><b>Total</b><b class="${tone(me.net)}">${money(me.net)}</b></div>${me.log.slice().reverse().map(x => `<div class="logrow"><span>Hand ${x.g} · bet ${x.bet}</span><b class="${tone(x.amt)}">${money(x.amt)}</b></div>`).join('') || '<span class="muted">No hands yet</span>'}<b>Payouts</b>${paytable(V.cfg)}`);
 }
+// dealer only: every hand, what each bet option took and paid, and each player's result
+function baccRounds() {
+  const one = (r, newest) => {
+    const house = cents(-r.seats.reduce((t, x) => t + x.sum, 0));
+    const rows = SPOTS.map(([k, name]) => {
+      const lines = r.seats.flatMap(x => x.lines.filter(l => l.k === k));
+      return { name, k, hit: r.hit.includes(k), bet: lines.reduce((t, l) => t + l.amt, 0), house: cents(-lines.reduce((t, l) => t + l.won, 0)), n: lines.length };
+    }).filter(x => x.n || x.hit);
+    const s = sides([null, ...r.cards]), row = cards => cards.map(c => cardHTML(c)).join('');
+    return `<details class="round"${newest ? ' open' : ''}><summary>${bead(r)}<span>Hand ${r.g} · ${r.win === 'T' ? `Tie ${r.p}` : r.win === 'P' ? `Player ${r.p} to ${r.b}` : `Banker ${r.b} to ${r.p}`}</span><b class="${tone(house)}">${money(house)}</b></summary>
+      <div class="rhands"><div><small>Player${r.pp ? ' · pair' : ''}</small><div>${row(s.p)}</div></div><div><small>Banker${r.bp ? ' · pair' : ''}</small><div>${row(s.b)}</div></div></div>
+      <table><tr><th>Bet option</th><th>Players</th><th>Bet</th><th>House</th></tr>${rows.map(x => `<tr${x.hit ? ' class="hit"' : ''}><td>${x.hit ? '★ ' : ''}${x.name}</td><td>${x.n}</td><td>${x.bet}</td><td class="${tone(x.house)}">${money(x.house)}</td></tr>`).join('') || '<tr><td colspan="4">No bets</td></tr>'}</table>
+      ${r.seats.map(x => `<div class="logrow"><span><b>${esc(x.name)}</b> · ${x.lines.map(l => `${spotName(l.k)} ${l.amt} <span class="${tone(l.won)}">(${money(l.won)})</span>`).join(', ')}</span><b class="${tone(x.sum)}">${money(x.sum)}</b></div>`).join('')}</details>`;
+  };
+  openDlg(`<b>Rounds</b><span class="muted" style="font-size:12px">House figures are yours; player figures are from their side. ★ marks a winning option. Last 30 hands.</span>${V.rounds.slice().reverse().map((r, i) => one(r, !i)).join('') || '<span class="muted">No hands yet</span>'}`);
+}
 function pressBacc(v) {
   const [cmd, arg, val] = v.split(':');
   if (cmd === 'chip') { bsel.chip = +arg; bsel.custom = false; render(); }
@@ -1792,6 +1838,7 @@ function pressBacc(v) {
   else if (cmd === 'players') baccPlayers();
   else if (cmd === 'pays') { if (!arg) return baccPays(); act({ t: 'pays', ...V.cfg, [arg]: arg === 'tie' || arg === 'min' || arg === 'maxx' ? +val : val }); baccPays(); }
   else if (cmd === 'score') baccScore();
+  else if (cmd === 'rounds') baccRounds();
   else if (cmd === 'bot') {
     const i = H.players.findIndex((p, k) => k && !taken(p));
     if (i > 0) { H.players[i] = Object.assign(newBSeat(i, `Test ${i}`), { test: true }); if (H.phase === 'bet') botBets(H.players[i]); sync(); }
@@ -1831,7 +1878,7 @@ The app shuffles, deals and moves cards. It checks plays only in Chor Dee.<br><b
 <b>1-3-5:</b> the host is the banker and plays each of up to 8 players. One bet covers all 3 rounds and carries into the next game unless you change it. The banker can add or remove players at any time (👥 Players); new players start at the next game. In round 2 the same points, or three pictures on both sides, is a draw. Squeeze your cards open (drag up or sideways). The winning hand's multiplier applies.<br>Round 1, 1 card: A highest, 2 lowest; same number goes by suit and pays 2×.<br>Round 2, 3 cards: three of a kind 5×, three pictures 3×, total 10/20/30 2×, then points 1×.<br>Round 3, 5 cards: Ngao. Mo Wong 5×, Tongku 4×, pair 3×, Ham 2×, points 1×; 3 and 6 swap. Ties go to the highest card, then suit. If neither side has Ngao, nobody wins or loses.<br>Opened cards show on the table for everyone. Bets and scores are private: each player sees only their own, and the banker sees everyone's.<br><b>🚨 Object:</b> stops the game over the last play. The player can take it back, the objector can withdraw, or the host can dismiss it.<br>
 <b>⚠ Play anyway:</b> for special cases only. It appears when a play is blocked. The others tap Accept or Object before the game continues.<br>
 <b>Cards left:</b> hidden until a player is on their last card. When the game ends, you see how many cards each player has left, not which cards.<br>
-<b>Baccarat:</b> the host deals and is the house, for up to 20 players. Pick a chip and tap a bet; you may bet on several. Player and Banker have a minimum bet set by the host (10, 20, 50 or 100); other bets start at a tenth of it and go up in the same steps. The most on each box is 10, 20, 50 or 100 times its minimum, as the host sets. The circle on each box is the table total. Tap ✕ on a box to take that bet back, then press CONFIRM. When the host presses Start there are 5 seconds to confirm, or you sit the hand out. The host opens the hand: one card is thrown away face down, then each card is placed and turned over, one a second. Cards count A = 1, 2 to 9 as shown, 10 J Q K = 0, and only the last digit of a total counts. The third card follows the fixed baccarat rules. Each bet shows the total from all players. Payouts are under 📒 Score.<br>
+<b>Baccarat:</b> the host deals and is the house, for up to 20 players. Pick a chip and tap a bet; you may bet on several. The result circles show B, P or T; a number for a natural 8 or 9 and for a Banker win on 6; a gold line on top of the circle means a Banker pair, underneath a Player pair. The host can open Rounds to see every hand. The game stops when fewer than 40 cards are left in the shoe; the host can then start a new shoe, and everyone keeps their record. Player and Banker have a minimum bet set by the host (10, 20, 50 or 100); other bets start at a tenth of it and go up in the same steps. The most on each box is 10, 20, 50 or 100 times its minimum, as the host sets. The circle on each box is the table total. Tap ✕ on a box to take that bet back, then press CONFIRM. When the host presses Start there are 5 seconds to confirm, or you sit the hand out. The host opens the hand: one card is thrown away face down, then each card is placed and turned over, one a second. Cards count A = 1, 2 to 9 as shown, 10 J Q K = 0, and only the last digit of a total counts. The third card follows the fixed baccarat rules. Each bet shows the total from all players. Payouts are under 📒 Score.<br>
 <b>Testing mode:</b> the host can start alone and play the empty seats.<br>
 <b>Your hand:</b> tap cards to select. Sort by number, by suit (♦ ♣ ♥ ♠) or by hand. Find picks out 2, 3 or 5 card sets; tap again for the next.<br>
 <b>Put aside:</b> keeps a set apart from your hand. Tap a group to return it.<br>
