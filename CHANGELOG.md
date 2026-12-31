@@ -5,6 +5,12 @@ Newest changes are at the top. Dates are in Malaysia time (UTC+8).
 
 ---
 
+## 2026-12-31
+
+### Changed
+
+- **Card Shuffler** (1-3-5): on the player screen the banker's cards and your own cards stay in view, and the other players share one sliding row.
+
 ## 2026-12-30
 
 ### Added

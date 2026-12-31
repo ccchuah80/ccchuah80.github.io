@@ -213,6 +213,21 @@ summary.logrow{cursor:pointer;font-size:14px;font-weight:800;list-style:none}
 @media (max-height:750px){.g135 .head135 .muted{display:none} .g135 .summary{max-height:27dvh;padding:0 8px} .summary th,.summary td{padding:3px 2px} .cards135.big135{--cw:min(52px,13.5vw)} .cards135.mid135{--cw:36px} #deck135{min-height:36px} #deck135 .back{width:24px;height:34px} .g135 .panel{padding:5px 8px;gap:3px} .g135 .scroll{gap:5px} .ngao{font-size:17px} .verdict{padding:3px;font-size:16px} .verdict b{font-size:22px} .verdict small{display:inline;margin-left:8px} .bets .chip{min-height:34px} .totals .total{font-size:28px}}
 .g135 .panel.summary{padding:0 8px}
 #testbar{white-space:nowrap}
+/* player view: banker and own cards stay on screen, the others share one sliding row */
+.g135.pl .scroll>*{flex:none}
+.g135.pl .others{display:flex;align-items:center;gap:6px}
+.g135.pl .others #deck135{flex:none;width:34px;min-height:0;padding-top:5px}
+.g135.pl .others #deck135 .back{width:26px;height:38px}
+.chips135.strip{flex:1;min-width:0;flex-wrap:nowrap;justify-content:safe center;overflow-x:auto;overscroll-behavior-x:contain;padding-bottom:3px}
+.strip .opp135{flex:none;width:auto;min-width:84px;max-width:none;font-size:10px;padding:2px 5px}
+.strip .opp135 b{max-width:110px;margin:0 auto}
+.strip .cards135.tn135{--cw:22px;margin:1px 0}
+.strip .tn135 .card{font-size:10px}
+.strip small{white-space:nowrap}
+.g135.pl .cards135.big135{--cw:min(70px,17vw,7.8dvh)}
+.g135.pl .cards135.mid135{--cw:min(44px,11vw,5.6dvh)}
+@media (min-width:900px) and (min-height:720px){ .g135.pl .cards135.big135{--cw:min(86px,9dvh)} .g135.pl .cards135.mid135{--cw:58px} .strip .cards135.tn135{--cw:30px} .strip .opp135{font-size:12px} }
+@media (max-height:750px){.g135.pl .head135{padding:2px 10px} .g135.pl .panel{padding:3px 8px;gap:2px} .g135.pl .scroll{gap:4px} .g135.pl .ngao{font-size:14px} .g135.pl .lbl{font-size:11px} .g135.pl .totals{gap:0!important} .g135.pl .totals .total{font-size:22px} .g135.pl .totals .grow{font-size:14px} .g135.pl .totals .game b{font-size:12px} .g135.pl .betamt{font-size:22px} .g135.pl .bets .chip{min-height:32px} .g135.pl .b.big{min-height:36px;padding:6px} .g135.pl .verdict{font-size:14px;padding:2px} .g135.pl .verdict b{font-size:18px} .g135.pl .verdict small{font-size:10px} .strip .cards135.tn135{--cw:20px}}
 </style>
 </head>
 <body class="ccc">
@@ -1209,7 +1224,7 @@ function game135() {
     return p.opened === p.cards ? '<small class="ok">opened ✓</small>' : '<small class="warn">squeezing…</small>';
   };
   const bankerBox = boss ? '' : `<div class="panel bank"><div class="lbl"><span>Banker · ${esc(bank.name)}</span><span>${allUp(bank) && bank.cards < 5 ? esc(handLabel(bank.hand)) : ''}</span></div>${bank.cards ? handRow(0, 'mid135') + ngaoBadge(bank) : '<span class="muted">Waiting for the deal</span>'}</div>`;
-  const chips = `<div class="chips135" id="chips">${idx.filter(i => i !== V.you).map(i => { const p = V.players[i]; return `<div class="opp135${p.in ? '' : ' out'}${boss && done && p.result ? (p.result.push ? ' draw' : p.result.win ? ' pay' : ' collect') : ''}" data-seat="${i}"><b>${esc(p.name)}</b>${p.cards ? handRow(i, 'tn135') : ''}${allUp(p) ? `<small class="hname">${esc(handLabel(p.hand))}</small>` : status(i)}</div>`; }).join('')}</div>`;
+  const chips = `<div class="chips135${boss ? '' : ' strip'}" id="chips">${idx.filter(i => i !== V.you).map(i => { const p = V.players[i]; return `<div class="opp135${p.in ? '' : ' out'}${boss && done && p.result ? (p.result.push ? ' draw' : p.result.win ? ' pay' : ' collect') : ''}" data-seat="${i}"><b>${esc(p.name)}</b>${p.cards ? handRow(i, 'tn135') : ''}${allUp(p) ? `<small class="hname">${esc(handLabel(p.hand))}</small>` : status(i)}</div>`; }).join('')}</div>`;
   const deck = '<div id="deck135"><span class="back"></span></div>';
 
   let body = '', foot = '', summary = '';
@@ -1227,7 +1242,7 @@ function game135() {
   } else {
     const out = V.phase !== 'bet' && !me.in;
     const r = me.result;
-    body = bankerBox + (done ? '' : deck) + chips +
+    body = bankerBox + `<div class="others">${done ? '' : deck}${chips}</div>` +
       `<div class="panel mine" data-seat="${V.you}"><div class="lbl"><span>Your cards</span><span>${allUp(me) && me.cards < 5 ? esc(handLabel(me.hand)) : ''}</span></div>${me.cards ? handRow(V.you, 'big135') + ngaoBadge(me) : `<span class="muted">${out ? 'You are out until the next game' : me.ready ? 'Cards come when the banker deals' : 'Place your bet'}</span>`}
       ${V.phase === 'reveal' && me.in && me.opened < me.cards ? '<span class="muted">Drag a card up or sideways to squeeze it open</span>' : ''}</div>` +
       (done && r ? `<div class="verdict ${r.push ? 'push' : r.win ? 'won' : 'lost'}">${r.push ? 'Draw' : r.win ? '🎉 You win' : 'Banker wins'} <b>${money(r.amt)}</b><small>${r.push ? r.why : `bet ${r.bet}${r.odd > 1 ? ' × ' + r.odd : ''}`}</small></div>` : '') +
@@ -1238,12 +1253,11 @@ function game135() {
       <div class="row game"><span class="grow">This game: ${g.parts}</span><b class="${tone(g.sum)}">${money(g.sum)}</b></div></div>` + betControls(me);
   }
   const top = app.querySelector('.col.scroll')?.scrollTop || 0, scrolled = app.querySelector('.summary')?.scrollTop || 0, typed = $('iBet')?.value;
-  setHTML(app, `<div class="col g135">${head}${offline}<div class="col scroll" style="flex:1">${body}</div>${summary}${mode === 'host' && V.test ? `<div id="testbar">${testBar()}</div>` : ''}${foot}</div>`);
+  const slid = app.querySelector('.strip')?.scrollLeft || 0;
+  setHTML(app, `<div class="col g135${boss ? '' : ' pl'}">${head}${offline}<div class="col scroll" style="flex:1">${body}</div>${summary}${mode === 'host' && V.test ? `<div id="testbar">${testBar()}</div>` : ''}${foot}</div>`);
   const sc = app.querySelector('.col.scroll'); if (sc) sc.scrollTop = top;
   const table = app.querySelector('.summary'); if (table) table.scrollTop = scrolled;
-  // on a short phone, keep my face-down cards in view above the betting panel
-  const own = !boss && sc?.querySelector(done ? '.verdict' : V.phase === 'reveal' ? '.mine' : null);
-  if (own) sc.scrollTop += Math.max(0, own.getBoundingClientRect().bottom - sc.getBoundingClientRect().bottom);
+  const strip = app.querySelector('.strip'); if (strip) strip.scrollLeft = slid;
   if (typed && $('iBet')) $('iBet').value = typed;
   animateDeal();
   flipNew();
@@ -1263,7 +1277,10 @@ function animateDeal() {
       for (let n = 0; n < add; n++) {
         for (const i of V.order) {
           const k = ROUND_CARDS[V.round - 1] + n, slot = document.querySelector(`[data-k="${i}:${k}"]`);
-          const to = (slot || document.querySelector(`[data-seat="${i}"]`))?.getBoundingClientRect();
+          const target = slot || document.querySelector(`[data-seat="${i}"]`);
+          let to = target?.getBoundingClientRect();
+          const row = target?.closest('.strip')?.getBoundingClientRect();
+          if (to && row) to = { left: Math.min(Math.max(to.left, row.left), row.right - to.width), top: to.top, width: to.width, height: to.height };
           fly.at[`${i}:${k}`] = t + 330;
           if (from && to) {
             const el = document.createElement('span'); el.className = 'back flyer';
