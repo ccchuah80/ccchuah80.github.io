@@ -7,9 +7,14 @@ Newest changes are at the top. Dates are in Malaysia time (UTC+8).
 
 ## 2026-12-31
 
+### Added
+
+- **Card Shuffler**: new Baccarat preset. The host deals and is the house for up to 20 players, with 8 decks, the standard drawing rules, a face-down thrown away card each hand, cards placed and turned over one at a time, one a second, Player, Banker, Tie and five Tiger bets, switchable payouts, table totals on each bet and private win and loss records. Players bet on a table layout with Tiger bets on top, Tie in the middle and Player and Banker at the bottom. Players can remove one bet or all bets, repeat or double their last bet, and must press Confirm: the dealer's Start gives 5 seconds, after which unconfirmed players sit the hand out. The host sets a minimum bet on Player and Banker (10, 20, 50 or 100); other bets go in steps of a tenth of it, with chips to match. Table totals show as coloured circles on each betting box. The dealer sees the same table layout. The host also sets the most on each box, at 10, 20, 50 or 100 times its minimum.
+
 ### Changed
 
 - **Card Shuffler** (1-3-5): on the player screen the banker's cards and your own cards stay in view, and the other players sit three across in up to two rows (four across, sliding left and right, when there are more than six), with the deck beside the banker's cards.
+- **Card Shuffler** (1-3-5): the deal animation is slower, about a third of a second between cards.
 
 ## 2026-12-30
 

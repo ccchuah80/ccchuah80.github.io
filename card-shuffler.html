@@ -231,6 +231,107 @@ summary.logrow{cursor:pointer;font-size:14px;font-weight:800;list-style:none}
 @media (min-width:900px) and (min-height:720px){ .g135.pl .cards135.big135{--cw:min(86px,7.6dvh)} .g135.pl .cards135.mid135{--cw:min(58px,5.8dvh)} .strip .cards135.tn135,.strip.wide .cards135.tn135{--cw:22px} }
 @media (max-height:750px){.g135.pl .head135{padding:2px 10px} .g135.pl .panel{padding:3px 8px;gap:2px} .g135.pl .scroll{gap:4px} .g135.pl .ngao{font-size:14px} .g135.pl .lbl{font-size:11px} .g135.pl .totals{gap:0!important} .g135.pl .totals .total{font-size:22px} .g135.pl .totals .grow{font-size:14px} .g135.pl .totals .game b{font-size:12px} .g135.pl .betamt{font-size:22px} .g135.pl .bets .chip{min-height:32px} .g135.pl .b.big{min-height:36px;padding:6px} .g135.pl .verdict{font-size:14px;padding:2px} .g135.pl .verdict b{font-size:18px} .g135.pl .verdict small{font-size:10px}}
 @media (max-height:600px){.g135.pl .cards135.big135{--cw:min(70px,17vw,6.6dvh)} .g135.pl .cards135.mid135{--cw:min(44px,11vw,5dvh)}}
+/* Baccarat */
+.col.bacc .scroll{gap:6px}
+.col.bacc .scroll>*{flex:none}
+.col.bacc .panel{padding:7px 9px;gap:5px}
+.bhead .lbl span:last-child{display:flex;gap:4px}
+.bsides{display:flex;gap:6px}
+.bhand{flex:1;min-width:0;border-radius:10px;border:2px solid #334155;padding:3px;background:#0f172a}
+.bhand.pl_ .bname{color:#60a5fa}.bhand.bk_ .bname{color:#f87171}
+.bhand.win{border-color:#facc15;box-shadow:0 0 10px #facc1555}
+.bname{display:flex;justify-content:space-between;align-items:baseline;font-weight:800;font-size:13px;padding:0 4px}
+.bname b{font:700 24px var(--ccc-font-title);color:#f8fafc;line-height:1.1}
+.bcards{display:flex;justify-content:center;gap:3px;--cw:min(46px,12vw,6.4dvh)}
+.bslot{display:block;position:relative;width:var(--cw);height:calc(var(--cw)*1.45);flex:none}
+.bslot>*{position:absolute;inset:0}
+.bslot.empty{border:1px dashed #475569;border-radius:6px}
+.bslot .card{width:auto;height:auto}
+.bslot .card>i{bottom:3px}
+.bmid{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.bburn{display:flex;align-items:center;gap:6px;font-size:10px;font-weight:700;color:#94a3b8;--cw:min(26px,4dvh)}
+.bburn .card{font-size:10px;padding:1px 0 0 2px;border-radius:4px}
+.bburn .card>i{display:none}
+.bburn .back{border-radius:4px;border-width:1px}
+.bverdict{flex:1;text-align:center;font:700 17px var(--ccc-font-title);color:#facc15}
+.bverdict.P{color:#60a5fa}.bverdict.B{color:#f87171}.bverdict.T{color:#34d399}
+.beads{display:flex;gap:3px;overflow-x:auto;min-height:20px;align-items:center;font-size:11px;scrollbar-width:none}
+.beads i{flex:none;width:19px;height:19px;border-radius:50%;display:grid;place-items:center;font:800 10px var(--ccc-font);color:#fff;background:#059669}
+.beads i.P{background:#2563eb}.beads i.B{background:#dc2626}
+.spots{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+.spot{grid-column:span 2;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;background:#1e293b;border:2px solid #475569;border-radius:10px;padding:3px 1px;color:#f8fafc;font:inherit;text-align:center;line-height:1.2}
+button.spot{cursor:pointer}
+button.spot:active{transform:scale(.97)}
+.spot.sTT,.spot.sTP{grid-column:span 3}
+.spot .sname{font-weight:800;font-size:13px;white-space:nowrap}
+.spot small{font-size:9px;color:#94a3b8;font-weight:700}
+.spot .stot{font:700 18px var(--ccc-font-title);color:#facc15}
+.spot em{font-style:normal;font-size:11px;font-weight:800;color:#c7d2fe}
+.spot.sP{border-color:#2563eb}.spot.sB{border-color:#dc2626}.spot.sT{border-color:#059669}
+.spot.mine{background:#312e81}
+.spot.hit{background:#14532d;border-color:#facc15}
+.house .grow,.col.bacc .totals .grow{flex:1;min-width:0}
+.house .grow{font-weight:800}
+.house .total{font:700 24px var(--ccc-font-title)}
+.brow{display:grid;grid-template-columns:1fr auto 4.5em;gap:8px;align-items:center;border-bottom:1px solid #334155;padding:3px 0;font-size:13px;font-weight:700;text-align:right}
+.brow>div{text-align:left;min-width:0}
+.brow small{display:block;font-size:11px}
+.col.bacc .totals .game .grow b{font-size:12px}
+@media (max-height:750px){.col.bacc{gap:5px} .col.bacc .scroll{gap:4px} .col.bacc .panel{padding:4px 8px;gap:3px} .bname b{font-size:20px} .spot{padding:1px} .spot .stot{font-size:15px;line-height:1.1} .spot em{font-size:10px} .bverdict{font-size:15px} .beads{min-height:18px} .beads i{width:17px;height:17px} .col.bacc .totals{gap:0!important} .col.bacc .totals .total{font-size:22px} .col.bacc .totals .grow{font-size:14px} .col.bacc .totals .game .grow{font-size:11px} .col.bacc .bets .chip{min-height:32px} .col.bacc .bets .b{min-height:32px;padding-top:2px;padding-bottom:2px} .col.bacc .b.big{min-height:40px}}
+/* Baccarat: the player's mat */
+.mat{display:grid;gap:5px;padding:6px;border:3px solid #d4af37;border-radius:14px;background:radial-gradient(circle at center,#145c34,#0d3d22)}
+.mrow{display:grid;gap:5px}
+.mrow.tig{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.mrow.main{grid-template-columns:repeat(2,minmax(0,1fr))}
+.bx{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:3px 1px;border:2px solid #d4af37;border-radius:10px;background:#00000038;color:#fff;font:inherit;text-align:center;line-height:1.2}
+button.bx{cursor:pointer}
+button.bx:active{transform:scale(.97);background:#d4af3730}
+.bx .bt{font-weight:800;text-transform:uppercase}
+.bx .bo{font-weight:700;color:#f4e4b5}
+.bx .bd{font-size:10px;font-weight:600;color:#ffffffb8}
+.bx .btot{font-size:10px;font-weight:700;color:#ffffffb8}
+.bx .btot b{font-size:14px;color:#facc15}
+.bx .byou{min-height:17px;font-size:11px;font-weight:800}
+.bx.mine .byou{background:#facc15;color:#1c1200;border-radius:999px;padding:0 6px;white-space:nowrap}
+.tig .bx{min-height:clamp(74px,12dvh,104px);border-color:#f5b041}
+.tig .bt{font-size:11px;color:#ffd27d;min-height:2.4em;display:flex;align-items:center;justify-content:center}
+.tig .bo{font-size:11px}
+.tig .bd,.tig .btot{font-size:9px;white-space:nowrap}
+.tig .btot b{font-size:12px}
+.tig .bx.mine .byou{font-size:10px;padding:0 3px}
+.tie .bx{min-height:clamp(52px,8.5dvh,84px);border-color:#47d17c;flex-direction:row;flex-wrap:wrap;column-gap:10px}
+.tie .bt{font-size:19px;color:#7bf0a8}
+.tie .bd{display:none}
+.main .bx{min-height:clamp(96px,16dvh,170px)}
+.main .bt{font-size:25px;letter-spacing:1px}
+.main .bo{font-size:13px}
+.main .sP{border-color:#4a90e2}.main .sP .bt{color:#7bb8ff}
+.main .sB{border-color:#e05252}.main .sB .bt{color:#ff7b7b}
+.mat .bx.hit{background:#a1620799;border-color:#fde047;box-shadow:0 0 12px #fde04788}
+@media (max-height:750px){.mat{gap:4px;padding:4px;border-width:2px} .mrow{gap:4px} .tig .bx{min-height:66px} .tig .bt{font-size:10px;min-height:2.3em} .tig .bd{display:none} .tie .bx{min-height:38px} .tie .bt{font-size:16px} .main .bx{min-height:76px} .main .bt{font-size:19px} .main .bd{font-size:9px} .bx .byou{min-height:14px}}
+.col.bacc .b.confirm{min-height:46px;font-size:18px;font-weight:800;background:#16a34a;border-color:#4ade80;color:#fff}
+.col.bacc .b.confirm:disabled{background:#1e293b;border-color:#334155;color:#94a3b8}
+.col.bacc .b.confirm.done{background:#14532d;font-size:14px}
+.col.bacc .b.confirm.hurry{animation:hurry .5s steps(2) infinite}
+@keyframes hurry{50%{background:#d97706;border-color:#fde047}}
+.col.bacc .totals{gap:0!important;padding-top:3px;padding-bottom:3px}
+.col.bacc .totals .total{font-size:22px}
+.col.bacc .totals .grow{font-size:14px}
+.col.bacc .totals .game .grow{font-size:11px}
+.col.bacc .totals .game>b{font-size:13px}
+.col.bacc .bets .b{min-height:34px}
+.col.bacc .bact .b{font-size:13px;padding-left:2px;padding-right:2px}
+.bx .byou [data-act]{display:block;cursor:pointer;padding:1px 3px;margin:0 -3px}
+.tig .bx.mine .byou{font-size:11px}
+@media (prefers-reduced-motion:reduce){.col.bacc .b.confirm.hurry{animation:none;background:#d97706}}
+@media (max-height:750px){.col.bacc .b.confirm{min-height:40px;font-size:16px} .col.bacc .bets .b{min-height:30px} .tig .bx{min-height:62px} .main .bx{min-height:70px} .tie .bx{min-height:34px} .bcards{--cw:min(42px,11vw,6dvh)}}
+@media (max-height:660px){.col.bacc .bcards{--cw:34px} .tig .bx{min-height:56px} .main .bx{min-height:64px} .tie .bx{min-height:30px} .mat{gap:3px} .col.bacc .beads{min-height:17px}}
+.mat .bx{position:relative;overflow:visible;padding-top:15px}
+.mat{row-gap:17px;padding-top:17px}
+.bbub{position:absolute;top:0;left:50%;transform:translate(-50%,-55%);z-index:2;min-width:28px;height:28px;padding:0 6px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;line-height:1;border:2px solid #fff;box-shadow:0 2px 6px #0009;background:#f59e0b;color:#1c1200}
+.bx.sT .bbub{background:#16a34a;color:#fff}.bx.sP .bbub{background:#2563eb;color:#fff}.bx.sB .bbub{background:#dc2626;color:#fff}
+@media (max-height:750px){.mat{row-gap:13px;padding-top:13px} .mat .bx{padding-top:11px} .bbub{min-width:23px;height:23px;font-size:12px}}
+@media (max-height:660px){.mat{row-gap:11px;padding-top:11px} .mat .bx{padding-top:9px} .tig .bx{min-height:52px} .main .bx{min-height:56px} .main .bt{font-size:17px} .main .sP .bd{display:none} .col.bacc .bshoe .bslot,.col.bacc .bshoe .back{--cw:24px} .col.bacc .scroll{gap:4px} .col.bacc .totals{padding-top:3px;padding-bottom:3px}}
 </style>
 </head>
 <body class="ccc">
@@ -432,6 +533,7 @@ function deal() {
 // every action from any player (the host's own included) goes through here
 function handle(pid, m, isHost) {
   if (is135(H.cfg)) return handle135(pid, m, isHost);
+  if (isBacc(H.cfg)) return handleBacc(pid, m, isHost);
   const p = H.players[pid];
   if (!p || !m) return;
   if (m.t === 'sit') {
@@ -518,10 +620,11 @@ function settleAsk() {
   if (!autoPass()) H.note = `${name}’s special play was accepted`;
 }
 // a seat nobody has joined, which the host plays while testing
-const testSeat = i => is135(H.cfg) ? !!H.players[i].test : !!(H.test && i && !H.players[i].token);
+const testSeat = i => hasHouse(H.cfg) ? !!H.players[i].test : !!(H.test && i && !H.players[i].token);
 // the host settles it only when not involved, the objector has dropped out, or while testing
 const canDismiss = () => !!H.obj && H.obj.by !== 0 && (H.test || H.undo.pid !== 0 || !net.conns.has(H.obj.by));
 function follow() {                         // testing mode: show the seat that has to act
+  if (isBacc(H.cfg)) { as = 0; return; }
   if (is135(H.cfg)) { if (as && !testSeat(as)) as = 0; return; }
   if (!H.test || H.phase === 'lobby') { as = 0; return; }
   if (as && !testSeat(as)) as = 0;
@@ -531,6 +634,7 @@ function follow() {                         // testing mode: show the seat that 
 
 function viewFor(pid) {
   if (is135(H.cfg)) return view135(pid);
+  if (isBacc(H.cfg)) return viewBacc(pid);
   return { code: H.code, cfg: H.cfg, phase: H.phase, you: pid, game: H.game, round: H.round, turn: H.turn,
     ended: H.ended, note: H.note, deckLeft: H.deck.length,
     plays: H.plays.slice(-12), hand: H.players[pid].hand,
@@ -567,6 +671,7 @@ function hostRoom(saved) {
   mode = 'host';
   if (saved) H = saved;
   else if (setup.preset === '135') { H = host135(); resetHandUI(); }
+  else if (setup.preset === 'bacc') { H = hostBacc(); resetHandUI(); }
   else {
     const cfg = { preset: setup.preset, decks: setup.decks, jokers: setup.jokers, players: setup.players, each: setup.each, pool: setup.pool, rules: setup.rules, flushBy: setup.flushBy };
     H = { code: makeCode(), cfg, phase: 'lobby', game: 0, round: 1, turn: null, winner: null, ended: false, note: '', passes: 0, plays: [], deck: [], undo: null,
@@ -576,6 +681,8 @@ function hostRoom(saved) {
   as = 0;
   listen(0);
   sync();
+  if (isBacc(H.cfg) && H.phase === 'reveal') tickBacc();       // resumed in the middle of a hand
+  else if (isBacc(H.cfg) && H.count) countBacc();
 }
 function listen(tries) {
   const gen = net.gen, peer = new Peer(NET + H.code, PEER_OPTIONS);
@@ -611,13 +718,13 @@ function fromGuest(conn, m) {
     let pid = H.players.findIndex((p, i) => i && p.token === m.token);
     if (pid < 0) {
       const want = Number(m.p) - 1;
-      const free = p => is135(H.cfg) ? !taken(p) : !p.token;       // a 1-3-5 test player keeps the seat
+      const free = p => hasHouse(H.cfg) ? !taken(p) : !p.token;       // a test player keeps the seat
       if (want > 0 && want < N() && free(H.players[want])) pid = want;
       else if (want > 0 && want < N() && !H.players[want].test && !net.conns.has(want)) pid = want;          // rejoin link
       else pid = H.players.findIndex((p, i) => i && free(p));
-      if (pid < 0 && is135(H.cfg)) {                     // full: a real player replaces a test player
+      if (pid < 0 && hasHouse(H.cfg)) {                     // full: a real player replaces a test player
         pid = H.players.findIndex((p, i) => i && p.test);
-        if (pid > 0) removeSeat(pid);
+        if (pid > 0) (isBacc(H.cfg) ? removeBSeat : removeSeat)(pid);
       }
       if (pid < 0) {                                     // table full: take back an empty (offline) seat
         const away = H.players.map((_, i) => i).filter(i => i && !net.conns.has(i));
@@ -628,7 +735,7 @@ function fromGuest(conn, m) {
       const seatTaken = !!H.players[pid].token;
       H.players[pid].token = m.token;
       H.players[pid].test = false;
-      if (!seatTaken) H.players[pid].name = cleanName(m.name, `Player ${is135(H.cfg) ? pid : pid + 1}`);
+      if (!seatTaken) H.players[pid].name = cleanName(m.name, `Player ${hasHouse(H.cfg) ? pid : pid + 1}`);
     }
     const old = net.conns.get(pid);
     if (old && old !== conn) { net.conns.delete(pid); try { old.send({ t: 'replaced' }); setTimeout(() => old.close(), 300); } catch(e) {} }
@@ -684,7 +791,7 @@ function fromHost(m) {
   else if (m.t === 'err') toast(m.msg);
   else if (m.t === 'full' || m.t === 'replaced' || m.t === 'closed' || m.t === 'removed') {
     stopNet(); mode = 'setup'; V = null;
-    joinMsg = m.t === 'removed' ? 'The banker removed you from the table.' : m.t === 'full' ? 'That room is full.' : m.t === 'closed' ? 'The host closed the room.' : 'This seat was opened somewhere else.';
+    joinMsg = m.t === 'removed' ? 'The host removed you from the table.' : m.t === 'full' ? 'That room is full.' : m.t === 'closed' ? 'The host closed the room.' : 'This seat was opened somewhere else.';
     history.replaceState(null, '', location.pathname);
     render();
   }
@@ -701,7 +808,7 @@ function show(v) {
     if (i !== v.you && p.count === 1 && V.players[i]?.count !== 1) { toast(`🚨 ${p.name}: LAST CARD!!`); navigator.vibrate?.([200, 100, 200, 100, 200]); }
   });
   V = v;
-  if (is135(v.cfg)) return render();
+  if (hasHouse(v.cfg)) return render();
   const key = `${v.game}:${v.you}`;
   if (ui.game !== key) {
     const s = store.get(asideKey());
@@ -734,8 +841,8 @@ function render() {
   const app = $('app');
   const inRoom = mode !== 'setup' && !!V;
   $('bShare').hidden = !inRoom; $('bMenu').hidden = mode === 'setup';
-  $('sub').textContent = inRoom ? `Room ${V.code} · ${is135(V.cfg) ? '1-3-5' : V.cfg.preset === 'chordee' ? 'Chor Dee' : 'Custom'}${V.phase === 'lobby' ? '' : ' · game ' + V.game}` : 'shuffle · deal · share';
-  const screen = mode === 'setup' ? 'setup' : !V ? 'wait' : is135(V.cfg) ? (V.phase === 'lobby' ? 'lobby135' : 'game135') : V.phase === 'lobby' ? 'lobby' : V.phase === 'over' && !V.obj && !V.ask ? 'summary' : 'game';
+  $('sub').textContent = inRoom ? `Room ${V.code} · ${is135(V.cfg) ? '1-3-5' : isBacc(V.cfg) ? 'Baccarat' : V.cfg.preset === 'chordee' ? 'Chor Dee' : 'Custom'}${V.phase === 'lobby' ? '' : (isBacc(V.cfg) ? ' · hand ' : ' · game ') + V.game}` : 'shuffle · deal · share';
+  const screen = mode === 'setup' ? 'setup' : !V ? 'wait' : isBacc(V.cfg) ? 'bacc' : is135(V.cfg) ? (V.phase === 'lobby' ? 'lobby135' : 'game135') : V.phase === 'lobby' ? 'lobby' : V.phase === 'over' && !V.obj && !V.ask ? 'summary' : 'game';
   if (app.dataset.screen !== screen) {
     app.dataset.screen = screen; app._h = null;
     app.innerHTML = screen === 'game' ? GAME : '';
@@ -746,6 +853,7 @@ function render() {
   else if (screen === 'lobby') drawLobby();
   else if (screen === 'lobby135') lobby135();
   else if (screen === 'game135') game135();
+  else if (screen === 'bacc') bacc();
   else if (screen === 'summary') drawSummary();
   else drawGame();
 }
@@ -765,9 +873,16 @@ function drawSetup() {
   ${saved ? `<div class="panel"><div class="lbl"><span>Your room ${esc(saved.code)} is saved</span></div><div class="row"><button class="b on" data-act="resume">Resume it</button><button class="b" data-act="forget">Discard</button></div></div>` : ''}
   <div class="panel"><div class="lbl"><span>Your name</span></div><input type="text" id="iName" maxlength="16" placeholder="Player 1" value="${esc(c.name)}" autocomplete="off"></div>
   <div class="panel"><div class="lbl"><span>Join a friend's room</span></div><div class="row"><input type="text" id="iCode" maxlength="5" placeholder="Room code" autocapitalize="characters" autocomplete="off"><button class="b fix on" data-act="join">Join</button></div></div>
-  <div class="panel"><div class="lbl"><span>Or create a table · preset game</span></div><div class="row">${b('preset','chordee','Chor Dee', c.preset==='chordee')}${b('preset','135','1-3-5', c.preset==='135')}${b('preset','custom','Custom', c.preset==='custom')}</div>${c.preset === '135' ? `
+  <div class="panel"><div class="lbl"><span>Or create a table · preset game</span></div><div class="row">${b('preset','chordee','Chor Dee', c.preset==='chordee')}${b('preset','135','1-3-5', c.preset==='135')}${b('preset','bacc','Baccarat', c.preset==='bacc')}${b('preset','custom','Custom', c.preset==='custom')}</div>${c.preset === '135' ? `
     <div class="muted">You are the banker, against up to 8 players. Rounds of 1, 3 and 5 cards.</div>
-    <div class="row"><span style="flex:1;font-size:13px;font-weight:600">Card deal</span>${b('deal135','first','Banker first', c.deal135!=='last', 'fix')}${b('deal135','last','Banker last', c.deal135==='last', 'fix')}</div>` : ''}${c.preset === 'chordee' ? `
+    <div class="row"><span style="flex:1;font-size:13px;font-weight:600">Card deal</span>${b('deal135','first','Banker first', c.deal135!=='last', 'fix')}${b('deal135','last','Banker last', c.deal135==='last', 'fix')}</div>` : ''}${c.preset === 'bacc' ? `
+    <div class="muted">You deal and are the house, for up to 20 players. 8 decks, standard drawing rules.</div>
+    <div class="row"><span style="flex:1;font-size:13px;font-weight:600">Banker pays</span>${b('bpay','nocomm','No commission', c.bpay!=='comm', 'fix')}${b('bpay','comm','5% commission', c.bpay==='comm', 'fix')}</div>
+    <div class="row"><span style="flex:1;font-size:13px;font-weight:600">Tie pays</span>${b('btie','8','8:1', c.btie!=='9', 'fix')}${b('btie','9','9:1', c.btie==='9', 'fix')}</div>
+    <div class="row"><span style="flex:1;font-size:13px;font-weight:600">Tiger table</span>${b('btiger','A','A', c.btiger!=='B', 'fix')}${b('btiger','B','B (higher)', c.btiger==='B', 'fix')}</div>
+    <div class="row"><span style="flex:1;font-size:13px;font-weight:600">Min Player / Banker</span>${BMINS.map(n => b('bmin', String(n), n, minBet({ min: c.bmin }) === n, 'fix')).join('')}</div>
+    <div class="row"><span style="flex:1;font-size:13px;font-weight:600">Max bet (× min)</span>${BMAXX.map(n => b('bmax', String(n), n + '×', maxTimes({ maxx: c.bmax }) === n, 'fix')).join('')}</div>
+    ${paytable(payCfg())}` : ''}${c.preset === 'chordee' ? `
     <div class="row"><span style="flex:1;font-size:13px;font-weight:600">Block plays that break the rules</span>${b('rules','', c.rules?'On':'Off', c.rules, 'fix')}</div>
     <div class="row"><span style="flex:1;font-size:13px;font-weight:600">Flush compares by</span>${b('flush','value','Number', c.flushBy!=='suit', 'fix')}${b('flush','suit','Suit', c.flushBy==='suit', 'fix')}</div>` : ''}</div>
   ${c.preset !== 'custom' ? '' : `<div class="panel"><div class="lbl"><span>Decks</span><span>${q.total} cards</span></div><div class="row">${b('decks',1,'1 deck',c.decks===1)}${b('decks',2,'2 decks',c.decks===2)}${b('more','', c.decks>2 ? c.decks+' decks ▸' : 'More', c.decks>2)}</div>
@@ -776,7 +891,7 @@ function drawSetup() {
   <div class="panel"><div class="lbl"><span>Cards each</span></div><div class="row">${[2,5,13].map(n => b('each',n,n,c.each===n)).join('')}${b('each','all','All',c.each==='all')}<input type="number" id="iEach" min="1" max="200" inputmode="numeric" placeholder="Other" aria-label="Other number of cards each" value="${eachOther ? c.each : ''}"></div>
     <div class="lbl"><span>Cards in the pool at start</span></div><div class="row">${[0,3,5].map(n => b('pool',n,n,c.pool===n)).join('')}<input type="number" id="iPool" min="0" max="200" inputmode="numeric" placeholder="Other" aria-label="Other number of pool cards" value="${[0,3,5].includes(c.pool) ? '' : c.pool}"></div>
     <div style="font-size:12px;font-weight:700" class="${q.bad ? 'bad' : 'ok'}">${q.bad ? `Needs ${q.need} cards but there are only ${q.total}` : c.each === 'all' ? `Deals all ${q.total - c.pool} cards` : `Uses ${q.need} of ${q.total} cards · ${q.total - q.need} stay in the deck`}</div></div>`}
-  <button class="b big on" data-act="create" ${q.bad ? 'disabled' : ''}>${c.preset === '135' ? 'Create table · you are the banker' : 'Create table · pick seats'}</button>
+  <button class="b big on" data-act="create" ${q.bad ? 'disabled' : ''}>${c.preset === '135' ? 'Create table · you are the banker' : c.preset === 'bacc' ? 'Create table · you are the dealer' : 'Create table · pick seats'}</button>
   </div>`);
 }
 // Chor Dee is 1 deck, 4 players, 13 each, empty pool; changing any of these makes it Custom
@@ -981,6 +1096,17 @@ function bindHand() {                       // tap to select; in Manual, drag to
 const SEATS135 = 9;                                   // the banker and up to 8 players
 const ROUND_CARDS = [0, 1, 3, 5];
 const CHIPS = [1, 2, 3, 5, 10];
+const BMINS = [10, 20, 50, 100];                                  // baccarat: least bet on Player or Banker
+const minBet = cfg => BMINS.includes(+cfg.min) ? +cfg.min : 10;
+const betUnit = cfg => minBet(cfg) / 10;                          // other bets: a tenth of it, in steps of the same
+const mainSpot = k => k === 'P' || k === 'B';
+const BMAXX = [10, 20, 50, 100];                                  // the most on one box: this many times that box's minimum
+const maxTimes = cfg => BMAXX.includes(+cfg.maxx) ? +cfg.maxx : 10;
+const spotMin = (k, cfg) => mainSpot(k) ? minBet(cfg) : betUnit(cfg);
+const spotMax = (k, cfg) => spotMin(k, cfg) * maxTimes(cfg);
+const bChipSet = cfg => betUnit(cfg) === 1 ? CHIPS : [1, 2, 3, 10].map(n => n * betUnit(cfg));
+const betFits = (bets, cfg) => Object.entries(bets).every(([k, n]) => n % betUnit(cfg) === 0 && n >= spotMin(k, cfg) && n <= spotMax(k, cfg));
+const minText = cfg => `Limits: Player / Banker ${minBet(cfg)}–${spotMax('P', cfg)} · others ${betUnit(cfg)}–${spotMax('T', cfg)}`;
 const power = id => info(id).r * 4 + info(id).s;
 const isPic = id => info(id).r >= 9 && info(id).r <= 11;
 const pipValue = id => { const r = info(id).r; return r === 12 ? 1 : r >= 8 ? 10 : r + 2; };
@@ -1284,15 +1410,15 @@ function animateDeal() {
           let to = target?.getBoundingClientRect();
           const row = target?.closest('.strip')?.getBoundingClientRect();
           if (to && row) to = { left: Math.min(Math.max(to.left, row.left), row.right - to.width), top: to.top, width: to.width, height: to.height };
-          fly.at[`${i}:${k}`] = t + 330;
+          fly.at[`${i}:${k}`] = t + 400;
           if (from && to) {
             const el = document.createElement('span'); el.className = 'back flyer';
             el.style.cssText = `left:${from.left}px;top:${from.top}px;width:${from.width}px;height:${from.height}px`;
             document.body.appendChild(el);
             el.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${to.left + to.width / 2 - from.left - from.width / 2}px,${to.top + to.height / 2 - from.top - from.height / 2}px) rotate(360deg)`, opacity: 1 }],
-              { duration: 330, delay: t - now, easing: 'ease-out', fill: 'backwards' }).onfinish = () => el.remove();
+              { duration: 400, delay: t - now, easing: 'ease-out', fill: 'backwards' }).onfinish = () => el.remove();
           }
-          t += 170;
+          t += 350;
         }
         t += 350;
       }
@@ -1385,6 +1511,297 @@ document.addEventListener('pointerup', letGo);
 document.addEventListener('pointercancel', letGo);
 document.addEventListener('keydown', e => { const el = e.target.closest?.('.sq'); if (el && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openCard(el); } });
 
+/* ================= Baccarat (punto banco) ================= */
+// the host deals and is the house; up to 20 players bet against it
+const isBacc = cfg => cfg.preset === 'bacc';
+const hasHouse = cfg => is135(cfg) || isBacc(cfg);       // tables where seat 0 is the host and others join freely
+const BSEATS = 21, CONFIRM_SECS = 5, DEAL_MS = 1000, SHOE_LOW = 16;
+const SPOTS = [['P', 'Player'], ['T', 'Tie'], ['B', 'Banker'], ['TG', 'Tiger'], ['ST', 'Small Tiger'], ['BT', 'Big Tiger'], ['TT', 'Tiger Tie'], ['TP', 'Tiger Pair']];
+const spotName = k => SPOTS.find(s => s[0] === k)[1];
+const cents = n => Math.round(n * 100) / 100;
+const bVal = id => { const r = info(id).r; return r === 12 ? 1 : r >= 8 ? 0 : r + 2; };     // A = 1, 10 J Q K = 0
+const bSum = ids => ids.reduce((t, c) => t + bVal(c), 0) % 10;
+
+// the fixed drawing rules; cards are in the order they leave the shoe
+function playCoup(draw) {
+  const cards = [], next = () => { const c = draw(); cards.push(c); return c; };
+  const burn = next(), p = [], b = [];
+  p.push(next()); b.push(next()); p.push(next()); b.push(next());
+  if (bSum(p) < 8 && bSum(b) < 8) {                      // no natural
+    let third = null;
+    if (bSum(p) <= 5) { p.push(next()); third = bVal(p[2]); }
+    const t = bSum(b);
+    const hit = third === null ? t <= 5 : t <= 2 || (t === 3 && third !== 8) || (t === 4 && third >= 2 && third <= 7) || (t === 5 && third >= 4 && third <= 7) || (t === 6 && (third === 6 || third === 7));
+    if (hit) b.push(next());
+  }
+  return { cards, burn, p, b };
+}
+// which side each card went to, in dealing order, for however many are open
+function sides(cards) {
+  const p = [], b = [];
+  cards.slice(1, 5).forEach((c, i) => (i % 2 ? b : p).push(c));
+  const more = cards.slice(5);
+  if (more.length === 2) { p.push(more[0]); b.push(more[1]); }
+  else if (more.length === 1) (bSum(p) <= 5 ? p : b).push(more[0]);
+  return { burn: cards[0], p, b };
+}
+const firstPair = h => info(h[0]).r === info(h[1]).r;
+// odds won for each unit on a spot: 0 = bet returned, -1 = lost
+function payOdds(spot, c, cfg) {
+  const p = bSum(c.p), b = bSum(c.b), tie = p === b, six = b === 6 && b > p, high = cfg.tiger === 'B';
+  if (spot === 'P') return p > b ? 1 : tie ? 0 : -1;
+  if (spot === 'B') return b > p ? (cfg.bpay === 'comm' ? 0.95 : b === 6 ? 0.5 : 1) : tie ? 0 : -1;
+  if (spot === 'T') return tie ? cfg.tie : -1;
+  if (spot === 'TG') return six ? (c.b.length === 2 ? 12 : high ? 22 : 20) : -1;
+  if (spot === 'ST') return six && c.b.length === 2 ? 22 : -1;
+  if (spot === 'BT') return six && c.b.length === 3 ? (high ? 55 : 50) : -1;
+  if (spot === 'TT') return tie && b === 6 ? 35 : -1;
+  const x = firstPair(c.p), y = firstPair(c.b);
+  return x && y ? (info(c.p[0]).r === info(c.b[0]).r ? 100 : 20) : x || y ? 4 : -1;
+}
+const oddsLabel = (k, cfg) => ({ P: '1:1', B: cfg.bpay === 'comm' ? '0.95:1' : '1:1 · on 6 ½', T: `${cfg.tie}:1`,
+  TG: cfg.tiger === 'B' ? '12 / 22:1' : '12 / 20:1', ST: '22:1', BT: cfg.tiger === 'B' ? '55:1' : '50:1', TT: '35:1', TP: '4 / 20 / 100:1' })[k];
+
+const newBSeat = (i, name) => ({ name: name || (i ? `Player ${i}` : 'Dealer'), token: null, test: false, bets: {}, ok: false, prev: null, net: 0, last: null, log: [] });
+const payCfg = () => ({ bpay: setup.bpay === 'comm' ? 'comm' : 'nocomm', tie: setup.btie === '9' ? 9 : 8, tiger: setup.btiger === 'B' ? 'B' : 'A', min: minBet({ min: setup.bmin }), maxx: maxTimes({ maxx: setup.bmax }) });
+function hostBacc() {
+  return { code: makeCode(), cfg: { preset: 'bacc', players: BSEATS, ...payCfg() }, phase: 'bet', game: 1, shoe: shuffle(newDeck(8, false)), coup: null, shown: 0, history: [], left: [], note: '',
+    players: Array.from({ length: BSEATS }, (_, i) => newBSeat(i, i ? '' : cleanName(setup.name, 'Dealer'))) };
+}
+const staked = p => Object.values(p.bets).reduce((t, n) => t + n, 0);
+function botBets(p) {
+  p.bets = {}; p.ok = true;
+  const u = betUnit(H.cfg);
+  p.bets[Math.random() < 0.5 ? 'P' : 'B'] = minBet(H.cfg) * (1 + randInt(3));
+  if (!randInt(3)) p.bets[SPOTS[[1, 3, 4, 5, 6, 7][randInt(6)]][0]] = u * CHIPS[randInt(3)];
+}
+function openBBets() {
+  H.phase = 'bet'; H.game++; H.coup = null; H.shown = 0; H.note = ''; H.count = 0;
+  H.players.forEach(p => { if (staked(p)) p.prev = p.bets; p.bets = {}; p.ok = false; p.last = null; if (p.test) botBets(p); });
+}
+// the dealer starts a countdown; whoever has not pressed Confirm when it ends sits this hand out
+function countBacc() {
+  clearTimeout(bTimer);
+  bTimer = setTimeout(() => {
+    if (mode !== 'host' || !H || !isBacc(H.cfg) || H.phase !== 'bet' || !H.count) return;
+    if (--H.count > 0) countBacc(); else dealBacc();
+    sync();
+  }, 1000);
+}
+function dealBacc() {
+  if (H.shoe.length < SHOE_LOW) { H.shoe = shuffle(newDeck(8, false)); H.note = 'New shoe: 8 decks shuffled'; }
+  H.players.forEach((p, i) => { if (i && (!taken(p) || !p.ok)) p.bets = {}; });
+  H.count = 0;
+  H.coup = playCoup(() => H.shoe.pop()); H.shown = 0; H.phase = 'reveal';
+  tickBacc();
+}
+let bTimer = null;
+function tickBacc() {                       // one card a second: the thrown away card, then one at a time
+  clearTimeout(bTimer);
+  bTimer = setTimeout(() => {
+    if (mode !== 'host' || !H || !isBacc(H.cfg) || H.phase !== 'reveal') return;
+    // the result waits one more beat, so the last card is seen before anything is paid
+    if (H.shown < H.coup.cards.length) { H.shown++; tickBacc(); } else settleBacc();
+    sync();
+  }, DEAL_MS);
+}
+function settleBacc() {
+  const c = H.coup, p = bSum(c.p), b = bSum(c.b), win = p === b ? 'T' : p > b ? 'P' : 'B';
+  H.players.forEach((x, i) => {
+    if (!i || !staked(x)) return;
+    const lines = Object.entries(x.bets).map(([k, amt]) => { const o = payOdds(k, c, H.cfg); return { k, amt, won: cents(o > 0 ? amt * o : o < 0 ? -amt : 0) }; });
+    const sum = cents(lines.reduce((t, l) => t + l.won, 0));
+    x.net = cents(x.net + sum); x.last = { sum, lines };
+    x.log.push({ g: H.game, amt: sum, bet: staked(x) }); if (x.log.length > 30) x.log.shift();
+  });
+  H.history.push({ win, p, b }); if (H.history.length > 30) H.history.shift();
+  H.phase = 'result';
+}
+function removeBSeat(i) {
+  const x = H.players[i], c = net.conns.get(i);
+  if (x.log.length) H.left.push({ name: x.name, net: x.net });
+  H.players[i] = newBSeat(i);
+  if (c) { net.conns.delete(i); c.send({ t: 'removed' }); setTimeout(() => c.close(), 300); }
+}
+function handleBacc(pid, m, isHost) {
+  const p = H.players[pid], boss = pid === 0 && isHost;
+  if (!p || !m) return;
+  if (['bet','drop','clear','rebet','double'].includes(m.t) && pid) {
+    if (H.phase !== 'bet') return reject(pid, 'No more bets for this hand');
+    if (p.ok) return reject(pid, 'Bet confirmed. Tap Change bet first');
+    if (m.t === 'bet') {
+      const amt = Math.floor(Number(m.amt));
+      if (!SPOTS.some(s => s[0] === m.spot) || !(amt >= 1) || (p.bets[m.spot] || 0) + amt > 100000) return reject(pid, 'Up to 100000 on each bet');
+      if (amt % betUnit(H.cfg)) return reject(pid, `Bets go in steps of ${betUnit(H.cfg)}`);
+      const had = p.bets[m.spot] || 0;
+      const total = mainSpot(m.spot) ? Math.max(had + amt, minBet(H.cfg)) : had + amt;     // a first chip below the minimum is raised to it
+      if (total > spotMax(m.spot, H.cfg)) return reject(pid, `Maximum on ${spotName(m.spot)} is ${spotMax(m.spot, H.cfg)}`);
+      p.bets[m.spot] = total;
+    } else if (m.t === 'drop') delete p.bets[m.spot];
+    else if (m.t === 'clear') p.bets = {};
+    else if (p.prev) {
+      const k = m.t === 'double' ? 2 : 1;
+      const next = Object.fromEntries(Object.entries(p.prev).map(([spot, n]) => [spot, k === 2 ? Math.min(n * 2, spotMax(spot, H.cfg)) : n]));   // doubling stops at the maximum
+      if (!betFits(next, H.cfg)) return reject(pid, 'Last bet does not fit the table limits');
+      p.bets = next;
+    } else return;
+  } else if (m.t === 'confirm' && pid && H.phase === 'bet' && staked(p)) p.ok = true;
+  else if (m.t === 'change' && pid && H.phase === 'bet') p.ok = false;
+  else if (m.t === 'deal' && boss && H.phase === 'bet' && !H.count) { H.count = CONFIRM_SECS; countBacc(); }
+  else if (m.t === 'next' && boss && H.phase === 'result') openBBets();
+  else if (m.t === 'remove' && boss && m.i > 0 && H.players[m.i] && taken(H.players[m.i])) removeBSeat(m.i);
+  else if (m.t === 'pays' && boss && H.phase === 'bet' && !H.count) {          // new odds: everyone places their bets again
+    const next = { bpay: m.bpay === 'comm' ? 'comm' : 'nocomm', tie: m.tie === 9 ? 9 : 8, tiger: m.tiger === 'B' ? 'B' : 'A', min: minBet({ min: m.min }), maxx: maxTimes({ maxx: m.maxx }) };
+    if (Object.keys(next).every(k => H.cfg[k] === next[k])) return;
+    Object.assign(H.cfg, next);
+    Object.assign(setup, { bpay: next.bpay, btie: String(next.tie), btiger: next.tiger, bmin: next.min, bmax: next.maxx }); store.set('cccCardsSetup', setup);
+    H.players.forEach(x => { x.bets = {}; x.ok = false; if (x.test) botBets(x); });
+    H.note = 'Settings changed: bet again';
+  } else return;
+  sync();
+}
+// a player gets the open cards, the table totals and their own record; only the dealer gets everyone's
+function viewBacc(pid) {
+  const boss = pid === 0;
+  const totals = {};
+  H.players.forEach((p, i) => { if (i && taken(p)) for (const [k, n] of Object.entries(p.bets)) totals[k] = (totals[k] || 0) + n; });
+  const open = !H.coup ? [] : H.coup.cards.slice(0, H.phase === 'reveal' ? H.shown : H.coup.cards.length).map((c, k) => k ? c : null);
+  const own = (p, i) => ({ seat: i, name: p.name, joined: taken(p), test: p.test, online: present(i), bets: p.bets, ok: p.ok, net: p.net, last: p.last, log: p.log, canRebet: !!p.prev });
+  return { code: H.code, cfg: H.cfg, phase: H.phase, you: pid, game: H.game, open, totals, history: H.history.slice(-18), note: H.note, count: H.count || 0,
+    shoe: H.shoe.length + (H.coup ? H.coup.cards.length - open.length : 0), hand: [], plays: [],
+    me: boss ? null : own(H.players[pid], pid),
+    players: boss ? H.players.map(own).filter(p => p.seat && p.joined) : [], left: boss ? H.left : [] };
+}
+
+/* ---- screens ---- */
+let bsel = { chip: 1, x10: false, custom: false }, bseen = { key: '', n: 0 };
+// an empty place until the card is put down; a card with no face stays face down
+const bCard = (id, k, there = !!id) => !there ? '<span class="bslot empty"></span>' : `<span class="bslot" data-n="${k}">${id ? cardHTML(id) : '<span class="back"></span>'}</span>`;
+function bTable() {
+  const s = V.open.length ? sides(V.open) : { burn: null, p: [], b: [] };
+  const where = c => V.open.indexOf(c);
+  const done = V.phase === 'result', p = bSum(s.p), b = bSum(s.b);
+  const hand = (name, cards, cls, won) => `<div class="bhand ${cls}${won ? ' win' : ''}"><div class="bname"><span>${name}</span><b>${cards.length ? bSum(cards) : '–'}</b></div><div class="bcards">${[0, 1].map(i => bCard(cards[i], where(cards[i]))).join('')}${cards[2] ? bCard(cards[2], where(cards[2])) : ''}</div></div>`;
+  const verdict = done ? (p === b ? `Tie ${p}` : p > b ? `Player wins ${p} to ${b}` : `Banker wins ${b} to ${p}`) + (s.p.length === 2 && s.b.length === 2 && Math.max(p, b) >= 8 ? ' · natural' : '')
+    : V.phase === 'reveal' ? 'No more bets' : V.count ? `Closing in ${V.count}` : 'Place your bets';
+  return `<div class="panel btable"><div class="bsides">${hand('Player', s.p, 'pl_', done && p > b)}${hand('Banker', s.b, 'bk_', done && b > p)}</div>
+    <div class="bmid"><span class="bburn">Thrown away ${bCard(null, 0, V.open.length > 0)}</span><b class="bverdict ${done ? (p === b ? 'T' : p > b ? 'P' : 'B') : ''}">${verdict}</b><span class="bburn bshoe"><span class="bslot"><span class="back"></span></span>Shoe</span></div></div>`;
+}
+const beads = () => `<div class="beads" aria-label="Recent results">${V.history.map(h => `<i class="${h.win}" title="${h.p} to ${h.b}">${h.win}</i>`).join('') || '<span class="muted">Results show here</span>'}</div>`;
+function bMat(me) {
+  const done = V.phase === 'result', c = done ? sides(V.open) : null, open = !!me && V.phase === 'bet';
+  const comm = V.cfg.bpay === 'comm';
+  const box = (k, odds, what) => {
+    const mine = me?.bets[k], tag = open ? 'button' : 'div';
+    return `<${tag} class="bx s${k}${mine ? ' mine' : ''}${done && payOdds(k, c, V.cfg) > 0 ? ' hit' : ''}"${open ? ` data-act="bacc" data-v="bet:${k}"` : ''}><span class="bt">${spotName(k)}</span><span class="bo">${odds}</span><span class="bd">${what}</span>${V.totals[k] ? `<span class="bbub" title="Table total">${V.totals[k]}</span>` : ''}${me ? `<span class="byou">${!mine ? '' : open && !me.ok ? `<span data-act="bacc" data-v="drop:${k}" aria-label="Remove your ${spotName(k)} bet">${mine} ✕</span>` : `You ${mine}`}</span>` : ''}</${tag}>`;
+  };
+  return `<div class="mat"><div class="mrow tig">${box('TG', V.cfg.tiger === 'B' ? '12/22:1' : '12/20:1', 'Banker 6')}${box('ST', '22:1', '2-card 6')}${box('BT', V.cfg.tiger === 'B' ? '55:1' : '50:1', '3-card 6')}${box('TT', '35:1', 'Tie at 6')}${box('TP', '4/20/100', 'Pairs')}</div>
+    <div class="mrow tie">${box('T', `Pays ${V.cfg.tie}:1`, 'Equal totals')}</div>
+    <div class="mrow main">${box('P', 'Pays 1:1', 'Tie: bet returned')}${box('B', comm ? 'Pays 0.95:1' : 'Pays 1:1', comm ? '5% commission' : 'Wins with 6: pays ½')}</div></div>`;
+}
+function bConfirm(me) {
+  const left = V.count ? ` · ${V.count}` : '';
+  if (V.phase !== 'bet') return `<button class="b big confirm" disabled>${staked(me) ? '✓ Bet is in' : 'Skipped this hand'}</button>`;
+  if (me.ok) return `<button class="b big confirm done" data-act="bacc" data-v="change">✓ Confirmed${left} · Change bet</button>`;
+  return `<button class="b big confirm${V.count && staked(me) ? ' hurry' : ''}" data-act="bacc" data-v="confirm" ${staked(me) ? '' : 'disabled'}>${staked(me) ? 'CONFIRM' : 'Place a bet to confirm'}${left}</button>`;
+}
+function bChips(me) {
+  const k = bsel.x10 ? 10 : 1, lock = V.phase === 'bet' && !me.ok ? '' : 'disabled';
+  if (bsel.chip % betUnit(V.cfg)) bsel.chip = betUnit(V.cfg) * k;
+  const on = c => !bsel.custom && bsel.chip === c * k;
+  return `<div class="panel bets"><div class="row">${bChipSet(V.cfg).map(c => `<button class="b chip${on(c) ? ' on' : ''}" data-act="bacc" data-v="chip:${c * k}">${c * k}</button>`).join('')}<button class="b chip${bsel.x10 ? ' on' : ''}" data-act="bacc" data-v="x10">×10</button><button class="b chip${bsel.custom ? ' on' : ''}" data-act="bacc" data-v="custom" aria-label="Custom chip">✎</button></div>
+    ${bsel.custom ? `<input type="number" id="iChip" min="1" max="100000" inputmode="numeric" placeholder="Chip amount, then tap a bet" aria-label="Custom chip amount">` : ''}
+    <div class="row bact"><button class="b" data-act="bacc" data-v="rebet" ${lock || (me.canRebet ? '' : 'disabled')}>Repeat last</button><button class="b" data-act="bacc" data-v="double" ${lock || (me.canRebet ? '' : 'disabled')}>2× last</button><button class="b" data-act="bacc" data-v="clear" ${lock || (staked(me) ? '' : 'disabled')}>Clear all</button></div></div>
+    ${bConfirm(me)}`;
+}
+function bacc() {
+  const app = $('app'), boss = V.you === 0, me = V.me;
+  const head = `<div class="panel bhead"><div class="lbl"><span>Hand ${V.game} · ${V.shoe} cards in shoe</span><span>${boss ? '<button class="tiny" data-act="bacc" data-v="players">👥 Players</button><button class="tiny" data-act="bacc" data-v="pays">⚙ Payouts</button>' : '<button class="tiny" data-act="bacc" data-v="score">📒 Score</button>'}</span></div>${V.note ? `<div class="warn">${esc(V.note)}</div>` : ''}</div>`;
+  const offline = mode === 'guest' && !net.ok ? `<div class="panel bad">${esc(joinMsg)}</div>` : '';
+  let body = bTable() + beads() + bMat(boss ? null : me), foot = '';
+  if (boss) {
+    const all = [...V.players, ...V.left], house = cents(-all.reduce((t, p) => t + p.net, 0));
+    const onTable = Object.values(V.totals).reduce((t, n) => t + n, 0);
+    body += `<div class="panel house"><div class="row"><span class="grow">On the table</span><b class="total">${onTable}</b></div><div class="row"><span class="grow">House win / loss</span><b class="total ${tone(house)}">${money(house)}</b></div></div>
+      <div class="panel blist"><div class="lbl"><span>${V.players.length} of 20 players</span><span>${net.ok ? 'Room ' + esc(V.code) : 'connecting…'}</span></div>${V.players.map(p => `<div class="brow"><div><span class="blue">${esc(p.name)}</span>${p.ok && V.phase === 'bet' ? ' <span class="ok">✓</span>' : ''}<small class="muted">${Object.entries(p.bets).map(([k, n]) => `${spotName(k)} ${n}`).join(' · ') || 'no bet'}</small></div><span class="${p.last ? tone(p.last.sum) : 'muted'}">${p.last ? money(p.last.sum) : ''}</span><b class="${tone(p.net)}">${money(p.net)}</b></div>`).join('') || '<div class="row"><span class="muted" style="flex:1">Send the link to your players.</span><button class="b fix on" data-act="copy" data-v="0">Copy link</button></div>'}<span class="muted">Player figures: this hand, then total, from the player's side.</span></div>`;
+    const sure = V.players.filter(p => p.ok).length;
+    foot = V.phase === 'bet' ? (V.count ? `<button class="b big on" disabled>Closing in ${V.count} · ${sure} confirmed</button>` : `<button class="b big on" data-act="bacc" data-v="deal">Start · 5 s to confirm${sure ? ` (${sure} in)` : ''}</button>`)
+      : V.phase === 'result' ? '<button class="b big on" data-act="bacc" data-v="next">Next hand</button>' : '<button class="b big" disabled>Opening…</button>';
+  } else {
+    const r = me.last;
+    foot = `<div class="panel totals"><div class="row"><span class="grow">Total Win / Loss</span><b class="total ${tone(me.net)}">${money(me.net)}</b></div>
+      <div class="row game"><span class="grow">${r ? 'This hand: ' + r.lines.map(l => `${spotName(l.k)} <b class="${tone(l.won)}">${money(l.won)}</b>`).join(' · ') : V.phase === 'bet' ? minText(V.cfg) : staked(me) ? 'Good luck' : 'No bet on this hand'}</span><b class="${r ? tone(r.sum) : 'muted'}">${r ? money(r.sum) : ''}</b></div></div>` + bChips(me);
+  }
+  const top = app.querySelector('.col.scroll')?.scrollTop || 0, typed = $('iChip')?.value;
+  setHTML(app, `<div class="col bacc">${head}${offline}<div class="col scroll" style="flex:1">${body}</div>${foot}</div>`);
+  const sc = app.querySelector('.col.scroll'); if (sc) sc.scrollTop = top;
+  if (typed && $('iChip')) $('iChip').value = typed;
+  const bd = app.querySelector('.beads'); if (bd) bd.scrollLeft = bd.scrollWidth;
+  flipBacc();
+}
+// each new card slides from the shoe face down, then turns over; the thrown away card stays face down
+function flipBacc() {
+  const key = `${V.code}:${V.you}:${V.game}`, n = V.open.length;
+  if (bseen.key !== key) bseen = { key, n: V.phase === 'result' ? n : 0 };
+  const k = n - 1, fresh = n > bseen.n;
+  bseen.n = n;
+  if (!fresh || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  const slot = document.querySelector(`.bacc [data-n="${k}"]`), from = document.querySelector('.bacc .bshoe .back')?.getBoundingClientRect();
+  const to = slot?.getBoundingClientRect();
+  if (!from || !to) return;
+  const face = !!V.open[k], el = document.createElement('span');
+  el.className = 'back flyer';
+  el.style.cssText = `left:${to.left}px;top:${to.top}px;width:${to.width}px;height:${to.height}px`;
+  document.body.appendChild(el);
+  const start = `translate(${from.left + from.width / 2 - to.left - to.width / 2}px,${from.top + from.height / 2 - to.top - to.height / 2}px) scale(${from.width / to.width})`;
+  el.animate(face ? [{ transform: start }, { transform: 'none', offset: .7 }, { transform: 'rotateY(90deg)' }] : [{ transform: start }, { transform: 'none' }], { duration: face ? 640 : 500, easing: 'ease-out' }).onfinish = () => el.remove();
+  slot.animate([{ opacity: 0 }, { opacity: 0 }], { duration: face ? 640 : 500 });
+  if (!face) return;
+  slot.animate([{ transform: 'rotateY(-90deg)' }, { transform: 'none' }], { duration: 220, delay: 640, easing: 'ease-out', fill: 'backwards' });
+  slot.closest('.bhand')?.querySelector('.bname b')?.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 860 });
+}
+function baccPlayers() {
+  openDlg(`<b>Players · ${V.players.length} of 20</b><div class="row"><span class="code" style="flex:1">${esc(V.code)}</span><button class="b fix on" data-act="copy" data-v="0">Copy link</button></div>
+    ${V.players.map(p => `<div class="plist"><div><span class="blue">${esc(p.name)}</span><small class="${p.test ? 'warn' : p.online ? 'ok' : 'bad'}">${p.test ? 'test player' : p.online ? 'connected' : 'disconnected'}</small></div>${p.test ? '' : `<button class="b fix" data-act="copy" data-v="${p.seat + 1}">Rejoin link</button>`}<button class="b fix" data-act="bacc" data-v="remove:${p.seat}">Remove</button></div>`).join('')}
+    <button class="b" data-act="bacc" data-v="bot" ${V.players.length >= 20 ? 'disabled' : ''}>+ Add test player</button>`);
+}
+function baccPays() {
+  const c = V.cfg, off = V.phase === 'bet' && !V.count ? '' : 'disabled';
+  const row = (label, key, options) => `<div class="row"><span style="flex:1;font-size:13px;font-weight:600">${label}</span>${options.map(([v, t]) => `<button class="b fix${String(key === 'min' ? minBet(c) : key === 'maxx' ? maxTimes(c) : c[key]) === v ? ' on' : ''}" data-act="bacc" data-v="pays:${key}:${v}" ${off}>${t}</button>`).join('')}</div>`;
+  openDlg(`<b>Payouts</b>${row('Banker', 'bpay', [['nocomm', 'No commission'], ['comm', '5% commission']])}${row('Tie', 'tie', [['8', '8:1'], ['9', '9:1']])}${row('Tiger table', 'tiger', [['A', 'A'], ['B', 'B']])}${row('Min Player / Banker', 'min', BMINS.map(n => [String(n), n]))}${row('Max bet (× min)', 'maxx', BMAXX.map(n => [String(n), n + '×']))}
+    ${paytable(c)}<span class="muted">${off ? 'Change these between hands.' : 'A change clears the bets on the table.'}</span>`);
+}
+const paytable = cfg => `<div class="muted" style="font-size:12px;line-height:1.6">Player 1:1 · Banker ${cfg.bpay === 'comm' ? '0.95:1' : '1:1, but ½ when it wins with 6'} · Tie ${cfg.tie}:1 (Player and Banker bets are returned)<br>Tiger (Banker wins with 6): 2 cards 12:1, 3 cards ${cfg.tiger === 'B' ? 22 : 20}:1<br>Small Tiger (2-card 6) 22:1 · Big Tiger (3-card 6) ${cfg.tiger === 'B' ? 55 : 50}:1 · Tiger Tie (tie at 6) 35:1<br>Tiger Pair (first 2 cards): one side 4:1, both 20:1, both the same pair 100:1<br>${minText(cfg)} (each box), in steps of ${betUnit(cfg)}</div>`;
+function baccScore() {
+  const me = V.me;
+  openDlg(`<b>Total Win / Loss</b><div class="logrow" style="font-size:15px"><b>Total</b><b class="${tone(me.net)}">${money(me.net)}</b></div>${me.log.slice().reverse().map(x => `<div class="logrow"><span>Hand ${x.g} · bet ${x.bet}</span><b class="${tone(x.amt)}">${money(x.amt)}</b></div>`).join('') || '<span class="muted">No hands yet</span>'}<b>Payouts</b>${paytable(V.cfg)}`);
+}
+function pressBacc(v) {
+  const [cmd, arg, val] = v.split(':');
+  if (cmd === 'chip') { bsel.chip = +arg; bsel.custom = false; render(); }
+  else if (cmd === 'x10') { bsel.x10 = !bsel.x10; bsel.chip = bsel.x10 ? bsel.chip * 10 : Math.max(1, Math.floor(bsel.chip / 10)); render(); }
+  else if (cmd === 'custom') { bsel.custom = !bsel.custom; render(); }
+  else if (cmd === 'bet') {
+    const amt = bsel.custom ? Math.floor(+$('iChip').value) : bsel.chip;
+    if (!(amt >= 1 && amt <= 100000)) return toast('Enter a chip from 1 to 100000');
+    if (amt % betUnit(V.cfg)) return toast(`Bets go in steps of ${betUnit(V.cfg)}`);
+    if (mainSpot(arg) && (V.me.bets[arg] || 0) + amt < minBet(V.cfg)) toast(`Minimum on ${spotName(arg)} is ${minBet(V.cfg)}`);
+    if (Math.max((V.me.bets[arg] || 0) + amt, spotMin(arg, V.cfg)) > spotMax(arg, V.cfg)) return toast(`Maximum on ${spotName(arg)} is ${spotMax(arg, V.cfg)}`);
+    act({ t: 'bet', spot: arg, amt });
+  } else if (cmd === 'drop') act({ t: 'drop', spot: arg });
+  else if (cmd === 'players') baccPlayers();
+  else if (cmd === 'pays') { if (!arg) return baccPays(); act({ t: 'pays', ...V.cfg, [arg]: arg === 'tie' || arg === 'min' || arg === 'maxx' ? +val : val }); baccPays(); }
+  else if (cmd === 'score') baccScore();
+  else if (cmd === 'bot') {
+    const i = H.players.findIndex((p, k) => k && !taken(p));
+    if (i > 0) { H.players[i] = Object.assign(newBSeat(i, `Test ${i}`), { test: true }); if (H.phase === 'bet') botBets(H.players[i]); sync(); }
+    baccPlayers();
+  } else if (cmd === 'remove') {
+    const p = V.players.find(x => x.seat === +arg);
+    if (p && confirm(`Remove ${p.name}?`)) { act({ t: 'remove', i: +arg }); baccPlayers(); }
+  } else act({ t: cmd });
+}
+
 /* ================= buttons ================= */
 function copy(text) {
   (navigator.clipboard?.writeText(text) ?? Promise.reject()).then(() => toast('Link copied'))
@@ -1414,6 +1831,7 @@ The app shuffles, deals and moves cards. It checks plays only in Chor Dee.<br><b
 <b>1-3-5:</b> the host is the banker and plays each of up to 8 players. One bet covers all 3 rounds and carries into the next game unless you change it. The banker can add or remove players at any time (👥 Players); new players start at the next game. In round 2 the same points, or three pictures on both sides, is a draw. Squeeze your cards open (drag up or sideways). The winning hand's multiplier applies.<br>Round 1, 1 card: A highest, 2 lowest; same number goes by suit and pays 2×.<br>Round 2, 3 cards: three of a kind 5×, three pictures 3×, total 10/20/30 2×, then points 1×.<br>Round 3, 5 cards: Ngao. Mo Wong 5×, Tongku 4×, pair 3×, Ham 2×, points 1×; 3 and 6 swap. Ties go to the highest card, then suit. If neither side has Ngao, nobody wins or loses.<br>Opened cards show on the table for everyone. Bets and scores are private: each player sees only their own, and the banker sees everyone's.<br><b>🚨 Object:</b> stops the game over the last play. The player can take it back, the objector can withdraw, or the host can dismiss it.<br>
 <b>⚠ Play anyway:</b> for special cases only. It appears when a play is blocked. The others tap Accept or Object before the game continues.<br>
 <b>Cards left:</b> hidden until a player is on their last card. When the game ends, you see how many cards each player has left, not which cards.<br>
+<b>Baccarat:</b> the host deals and is the house, for up to 20 players. Pick a chip and tap a bet; you may bet on several. Player and Banker have a minimum bet set by the host (10, 20, 50 or 100); other bets start at a tenth of it and go up in the same steps. The most on each box is 10, 20, 50 or 100 times its minimum, as the host sets. The circle on each box is the table total. Tap ✕ on a box to take that bet back, then press CONFIRM. When the host presses Start there are 5 seconds to confirm, or you sit the hand out. The host opens the hand: one card is thrown away face down, then each card is placed and turned over, one a second. Cards count A = 1, 2 to 9 as shown, 10 J Q K = 0, and only the last digit of a total counts. The third card follows the fixed baccarat rules. Each bet shows the total from all players. Payouts are under 📒 Score.<br>
 <b>Testing mode:</b> the host can start alone and play the empty seats.<br>
 <b>Your hand:</b> tap cards to select. Sort by number, by suit (♦ ♣ ♥ ♠) or by hand. Find picks out 2, 3 or 5 card sets; tap again for the next.<br>
 <b>Put aside:</b> keeps a set apart from your hand. Tap a group to return it.<br>
@@ -1432,7 +1850,8 @@ document.addEventListener('click', e => {
   else if (a === 'jokers') changeSetup('jokers', !setup.jokers);
   else if (a === 'rules') changeSetup('rules', !setup.rules);
   else if (a === 'flush') changeSetup('flushBy', v);
-  else if (a === 'deal135') changeSetup('deal135', v);
+  else if (a === 'deal135' || a === 'bpay' || a === 'btie' || a === 'btiger' || a === 'bmin' || a === 'bmax') changeSetup(a, v);
+  else if (a === 'bacc') pressBacc(v);
   else if (a === 'p135') press135(v);
   else if (a === 'each') changeSetup('each', v === 'all' ? 'all' : +v);
   else if (a === 'create') { if (!store.get(HOSTKEY) || confirm('This replaces your saved room. Continue?')) { joinMsg = ''; wake(); hostRoom(); } }
@@ -1445,13 +1864,13 @@ document.addEventListener('click', e => {
   }
   else if (a === 'leave') { closeDlg(); leave(); }
   else if (a === 'copy') share(+v);
-  else if (a === 'share') openDlg(`<b>Room ${esc(V.code)}</b><button class="b on" data-act="copy" data-v="0">Share room link</button>${playerRows()}`);
-  else if (a === 'menu') openDlg(V && is135(V.cfg)
-    ? `<b>Game menu</b>${V.phase === 'lobby' ? '' : '<button class="b" data-act="p135" data-v="score">📒 Score record</button>'}${mode === 'host' ? '<button class="b" data-act="endroom">Close the room</button>' : '<button class="b" data-act="leave">Leave the table</button>'}`
+  else if (a === 'share') openDlg(`<b>Room ${esc(V.code)}</b><button class="b on" data-act="copy" data-v="0">Share room link</button>${isBacc(V.cfg) ? '' : playerRows()}`);
+  else if (a === 'menu') openDlg(V && hasHouse(V.cfg)
+    ? `<b>Game menu</b>${V.phase === 'lobby' || (isBacc(V.cfg) && mode === 'host') ? '' : `<button class="b" data-act="${isBacc(V.cfg) ? 'bacc' : 'p135'}" data-v="score">📒 Score record</button>`}${mode === 'host' ? '<button class="b" data-act="endroom">Close the room</button>' : '<button class="b" data-act="leave">Leave the table</button>'}`
     : mode === 'host'
     ? `<b>Game menu</b>${V && V.phase !== 'lobby' ? '<button class="b" data-act="next">Shuffle &amp; deal again</button>' : ''}${V && V.cfg.preset === 'custom' && V.phase === 'play' ? `<button class="b" data-act="finish">End game</button><button class="b" data-act="poolDeal" ${V.deckLeft ? '' : 'disabled'}>Deal 1 card to the pool</button><button class="b" data-act="poolClear">Clear the pool</button>` : ''}<button class="b" data-act="endroom">Close the room</button>`
     : '<b>Game menu</b><button class="b" data-act="leave">Leave the table</button>');
-  else if (a === 'endroom') { if (confirm(V && is135(V.cfg) ? 'Close the room for everyone? The score record is deleted.' : 'Close the room for everyone?')) { closeDlg(); leave(); } }
+  else if (a === 'endroom') { if (confirm(V && hasHouse(V.cfg) ? 'Close the room for everyone? The score record is deleted.' : 'Close the room for everyone?')) { closeDlg(); leave(); } }
   else if (a === 'close') closeDlg();
   else if (a === 'help') openDlg(HELP);
   else if (a === 'full') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {});
